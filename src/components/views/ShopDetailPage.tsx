@@ -38,6 +38,8 @@ import { formatCurrency, formatNumber } from '../../utils/formatters';
 import { saveManualSubscription } from '../../services/billingService';
 import { fetchCrmUserAccounts, CrmUserAccount } from '../../services/crmUserService';
 import { fetchAllResponses, createResponse, deleteResponseById, AdminResponse } from '../../services/responseService';
+import { getShopSubscriptionState, resolveShopOwnerName } from '../../utils/subscriptionStatus';
+import { SubscriptionStatusIcon } from '../common/SubscriptionStatusIcon';
 
 export interface ShopDetailPageProps {
   shop: Shop;
@@ -854,6 +856,19 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
     document.body.removeChild(link);
   };
 
+  const subBadgeState = useMemo(() => {
+    if (manualSubOverride) {
+      const isAct = manualSubOverride.status === 'active' && manualSubOverride.plan_id !== 'free';
+      return isAct ? 'active' : 'inactive';
+    }
+    return getShopSubscriptionState(shop.id, subscriptions, shop, payments);
+  }, [manualSubOverride, shop, subscriptions, payments]);
+
+  const resolvedOwnerDisplay = useMemo(
+    () => ownerProfile?.full_name || resolveShopOwnerName(shop, profiles, [], bills),
+    [ownerProfile, shop, profiles, bills]
+  );
+
   return (
     <div className="space-y-6 font-sans text-black pb-16">
       {/* 1. TOP NAVIGATION & ACTIONS BAR */}
@@ -912,7 +927,10 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
               </div>
               <div>
                 <div className="flex items-center gap-2 flex-wrap">
-                  <h1 className="text-2xl font-black text-black tracking-tight">{shop.name}</h1>
+                  <h1 className="text-2xl font-black text-black tracking-tight flex items-center gap-2">
+                    <span>{shop.name}</span>
+                    <SubscriptionStatusIcon state={subBadgeState} size="lg" />
+                  </h1>
                   <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#D4621A] text-white shadow-2xs">
                     <Store className="w-3.5 h-3.5 text-white" />
                     <span>{shop.shop_type || (shop as any).business_type || 'Tea Stall'}</span>
@@ -949,8 +967,9 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
                     {shop.phone || 'No phone'}
                   </span>
                   <span>•</span>
-                  <span className="text-black/60 font-mono">
-                    Owner: <strong>{ownerProfile?.full_name || (shop as any).owner_name || 'Shop Owner'}</strong>
+                  <span className="text-black/60 font-mono inline-flex items-center gap-1">
+                    <span>Owner: <strong>{resolvedOwnerDisplay}</strong></span>
+                    <SubscriptionStatusIcon state={subBadgeState} size="xs" />
                   </span>
                   <span>•</span>
                   {/* Platform: Android */}
@@ -1023,7 +1042,10 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
                     Owner Full Name
                   </td>
                   <td className="w-7/12 px-3.5 py-2 font-bold text-stone-900 font-mono text-[12px]">
-                    {ownerProfile?.full_name || (shop as any).owner_name || shop.name}
+                    <span className="inline-flex items-center gap-1.5">
+                      <span>{resolvedOwnerDisplay}</span>
+                      <SubscriptionStatusIcon state={subBadgeState} size="sm" />
+                    </span>
                   </td>
                 </tr>
                 <tr className="hover:bg-stone-50/50 transition-colors">

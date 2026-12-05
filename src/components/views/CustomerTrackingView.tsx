@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import React, { useMemo, useState, useEffect } from 'react';
 import {
@@ -16,12 +16,15 @@ import {
 import { Shop, Customer, Bill, Profile } from '../../types/database';
 import { supabase } from '../../lib/supabase';
 import { fetchCrmUserAccounts, CrmUserAccount } from '../../services/crmUserService';
+import { getShopSubscriptionState } from '../../utils/subscriptionStatus';
+import { SubscriptionStatusIcon } from '../common/SubscriptionStatusIcon';
 
 interface CustomerTrackingViewProps {
   customers?: Customer[];
   shops?: Shop[];
   bills?: Bill[];
   profiles?: Profile[];
+  subscriptions?: any[];
   loading?: boolean;
   onOpenShopDrawer?: (shop: Shop) => void;
   onSelectSalon?: (shop: Shop) => void;
@@ -98,6 +101,7 @@ export function CustomerTrackingView({
   bills = [],
   customers = [],
   profiles = [],
+  subscriptions = [],
   loading: externalLoading = false,
   onOpenShopDrawer,
   onSelectSalon,
@@ -759,9 +763,13 @@ export function CustomerTrackingView({
                             <button
                               type="button"
                               onClick={() => handleSelectShop(shop)}
-                              className="text-left font-semibold text-slate-900 hover:text-[#D4621A] hover:underline cursor-pointer"
+                              className="text-left font-semibold text-slate-900 hover:text-[#D4621A] hover:underline cursor-pointer inline-flex items-center gap-1.5"
                             >
-                              {c.customer}
+                              <span>{c.customer}</span>
+                              <SubscriptionStatusIcon
+                                state={getShopSubscriptionState(shop.id, subscriptions, shop)}
+                                size="xs"
+                              />
                             </button>
                           ) : (
                             <span className="font-semibold text-slate-900">{c.customer}</span>

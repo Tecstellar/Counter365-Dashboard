@@ -599,6 +599,7 @@ function MainDashboardContent() {
                   shops={shops}
                   payments={payments}
                   customers={customers}
+                  subscriptions={subscriptions}
                   onOpenShopDrawer={handleSelectSalonDrilldown}
                   onRefresh={handleManualRefresh}
                   onShowToast={showToast}
@@ -681,6 +682,7 @@ function MainDashboardContent() {
                   bills={bills}
                   customers={customers}
                   profiles={profiles}
+                  subscriptions={subscriptions}
                   onOpenShopDrawer={handleSelectSalonDrilldown}
                   onShowToast={showToast}
                 />
@@ -704,6 +706,7 @@ function MainDashboardContent() {
                 <ShopStaffView
                   staff={staff}
                   shops={shops}
+                  subscriptions={subscriptions}
                   loading={loading}
                   onRefresh={handleManualRefresh}
                   onSelectShop={handleSelectSalonDrilldown}
@@ -729,6 +732,7 @@ function MainDashboardContent() {
                   bills={bills}
                   appointments={[]}
                   deletions={deletions}
+                  subscriptions={subscriptions}
                 />
               )}
 
@@ -738,6 +742,7 @@ function MainDashboardContent() {
                   messages={supportMessages}
                   shops={shops}
                   profiles={profiles}
+                  subscriptions={subscriptions}
                   loading={loading}
                   onRefresh={handleManualRefresh}
                 />
@@ -775,6 +780,7 @@ function MainDashboardContent() {
                 <AppTelemetryCombinedView
                   records={telemetryRecords}
                   shops={shops}
+                  subscriptions={subscriptions}
                   loading={loading}
                   onRefresh={handleManualRefresh}
                 />
@@ -788,6 +794,7 @@ function MainDashboardContent() {
                   appointments={[]}
                   deletions={deletions}
                   shops={shops}
+                  subscriptions={subscriptions}
                   loading={loading}
                 />
               )}
@@ -799,6 +806,7 @@ function MainDashboardContent() {
                   logs={systemLogs}
                   shops={shops}
                   bills={bills}
+                  subscriptions={subscriptions}
                   loading={loading}
                   onRefresh={handleManualRefresh}
                   onSelectShop={handleSelectSalonDrilldown}
@@ -811,6 +819,7 @@ function MainDashboardContent() {
                 <AccountDeletionsView
                   deletions={deletions}
                   shops={shops}
+                  subscriptions={subscriptions}
                   loading={loading}
                   onRefresh={handleManualRefresh}
                   onOpenDeleteAccountInstructions={openDeleteAccountPage}

@@ -20,6 +20,8 @@ import { useDateFilter } from '../../context/DateFilterContext';
 import { filterByDateRange, formatDateTime, formatDate } from '../../utils/dateUtils';
 import { formatCurrency, formatNumber } from '../../utils/formatters';
 import { Shop, Profile, Bill, Appointment, AccountDeletion } from '../../types/database';
+import { getShopSubscriptionState } from '../../utils/subscriptionStatus';
+import { SubscriptionStatusIcon } from '../common/SubscriptionStatusIcon';
 
 interface ReportsViewProps {
   shops: Shop[];
@@ -27,6 +29,7 @@ interface ReportsViewProps {
   bills: Bill[];
   appointments: Appointment[];
   deletions: AccountDeletion[];
+  subscriptions?: any[];
 }
 
 export const ReportsView: React.FC<ReportsViewProps> = ({
@@ -35,6 +38,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
   bills,
   appointments,
   deletions,
+  subscriptions = [],
 }) => {
   const { dateRange } = useDateFilter();
   const [reportType, setReportType] = useState<'shops' | 'financial' | 'appointments' | 'deletions' | 'unavailable'>('shops');
@@ -212,6 +216,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
     return filteredBills.map((b) => {
       const shop = shopMap.get(b.shop_id);
       return {
+        shop_id: b.shop_id,
         invoice_number: b.invoice_number,
         shop: b.shop?.name || shop?.name || b.shop_id,
         city: shop?.city || '—',
@@ -465,7 +470,15 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
               <tbody className="divide-y divide-neutral-100 font-sans">
                 {shopReportRows.map((row) => (
                   <tr key={row.id} className="hover:bg-neutral-50/80 transition-colors">
-                    <td className="px-4 py-3 font-bold text-neutral-900">{row.name}</td>
+                    <td className="px-4 py-3 font-bold text-neutral-900">
+                      <span className="inline-flex items-center gap-1.5">
+                        <span>{row.name}</span>
+                        <SubscriptionStatusIcon
+                          state={getShopSubscriptionState(row.id, subscriptions, shopMap.get(row.id))}
+                          size="xs"
+                        />
+                      </span>
+                    </td>
                     <td className="px-4 py-3 text-neutral-700">{row.city}</td>
                     <td className="px-4 py-3 font-mono text-neutral-700">{row.phone}</td>
                     <td className="px-4 py-3 font-mono font-bold text-neutral-900">{row.staff_count}</td>
@@ -515,7 +528,15 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                 {billingReportRows.map((row, idx) => (
                   <tr key={idx} className="hover:bg-neutral-50/80 transition-colors">
                     <td className="px-4 py-3 font-mono font-bold text-neutral-900">{row.invoice_number}</td>
-                    <td className="px-4 py-3 font-semibold text-neutral-900">{row.shop}</td>
+                    <td className="px-4 py-3 font-semibold text-neutral-900">
+                      <span className="inline-flex items-center gap-1.5">
+                        <span>{row.shop}</span>
+                        <SubscriptionStatusIcon
+                          state={getShopSubscriptionState(row.shop_id, subscriptions, shopMap.get(row.shop_id))}
+                          size="xs"
+                        />
+                      </span>
+                    </td>
                     <td className="px-4 py-3 text-neutral-700">{row.city}</td>
                     <td className="px-4 py-3 font-mono font-bold text-neutral-900">{row.amount}</td>
                     <td className="px-4 py-3">

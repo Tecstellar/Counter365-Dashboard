@@ -4,6 +4,8 @@ import React, { useState, useMemo } from 'react';
 import { Shop, Bill, Subscription, Profile, ShopMember } from '../../types/database';
 import { formatINR } from '../../lib/adminData';
 import { Pencil, Trash2, X, AlertTriangle, Copy } from 'lucide-react';
+import { getShopSubscriptionState, resolveShopOwnerName } from '../../utils/subscriptionStatus';
+import { SubscriptionStatusIcon, SubscriptionBadgeLegend } from '../common/SubscriptionStatusIcon';
 
 interface UserDetailsViewProps {
   shops: Shop[];
@@ -33,6 +35,8 @@ export function UserDetailsView({
   shops = [],
   bills = [],
   subscriptions = [],
+  profiles = [],
+  shopMembers = [],
   onOpenShopDrawer,
   onShowToast,
 }: UserDetailsViewProps) {
@@ -74,9 +78,15 @@ export function UserDetailsView({
 
       // Subscription
       const sub = subscriptions.find((s) => s.shop_id === shop.id);
-      const isPro = sub?.plan === 'pro';
-      const statusLabel = isPro ? 'Pro plan' : 'Free plan';
-      const subscribedLabel = isPro ? 'Pro' : '—';
+      const subState = getShopSubscriptionState(shop.id, subscriptions, shop);
+      const isPro = subState === 'active';
+      const statusLabel = isPro
+        ? 'Pro plan'
+        : subState === 'inactive'
+        ? 'Expired sub'
+        : 'Free plan';
+      const subscribedLabel = isPro ? 'Pro' : subState === 'inactive' ? 'Inactive' : '—';
+      const ownerName = resolveShopOwnerName(shop, profiles, shopMembers, bills);
 
       // 2-letter uppercase initials for avatar
       const nameParts = shop.name.trim().split(/\s+/);
@@ -96,6 +106,8 @@ export function UserDetailsView({
         shop,
         id: supabaseId,
         name: shop.name,
+        ownerName,
+        subState,
         initials,
         phone: shop.phone || '-',
         version: 'v1.0 · Android POS',
@@ -110,7 +122,7 @@ export function UserDetailsView({
         colorClass,
       };
     });
-  }, [shops, completedBills, subscriptions]);
+  }, [shops, completedBills, subscriptions, profiles, shopMembers, bills]);
 
   const handleCopyId = (id: string) => {
     if (navigator.clipboard) {
@@ -211,7 +223,8 @@ export function UserDetailsView({
             </p>
           </div>
 
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex items-center gap-2.5 flex-wrap shrink-0">
+            <SubscriptionBadgeLegend />
             <button
               onClick={handleExportExcel}
               className="px-3.5 py-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700 transition-colors shadow-2xs cursor-pointer"
@@ -262,17 +275,29 @@ export function UserDetailsView({
                     </div>
                   </td>
 
-                  {/* SHOP (Avatar + Name) */}
+                  {/* SHOP (Avatar + Name + Customer/Owner Profile Name + Subscription Badge) */}
                   <td className="py-3.5 px-4 whitespace-nowrap">
-                    <div className="flex items-center gap-2.5">
+                    <div
+                      onClick={() => onOpenShopDrawer?.(row.shop)}
+                      className="flex items-center gap-2.5 cursor-pointer group"
+                    >
                       <div
                         className={`w-7 h-7 rounded-full flex items-center justify-center font-bold text-[10.5px] shrink-0 select-none ${row.colorClass}`}
                       >
                         {row.initials}
                       </div>
-                      <span className="font-semibold text-gray-900 truncate max-w-[200px]" title={row.name}>
-                        {row.name}
-                      </span>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-semibold text-gray-900 group-hover:text-[#D4621A] truncate max-w-[180px]" title={row.name}>
+                            {row.name}
+                          </span>
+                          <SubscriptionStatusIcon state={row.subState} size="sm" />
+                        </div>
+                        <div className="text-[11px] text-gray-500 flex items-center gap-1">
+                          <span className="truncate max-w-[170px]">{row.ownerName}</span>
+                          <SubscriptionStatusIcon state={row.subState} size="xs" />
+                        </div>
+                      </div>
                     </div>
                   </td>
 
@@ -294,13 +319,16 @@ export function UserDetailsView({
                   {/* STATUS */}
                   <td className="py-3.5 px-4 whitespace-nowrap">
                     <span
-                      className={`inline-block px-3 py-0.5 rounded-full text-[11px] font-medium ${
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium ${
                         row.isPro
-                          ? 'bg-[#F8F3F0] text-[#D4621A] border border-[#D4621A]/25'
+                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                          : row.subState === 'inactive'
+                          ? 'bg-red-50 text-red-700 border border-red-200'
                           : 'bg-[#FFF4E5] text-[#B25E00]'
                       }`}
                     >
-                      {row.status}
+                      <SubscriptionStatusIcon state={row.subState} size="xs" />
+                      <span>{row.status}</span>
                     </span>
                   </td>
 

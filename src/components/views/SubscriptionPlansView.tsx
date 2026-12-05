@@ -27,6 +27,8 @@ import { formatCurrency, formatNumber } from '../../utils/formatters';
 import { formatDate } from '../../utils/dateUtils';
 import { ExportButton } from '../common/ExportButton';
 import { KPICard } from '../common/KPICard';
+import { getShopSubscriptionState } from '../../utils/subscriptionStatus';
+import { SubscriptionStatusIcon, SubscriptionBadgeLegend } from '../common/SubscriptionStatusIcon';
 
 export type ProPlanTier = '3m' | '6m' | '1y';
 
@@ -44,6 +46,7 @@ export interface SalonQuotaSummary {
   totalBilled: number;
   totalCollected: number;
   status: 'free_active' | 'nearing_limit' | 'pro_required' | 'upgraded';
+  subState: 'active' | 'inactive' | 'never';
   upgradedPlan?: ProPlanTier | null;
   associatedShopIds: string[];
 }
@@ -209,6 +212,7 @@ export function SubscriptionPlansView({
         totalBilled,
         totalCollected,
         status,
+        subState: getShopSubscriptionState(item.shopId, subscriptions, item.shopObj, payments),
         upgradedPlan: assignedPlan,
         associatedShopIds: item.associatedShopIds,
       });
@@ -558,8 +562,11 @@ export function SubscriptionPlansView({
               Showing {filteredSummaries.length} of {quotaSummaries.length} registered shops with live sales counts.
             </p>
           </div>
-          <div className="text-xs text-slate-600 font-mono bg-white px-3 py-1.5 rounded-lg border border-slate-200">
-            Rule: <strong>100 Free Invoices</strong> since Registration Date
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <SubscriptionBadgeLegend />
+            <div className="text-xs text-slate-600 font-mono bg-white px-3 py-1.5 rounded-lg border border-slate-200">
+              Rule: <strong>100 Free Invoices</strong> since Registration Date
+            </div>
           </div>
         </div>
 
@@ -593,7 +600,10 @@ export function SubscriptionPlansView({
                     >
                       {/* Shop & Location */}
                       <td className="py-3.5 px-4">
-                        <div className="font-extrabold text-slate-900 text-sm">{salon.name}</div>
+                        <div className="font-extrabold text-slate-900 text-sm flex items-center gap-1.5">
+                          <span>{salon.name}</span>
+                          <SubscriptionStatusIcon state={salon.subState} size="sm" />
+                        </div>
                         <div className="flex items-center gap-2 text-slate-500 text-[11px] mt-0.5">
                           <span>{salon.city}</span>
                           <span>•</span>
@@ -701,8 +711,10 @@ export function SubscriptionPlansView({
           <div className="bg-[#F8F3F0] rounded-2xl max-w-4xl w-full max-h-[85vh] shadow-2xl border border-slate-300 p-6 flex flex-col">
             <div className="flex items-center justify-between pb-3 border-b border-slate-200">
               <div>
-                <h3 className="text-base font-bold text-slate-900">
-                  Bills for {selectedSalonBills.name} ({currentModalBills.length})
+                <h3 className="text-base font-bold text-slate-900 flex items-center gap-1.5">
+                  <span>Bills for {selectedSalonBills.name}</span>
+                  <SubscriptionStatusIcon state={selectedSalonBills.subState} size="sm" />
+                  <span>({currentModalBills.length})</span>
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">
                   Verified invoices contributing to the 100 free sales limit

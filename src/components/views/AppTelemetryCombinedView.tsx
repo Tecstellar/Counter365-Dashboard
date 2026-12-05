@@ -26,10 +26,13 @@ import { KPICard } from '../common/KPICard';
 import { useDateFilter } from '../../context/DateFilterContext';
 import { filterByDateRange, formatDateTime } from '../../utils/dateUtils';
 import { TelemetryRecord, Shop } from '../../types/database';
+import { getShopSubscriptionState } from '../../utils/subscriptionStatus';
+import { SubscriptionStatusIcon } from '../common/SubscriptionStatusIcon';
 
 interface AppTelemetryCombinedViewProps {
   records: TelemetryRecord[];
   shops?: Shop[];
+  subscriptions?: any[];
   loading?: boolean;
   onRefresh?: () => void;
 }
@@ -37,6 +40,7 @@ interface AppTelemetryCombinedViewProps {
 export const AppTelemetryCombinedView: React.FC<AppTelemetryCombinedViewProps> = ({
   records,
   shops = [],
+  subscriptions = [],
   loading = false,
   onRefresh,
 }) => {
@@ -138,11 +142,18 @@ export const AppTelemetryCombinedView: React.FC<AppTelemetryCombinedViewProps> =
       key: 'salon',
       header: 'Shop',
       render: (r) => {
-        const shopName = r.shop?.name || shops.find((s) => s.id === r.shop_id)?.name || 'HQ / Unassigned';
+        const matchedShop = r.shop || shops.find((s) => s.id === r.shop_id);
+        const shopName = matchedShop?.name || 'HQ / Unassigned';
         return (
           <div className="flex items-center gap-1.5 text-xs text-slate-800">
             <Store className="w-3.5 h-3.5 text-[#EA580C]" />
             <span className="truncate max-w-[140px] font-medium">{shopName}</span>
+            {matchedShop && (
+              <SubscriptionStatusIcon
+                state={getShopSubscriptionState(matchedShop.id, subscriptions, matchedShop)}
+                size="xs"
+              />
+            )}
           </div>
         );
       },

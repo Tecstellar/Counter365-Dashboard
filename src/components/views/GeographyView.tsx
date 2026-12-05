@@ -3,6 +3,8 @@
 import React, { useState, useMemo } from 'react';
 import { Shop, Bill, Payment, Subscription, Profile, ShopMember } from '../../types/database';
 import { formatINR } from '../../lib/adminData';
+import { getShopSubscriptionState, resolveShopOwnerName } from '../../utils/subscriptionStatus';
+import { SubscriptionStatusIcon } from '../common/SubscriptionStatusIcon';
 import {
   Globe,
   MapPin,
@@ -240,12 +242,14 @@ export function GeographyView({
 
         const member = shopMembers.find((m) => m.shop_id === shop.id && m.role?.toLowerCase() === 'owner');
         const profile = profiles.find((p) => p.id === member?.user_id);
-        const ownerName = profile?.full_name || 'Shop Owner';
+        const ownerName = resolveShopOwnerName(shop, profiles, shopMembers, bills);
+        const subState = getShopSubscriptionState(shop.id, subscriptions, shop, payments);
 
         return {
           shop,
           cityKey,
           ownerName,
+          subState,
           orderCount: shopBills.length,
           revenue: shopRevenue,
           isPro,
@@ -1011,7 +1015,7 @@ export function GeographyView({
                   </td>
                 </tr>
               ) : (
-                filteredShops.map(({ shop, cityKey, ownerName, orderCount, revenue, isPro }) => (
+                filteredShops.map(({ shop, cityKey, ownerName, subState, orderCount, revenue, isPro }) => (
                   <tr
                     key={shop.id}
                     className="hover:bg-orange-50/20 transition-colors group cursor-pointer"
@@ -1021,6 +1025,7 @@ export function GeographyView({
                       <div className="font-bold text-gray-900 group-hover:text-[#D4621A] transition-colors flex items-center gap-1.5">
                         <Store className="w-3.5 h-3.5 text-[#D4621A] shrink-0" />
                         <span>{shop.name}</span>
+                        <SubscriptionStatusIcon state={subState} size="sm" />
                       </div>
                       <div className="text-[11px] text-gray-400 truncate max-w-[200px]">
                         {shop.address || 'Street address recorded'}
@@ -1036,7 +1041,10 @@ export function GeographyView({
                     </td>
 
                     <td className="py-3 px-3">
-                      <div className="font-medium text-gray-800">{ownerName}</div>
+                      <div className="font-medium text-gray-800 flex items-center gap-1">
+                        <span>{ownerName}</span>
+                        <SubscriptionStatusIcon state={subState} size="xs" />
+                      </div>
                       <div className="text-[11px] font-mono text-gray-500">+91 {shop.phone}</div>
                     </td>
 

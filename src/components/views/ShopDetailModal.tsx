@@ -52,6 +52,8 @@ import {
 import { Shop, Staff, StaffPermissions, DEFAULT_STAFF_PERMISSIONS } from '../../types/database';
 import { formatDateTime, formatDate } from '../../utils/dateUtils';
 import { formatCurrency, exportToCSV } from '../../utils/formatters';
+import { getShopSubscriptionState } from '../../utils/subscriptionStatus';
+import { SubscriptionStatusIcon } from '../common/SubscriptionStatusIcon';
 
 const PLAY_STORE_URL =
   'https://play.google.com/store/apps/details?id=com.stylefleet.app&pcampaignid=web_share';
@@ -385,11 +387,20 @@ export const ShopDetailModal: React.FC<ShopDetailModalProps> = ({
     ? 'Direct / Admin Activation'
     : 'Cashfree UPI / Gateway';
 
+  const effectiveSubState = isSubscribed
+    ? 'active'
+    : getShopSubscriptionState(shop.id, subscriptions, shop);
+
   return (
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={shop.name}
+      title={
+        <span className="inline-flex items-center gap-2">
+          <span>{shop.name}</span>
+          <SubscriptionStatusIcon state={effectiveSubState} size="md" />
+        </span>
+      }
       subtitle={`Shop ID: ${shop.id} • Stall Type: ${shop.shop_type || (shop as any).business_type || 'Tea Stall'}`}
       maxWidth="4xl"
     >

@@ -60,6 +60,8 @@ import {
   SupportMessage,
 } from '../../types/database';
 import { DateFilterOption, NavView } from '../../types/dashboard';
+import { getShopSubscriptionState } from '../../utils/subscriptionStatus';
+import { SubscriptionStatusIcon, SubscriptionBadgeLegend } from '../common/SubscriptionStatusIcon';
 
 interface DashboardViewProps {
   shops: Shop[];
@@ -299,6 +301,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     pendingBillsCount: number;
     uniqueSalonsCount: number;
     topSalonName: string;
+    topSalonId: string;
     topSalonBills: number;
   }
 
@@ -354,6 +357,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         if (due > 0) pendingCount++;
         else paidCount++;
 
+        const sId = b.shop_id;
         const sName = b.shop?.name || 'Shop';
         if (!salonCounts[b.shop_id]) {
           salonCounts[b.shop_id] = { count: 0, name: sName };
@@ -362,11 +366,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       });
 
       let topSalonName = 'None';
+      let topSalonId = '';
       let topSalonBills = 0;
-      Object.values(salonCounts).forEach((sc) => {
+      Object.entries(salonCounts).forEach(([id, sc]) => {
         if (sc.count > topSalonBills) {
           topSalonBills = sc.count;
           topSalonName = sc.name;
+          topSalonId = id;
         }
       });
 
@@ -380,6 +386,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         pendingBillsCount: pendingCount,
         uniqueSalonsCount: uniqueSalons.size,
         topSalonName,
+        topSalonId,
         topSalonBills,
       });
     });
@@ -1119,7 +1126,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       </td>
 
                       <td className="px-4 py-2.5">
-                        <div className="font-medium text-slate-800">{row.topSalonName}</div>
+                        <div className="font-medium text-slate-800 flex items-center gap-1.5">
+                          <span>{row.topSalonName}</span>
+                          {row.topSalonId && (
+                            <SubscriptionStatusIcon
+                              state={getShopSubscriptionState(row.topSalonId, subscriptions, shops.find((s) => s.id === row.topSalonId), payments)}
+                              size="xs"
+                            />
+                          )}
+                        </div>
                         <span className="text-[11px] text-slate-400 font-mono tabular-nums">
                           {row.topSalonBills} orders
                         </span>
@@ -1202,7 +1217,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                         </td>
 
                         <td className="px-4 py-3.5">
-                          <span className="font-semibold text-slate-900 block">{shop?.name || 'Shop'}</span>
+                          <div className="flex items-center gap-1.5">
+                            <span className="font-semibold text-slate-900">{shop?.name || 'Shop'}</span>
+                            <SubscriptionStatusIcon
+                              state={getShopSubscriptionState(b.shop_id, subscriptions, shop, payments)}
+                              size="xs"
+                            />
+                          </div>
                           <span className="text-[11px] text-slate-500">{shop?.city || 'Tamil Nadu'}</span>
                         </td>
 
@@ -1287,8 +1308,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <div>
               <h3 className="text-sm font-semibold text-slate-900">Shops by Revenue</h3>
             </div>
-            <div className="text-xs font-mono text-slate-600 font-semibold">
-              {salonContributions.length} merchants
+            <div className="flex items-center gap-3 flex-wrap">
+              <SubscriptionBadgeLegend />
+              <div className="text-xs font-mono text-slate-600 font-semibold">
+                {salonContributions.length} merchants
+              </div>
             </div>
           </div>
 
@@ -1318,8 +1342,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       <td className="px-4 py-2.5">
                         <div className="flex items-center gap-2.5">
                           <span className="text-slate-400 font-medium w-4">{idx + 1}</span>
-                          <div>
-                            <span className="font-semibold text-slate-900 block">{sc.name}</span>
+                          <div className="flex items-center gap-1.5">
+                            <span className="font-semibold text-slate-900">{sc.name}</span>
+                            <SubscriptionStatusIcon
+                              state={getShopSubscriptionState(sc.id, subscriptions, shops.find((s) => s.id === sc.id), payments)}
+                              size="xs"
+                            />
                           </div>
                         </div>
                       </td>
@@ -1541,7 +1569,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   {salonTierLedger.map((item) => (
                     <tr key={item.id} className="hover:bg-slate-50/80 transition-colors">
                       <td className="px-4 py-2.5">
-                        <div className="font-semibold text-slate-900">{item.name}</div>
+                        <div className="font-semibold text-slate-900 flex items-center gap-1.5">
+                          <span>{item.name}</span>
+                          <SubscriptionStatusIcon
+                            state={getShopSubscriptionState(item.id, subscriptions, item.shop, payments)}
+                            size="xs"
+                          />
+                        </div>
                         <div className="text-[11px] text-slate-500 flex items-center gap-1">
                           <MapPin className="w-3 h-3 text-slate-400" />
                           <span>{item.city}</span>

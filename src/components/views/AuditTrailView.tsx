@@ -23,6 +23,8 @@ import { useDateFilter } from '../../context/DateFilterContext';
 import { filterByDateRange, formatDateTime } from '../../utils/dateUtils';
 import { formatCurrency } from '../../utils/formatters';
 import { Payment, Bill, Appointment, AccountDeletion, Shop } from '../../types/database';
+import { getShopSubscriptionState } from '../../utils/subscriptionStatus';
+import { SubscriptionStatusIcon } from '../common/SubscriptionStatusIcon';
 
 interface AuditTrailItem {
   id: string;
@@ -43,6 +45,7 @@ interface AuditTrailViewProps {
   appointments: Appointment[];
   deletions: AccountDeletion[];
   shops: Shop[];
+  subscriptions?: any[];
   loading?: boolean;
 }
 
@@ -52,6 +55,7 @@ export const AuditTrailView: React.FC<AuditTrailViewProps> = ({
   appointments,
   deletions,
   shops,
+  subscriptions = [],
   loading = false,
 }) => {
   const { dateRange } = useDateFilter();
@@ -314,7 +318,15 @@ export const AuditTrailView: React.FC<AuditTrailViewProps> = ({
       header: 'Associated Entity & City',
       render: (item) => (
         <div>
-          <div className="font-semibold text-neutral-900">{item.entity}</div>
+          <div className="font-semibold text-neutral-900 flex items-center gap-1.5">
+            <span>{item.entity}</span>
+            {item.shopId && (
+              <SubscriptionStatusIcon
+                state={getShopSubscriptionState(item.shopId, subscriptions, shopMap.get(item.shopId), payments)}
+                size="xs"
+              />
+            )}
+          </div>
           {item.cityName && (
             <div className="text-[11px] text-neutral-500 flex items-center gap-1">
               <MapPin className="w-3 h-3 text-neutral-400" />

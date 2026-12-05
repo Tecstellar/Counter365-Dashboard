@@ -11,10 +11,13 @@ import {
 } from 'lucide-react';
 import { AccountDeletion, Shop } from '../../types/database';
 import { exportToCSV } from '../../utils/formatters';
+import { getShopSubscriptionState, SubscriptionBadgeState } from '../../utils/subscriptionStatus';
+import { SubscriptionStatusIcon } from '../common/SubscriptionStatusIcon';
 
 interface AccountDeletionsViewProps {
   deletions: AccountDeletion[];
   shops?: Shop[];
+  subscriptions?: any[];
   loading?: boolean;
   onRefresh?: () => void;
   onOpenDeleteAccountInstructions?: () => void;
@@ -23,6 +26,7 @@ interface AccountDeletionsViewProps {
 export const AccountDeletionsView: React.FC<AccountDeletionsViewProps> = ({
   deletions = [],
   shops = [],
+  subscriptions = [],
   loading = false,
   onRefresh,
 }) => {
@@ -114,6 +118,12 @@ export const AccountDeletionsView: React.FC<AccountDeletionsViewProps> = ({
       // Signed up date
       const signupDateStr = matchedShop?.created_at ? formatFriendlyDate(matchedShop.created_at) : '—';
 
+      const subState: SubscriptionBadgeState = getShopSubscriptionState(
+        d.shop_id || matchedShop?.id,
+        subscriptions,
+        matchedShop
+      );
+
       return {
         ...d,
         deletedAt,
@@ -121,13 +131,14 @@ export const AccountDeletionsView: React.FC<AccountDeletionsViewProps> = ({
         isAdmin,
         deletedBy,
         wasPremium,
+        subState,
         formattedShopId,
         signupDateStr,
         deletedDateStr: formatFriendlyDate(deletedAt),
         city,
       };
     });
-  }, [deletions, shopMap]);
+  }, [deletions, shopMap, subscriptions]);
 
   // Filter deletions by Date Scope and Source
   const filteredDeletions = useMemo(() => {
@@ -367,8 +378,9 @@ export const AccountDeletionsView: React.FC<AccountDeletionsViewProps> = ({
                   <tr key={d.id} className="hover:bg-[#D4621A]/5 transition-colors">
                     {/* SHOP */}
                     <td className="py-3 px-3.5">
-                      <div className="font-bold text-black">
-                        {d.shop_name || 'Shop Account'}
+                      <div className="font-bold text-black flex items-center gap-1.5">
+                        <span>{d.shop_name || 'Shop Account'}</span>
+                        <SubscriptionStatusIcon state={d.subState} size="xs" />
                       </div>
                       <div className="text-[11px] font-mono text-black/50 mt-0.5">
                         {d.formattedShopId}

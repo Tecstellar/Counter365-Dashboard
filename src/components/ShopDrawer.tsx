@@ -4,6 +4,8 @@ import React from 'react';
 import { X, Phone, MessageSquare, ExternalLink } from 'lucide-react';
 import { Shop, Subscription, Bill, Profile, ShopMember, MenuItem, Expense } from '../types/database';
 import { formatINR, formatLakhs, formatDate, timeAgo } from '../lib/adminData';
+import { getShopSubscriptionState } from '../utils/subscriptionStatus';
+import { SubscriptionStatusIcon } from './common/SubscriptionStatusIcon';
 
 interface ShopDrawerProps {
   shop: Shop | null;
@@ -116,8 +118,12 @@ export function ShopDrawer({
             {shop.name.charAt(0).toUpperCase()}
           </div>
           <div className="flex-1 min-w-0">
-            <h2 className="font-heading text-[22px] font-bold leading-tight truncate text-white">
-              {shop.name}
+            <h2 className="font-heading text-[22px] font-bold leading-tight truncate text-white flex items-center gap-2">
+              <span className="truncate">{shop.name}</span>
+              <SubscriptionStatusIcon
+                state={getShopSubscriptionState(shop.id, subscription ? [subscription] : [], shop)}
+                size="md"
+              />
             </h2>
             <div className="text-[11px] text-white/70 mt-1 uppercase tracking-wider font-semibold">
               {shop.shop_type} — {shop.city} — {planName}

@@ -18,11 +18,14 @@ import {
   submitSupportMessageAnswer,
 } from '../../services/supportService';
 import { supabase } from '../../services/supabase';
+import { getShopSubscriptionState } from '../../utils/subscriptionStatus';
+import { SubscriptionStatusIcon } from '../common/SubscriptionStatusIcon';
 
 interface SupportMessagesViewProps {
   messages: SupportMessage[];
   shops?: Shop[];
   profiles?: Profile[];
+  subscriptions?: any[];
   loading?: boolean;
   onRefresh?: () => void;
 }
@@ -41,6 +44,7 @@ export const SupportMessagesView: React.FC<SupportMessagesViewProps> = ({
   messages = [],
   shops = [],
   profiles = [],
+  subscriptions = [],
   loading = false,
   onRefresh,
 }) => {
@@ -356,7 +360,15 @@ export const SupportMessagesView: React.FC<SupportMessagesViewProps> = ({
                     >
                       {/* USER */}
                       <td className="py-3.5 px-4 font-semibold text-neutral-900 whitespace-nowrap">
-                        {m.userName}
+                        <span className="inline-flex items-center gap-1.5">
+                          <span>{m.userName}</span>
+                          {m.matchedShop && (
+                            <SubscriptionStatusIcon
+                              state={getShopSubscriptionState(m.matchedShop.id, subscriptions, m.matchedShop)}
+                              size="xs"
+                            />
+                          )}
+                        </span>
                       </td>
 
                       {/* PHONE */}
@@ -366,7 +378,15 @@ export const SupportMessagesView: React.FC<SupportMessagesViewProps> = ({
 
                       {/* SHOP */}
                       <td className="py-3.5 px-3 font-medium text-neutral-800 uppercase tracking-tight whitespace-nowrap">
-                        {m.shopName}
+                        <span className="inline-flex items-center gap-1.5">
+                          <span>{m.shopName}</span>
+                          {m.matchedShop && (
+                            <SubscriptionStatusIcon
+                              state={getShopSubscriptionState(m.matchedShop.id, subscriptions, m.matchedShop)}
+                              size="xs"
+                            />
+                          )}
+                        </span>
                       </td>
 
                       {/* MESSAGE */}
@@ -449,8 +469,14 @@ export const SupportMessagesView: React.FC<SupportMessagesViewProps> = ({
             <div className="bg-neutral-50 rounded-xl p-3.5 border border-neutral-200/80 grid grid-cols-2 gap-2 text-xs">
               <div>
                 <span className="text-[10px] font-mono uppercase text-neutral-400 block">User</span>
-                <span className="font-bold text-neutral-800">
-                  {selectedMessage.userName || selectedMessage.contact_info || 'Shop User'}
+                <span className="font-bold text-neutral-800 inline-flex items-center gap-1.5">
+                  <span>{selectedMessage.userName || selectedMessage.contact_info || 'Shop User'}</span>
+                  {selectedMessage.matchedShop && (
+                    <SubscriptionStatusIcon
+                      state={getShopSubscriptionState(selectedMessage.matchedShop.id, subscriptions, selectedMessage.matchedShop)}
+                      size="xs"
+                    />
+                  )}
                 </span>
               </div>
               <div>
@@ -461,8 +487,14 @@ export const SupportMessagesView: React.FC<SupportMessagesViewProps> = ({
               </div>
               <div className="col-span-2 pt-1 border-t border-neutral-200/60">
                 <span className="text-[10px] font-mono uppercase text-neutral-400 block">Shop</span>
-                <span className="font-medium text-neutral-800 uppercase">
-                  {selectedMessage.shopName || selectedMessage.shop?.name || 'CounterPro Shop'}
+                <span className="font-medium text-neutral-800 uppercase inline-flex items-center gap-1.5">
+                  <span>{selectedMessage.shopName || selectedMessage.shop?.name || 'CounterPro Shop'}</span>
+                  {selectedMessage.matchedShop && (
+                    <SubscriptionStatusIcon
+                      state={getShopSubscriptionState(selectedMessage.matchedShop.id, subscriptions, selectedMessage.matchedShop)}
+                      size="xs"
+                    />
+                  )}
                 </span>
               </div>
             </div>

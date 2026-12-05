@@ -42,10 +42,13 @@ import {
   deleteStaff,
 } from '../../services/usersService';
 import { formatDateTime, formatDate } from '../../utils/dateUtils';
+import { getShopSubscriptionState } from '../../utils/subscriptionStatus';
+import { SubscriptionStatusIcon } from '../common/SubscriptionStatusIcon';
 
 export interface ShopStaffViewProps {
   staff: Staff[];
   shops: Shop[];
+  subscriptions?: any[];
   loading?: boolean;
   onRefresh?: () => void;
   onSelectSalon?: (shop: Shop) => void;
@@ -76,6 +79,7 @@ const MODULE_DEFINITIONS: {
 export const ShopStaffView: React.FC<ShopStaffViewProps> = ({
   staff,
   shops,
+  subscriptions = [],
   loading = false,
   onRefresh,
   onSelectShop,
@@ -607,6 +611,10 @@ export const ShopStaffView: React.FC<ShopStaffViewProps> = ({
                             >
                               <Store className="w-3.5 h-3.5 text-[#D4621A] shrink-0" />
                               <span>{st.shop.name}</span>
+                              <SubscriptionStatusIcon
+                                state={getShopSubscriptionState(st.shop.id, subscriptions, st.shop)}
+                                size="xs"
+                              />
                             </button>
                             <div className="text-[11px] text-neutral-500 font-mono">
                               {st.shop.city || 'Tamil Nadu'}

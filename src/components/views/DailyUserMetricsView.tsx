@@ -13,6 +13,15 @@ import {
   Receipt,
   Users,
 } from 'lucide-react';
+import {
+  getShopSubscriptionState,
+  resolveShopOwnerName,
+  SubscriptionBadgeState,
+} from '../../utils/subscriptionStatus';
+import {
+  SubscriptionStatusIcon,
+  SubscriptionBadgeLegend,
+} from '../common/SubscriptionStatusIcon';
 
 interface DailyUserMetricsViewProps {
   shops?: Shop[];
@@ -35,6 +44,7 @@ export interface SalonItem {
   ordersCount: number;
   revenue: number;
   isActive: boolean;
+  subscriptionState: SubscriptionBadgeState;
   registeredAt: string;
 }
 
@@ -149,8 +159,6 @@ export function DailyUserMetricsView({
   const dailyData = useMemo(() => {
     // Helper to format shop for drilldown
     const formatSalonItem = (s: Shop, forDateKey?: string): SalonItem => {
-      const member = shopMembers.find((m) => m.shop_id === s.id && m.role?.toLowerCase() === 'owner');
-      const profile = profiles.find((p) => p.id === member?.user_id);
       const shopBills = bills.filter((b) => b.shop_id === s.id && b.status === 'completed');
 
       const dayBills = forDateKey
@@ -164,10 +172,11 @@ export function DailyUserMetricsView({
         name: s.name,
         phone: s.phone || '—',
         city: s.city || 'Tamil Nadu',
-        ownerName: profile?.full_name || 'Shop Owner',
+        ownerName: resolveShopOwnerName(s, profiles, shopMembers, bills),
         ordersCount: count,
         revenue,
         isActive: Boolean(s.is_active),
+        subscriptionState: getShopSubscriptionState(s.id, subscriptions, s),
         registeredAt: s.created_at
           ? new Date(s.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
           : '—',
@@ -470,8 +479,6 @@ export function DailyUserMetricsView({
         <div
           onClick={() => {
             const allShopsList = shops.map((s) => {
-              const member = shopMembers.find((m) => m.shop_id === s.id && m.role?.toLowerCase() === 'owner');
-              const profile = profiles.find((p) => p.id === member?.user_id);
               const shopBills = bills.filter((b) => b.shop_id === s.id && b.status === 'completed');
               const rev = shopBills.reduce((acc, b) => acc + Number(b.total_amount || 0), 0);
               return {
@@ -479,10 +486,11 @@ export function DailyUserMetricsView({
                 name: s.name,
                 phone: s.phone || '—',
                 city: s.city || 'Tamil Nadu',
-                ownerName: profile?.full_name || 'Shop Owner',
+                ownerName: resolveShopOwnerName(s, profiles, shopMembers, bills),
                 ordersCount: shopBills.length,
                 revenue: rev,
                 isActive: Boolean(s.is_active),
+                subscriptionState: getShopSubscriptionState(s.id, subscriptions, s),
                 registeredAt: s.created_at
                   ? new Date(s.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
                   : '—',
@@ -535,8 +543,6 @@ export function DailyUserMetricsView({
                 is_active: true,
                 created_at: sub.created_at,
               };
-              const member = shopMembers.find((m) => m.shop_id === s.id && m.role?.toLowerCase() === 'owner');
-              const profile = profiles.find((p) => p.id === member?.user_id);
               const shopBills = bills.filter((b) => b.shop_id === s.id && b.status === 'completed');
               const rev = shopBills.reduce((acc, b) => acc + Number(b.total_amount || 0), 0);
               return {
@@ -544,10 +550,11 @@ export function DailyUserMetricsView({
                 name: s.name,
                 phone: s.phone || '—',
                 city: s.city || 'Tamil Nadu',
-                ownerName: profile?.full_name || 'Shop Owner',
+                ownerName: resolveShopOwnerName(s as Shop, profiles, shopMembers, bills),
                 ordersCount: shopBills.length,
                 revenue: rev,
                 isActive: true,
+                subscriptionState: getShopSubscriptionState(s.id, subscriptions, s as Shop),
                 registeredAt: sub.created_at
                   ? new Date(sub.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
                   : '—',
@@ -600,8 +607,6 @@ export function DailyUserMetricsView({
                 is_active: true,
                 created_at: sub.created_at,
               };
-              const member = shopMembers.find((m) => m.shop_id === s.id && m.role?.toLowerCase() === 'owner');
-              const profile = profiles.find((p) => p.id === member?.user_id);
               const shopBills = bills.filter((b) => b.shop_id === s.id && b.status === 'completed');
               const rev = shopBills.reduce((acc, b) => acc + Number(b.total_amount || 0), 0);
               return {
@@ -609,10 +614,11 @@ export function DailyUserMetricsView({
                 name: s.name,
                 phone: s.phone || '—',
                 city: s.city || 'Tamil Nadu',
-                ownerName: profile?.full_name || 'Shop Owner',
+                ownerName: resolveShopOwnerName(s as Shop, profiles, shopMembers, bills),
                 ordersCount: shopBills.length,
                 revenue: rev,
                 isActive: true,
+                subscriptionState: getShopSubscriptionState(s.id, subscriptions, s as Shop),
                 registeredAt: sub.created_at
                   ? new Date(sub.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
                   : '—',
@@ -848,8 +854,8 @@ export function DailyUserMetricsView({
             className="bg-white rounded-2xl border border-gray-200 shadow-2xl w-full max-w-xl overflow-hidden animate-in zoom-in-95 duration-150"
           >
             {/* Modal Header */}
-            <div className="p-4 px-5 border-b border-gray-100 flex items-center justify-between bg-gray-50/70">
-              <div>
+            <div className="p-4 px-5 border-b border-gray-100 flex items-center justify-between bg-gray-50/70 gap-3">
+              <div className="min-w-0">
                 <span className="text-[11px] font-mono font-bold uppercase text-[#EA580C]">
                   {selectedDrilldown.dateFormatted}
                 </span>
@@ -860,11 +866,19 @@ export function DailyUserMetricsView({
               <button
                 type="button"
                 onClick={() => setSelectedDrilldown(null)}
-                className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer"
+                className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer shrink-0"
                 title="Close modal (Esc)"
               >
                 <X className="w-5 h-5" />
               </button>
+            </div>
+
+            {/* Subscription Status Key */}
+            <div className="px-5 py-2 border-b border-gray-100 bg-white flex items-center justify-between flex-wrap gap-2">
+              <span className="text-[11px] font-mono uppercase tracking-wider text-gray-400 font-semibold">
+                Subscription Legend
+              </span>
+              <SubscriptionBadgeLegend />
             </div>
 
             {/* Modal Content: 100% Real Shops from Database */}
@@ -885,12 +899,10 @@ export function DailyUserMetricsView({
                     className="p-4 rounded-xl border border-gray-200 bg-white hover:border-[#EA580C] transition-all shadow-2xs flex items-center justify-between text-xs gap-3"
                   >
                     <div className="min-w-0 flex-1">
-                      <div className="font-bold text-gray-900 truncate flex items-center gap-2 text-[13px]">
+                      <div className="font-bold text-gray-900 truncate flex items-center gap-1.5 text-[13px]">
                         <Store className="w-4 h-4 text-[#EA580C] shrink-0" />
                         <span className="truncate">{s.name}</span>
-                        <span className="px-1.5 py-0.2 rounded text-[10px] font-mono font-bold bg-[#FFEDD5] text-black border border-[#EA580C]/30 shrink-0">
-                          Active
-                        </span>
+                        <SubscriptionStatusIcon state={s.subscriptionState} size="sm" />
                       </div>
                       <div className="text-[11px] text-gray-500 mt-1 flex items-center gap-2 flex-wrap">
                         <span className="flex items-center gap-1">
@@ -898,7 +910,10 @@ export function DailyUserMetricsView({
                           <span>{s.city}</span>
                         </span>
                         <span>&bull;</span>
-                        <span>Owner: <strong className="text-gray-700">{s.ownerName}</strong></span>
+                        <span className="inline-flex items-center gap-1">
+                          <span>Owner: <strong className="text-gray-700">{s.ownerName}</strong></span>
+                          <SubscriptionStatusIcon state={s.subscriptionState} size="xs" />
+                        </span>
                       </div>
                     </div>
                     <div className="text-right shrink-0">

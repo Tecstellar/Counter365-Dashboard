@@ -36,6 +36,8 @@ import { KPICard } from '../common/KPICard';
 import { checkSupabaseConnection, SUPABASE_URL } from '../../services/supabase';
 import { formatDateTime } from '../../utils/dateUtils';
 import { SystemHealthRecord, SystemLogRecord, Shop, Bill } from '../../types/database';
+import { getShopSubscriptionState } from '../../utils/subscriptionStatus';
+import { SubscriptionStatusIcon } from '../common/SubscriptionStatusIcon';
 
 export interface ShopHealthMetric {
   shop: Shop;
@@ -59,6 +61,7 @@ interface SystemHealthViewProps {
   logs?: SystemLogRecord[];
   shops?: Shop[];
   bills?: Bill[];
+  subscriptions?: any[];
   loading?: boolean;
   onRefresh?: () => void;
   onSelectShop?: (shop: Shop) => void;
@@ -70,6 +73,7 @@ export const SystemHealthView: React.FC<SystemHealthViewProps> = ({
   logs = [],
   shops = [],
   bills = [],
+  subscriptions = [],
   loading = false,
   onRefresh,
   onSelectShop,
@@ -287,7 +291,13 @@ export const SystemHealthView: React.FC<SystemHealthViewProps> = ({
             {item.name.charAt(0).toUpperCase()}
           </div>
           <div>
-            <div className="font-bold text-slate-900">{item.name}</div>
+            <div className="font-bold text-slate-900 flex items-center gap-1.5">
+              <span>{item.name}</span>
+              <SubscriptionStatusIcon
+                state={getShopSubscriptionState(item.id, subscriptions, item.shop)}
+                size="sm"
+              />
+            </div>
             <div className="text-[11px] text-slate-500 flex items-center gap-1">
               <MapPin className="w-3 h-3 text-[#EA580C]" />
               <span>{item.city}</span>
@@ -459,8 +469,14 @@ export const SystemHealthView: React.FC<SystemHealthViewProps> = ({
       render: (r) => {
         const shop = r.shop_id ? shops.find((s) => s.id === r.shop_id) : null;
         return (
-          <span className="text-xs text-neutral-700">
-            {shop ? shop.name : r.shop_id ? `Shop #${r.shop_id.slice(0, 8)}` : 'Platform Global'}
+          <span className="text-xs text-neutral-700 inline-flex items-center gap-1.5">
+            <span>{shop ? shop.name : r.shop_id ? `Shop #${r.shop_id.slice(0, 8)}` : 'Platform Global'}</span>
+            {shop && (
+              <SubscriptionStatusIcon
+                state={getShopSubscriptionState(shop.id, subscriptions, shop)}
+                size="xs"
+              />
+            )}
           </span>
         );
       },

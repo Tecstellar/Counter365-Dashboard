@@ -14,12 +14,15 @@ import {
 } from 'lucide-react';
 import { Bill, Shop, Payment, Customer } from '../../types/database';
 import { formatINR } from '../../lib/adminData';
+import { getShopSubscriptionState } from '../../utils/subscriptionStatus';
+import { SubscriptionStatusIcon } from '../common/SubscriptionStatusIcon';
 
 interface DailyBillsViewProps {
   bills: Bill[];
   shops: Shop[];
   payments?: Payment[];
   customers?: Customer[];
+  subscriptions?: any[];
   loading?: boolean;
   onRefresh?: () => void;
   onOpenShopDrawer?: (shop: Shop) => void;
@@ -66,6 +69,7 @@ export function DailyBillsView({
   shops = [],
   payments = [],
   customers = [],
+  subscriptions = [],
   loading = false,
   onRefresh,
   onOpenShopDrawer,
@@ -723,7 +727,13 @@ export function DailyBillsView({
                     <tr key={s.shopId} className="hover:bg-[#F8F3F0]/20 transition-colors">
                       {/* SHOP NAME */}
                       <td className="py-3 px-3 font-bold text-slate-900">
-                        {s.shopName}
+                        <div className="flex items-center gap-1.5">
+                          <span>{s.shopName}</span>
+                          <SubscriptionStatusIcon
+                            state={getShopSubscriptionState(s.shopId, subscriptions, s.shopObj, payments)}
+                            size="sm"
+                          />
+                        </div>
                       </td>
 
                       {/* PHONE & CITY */}

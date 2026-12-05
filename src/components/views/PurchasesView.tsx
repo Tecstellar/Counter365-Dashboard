@@ -23,6 +23,8 @@ import { filterByDateRange, formatDateTime, formatDate } from '../../utils/dateU
 import { formatCurrency, formatNumber } from '../../utils/formatters';
 import { Payment, Shop } from '../../types/database';
 import { supabase } from '../../services/supabase';
+import { getShopSubscriptionState } from '../../utils/subscriptionStatus';
+import { SubscriptionStatusIcon } from '../common/SubscriptionStatusIcon';
 
 // Official Pro Subscription Tiers & Pricing
 export type SubscriptionTier = '1m' | '3m' | '6m' | '1y' | 'custom';
@@ -664,7 +666,13 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
 
                       {/* Salon / Subscriber */}
                       <td className="py-3 px-3">
-                        <div className="font-bold text-neutral-900">{p.shopName}</div>
+                        <div className="font-bold text-neutral-900 flex items-center gap-1.5">
+                          <span>{p.shopName}</span>
+                          <SubscriptionStatusIcon
+                            state={getShopSubscriptionState(p.shopId, subscriptions, shop, payments)}
+                            size="sm"
+                          />
+                        </div>
                         <div className="text-[11px] text-neutral-500 flex items-center gap-1.5 mt-0.5">
                           <MapPin className="w-3 h-3 text-neutral-400" />
                           <span>{p.city}</span>

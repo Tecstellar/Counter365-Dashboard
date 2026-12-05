@@ -35,6 +35,8 @@ import {
 } from 'lucide-react';
 import { formatINR } from '../../lib/adminData';
 import { fetchAllResponses, AdminResponse } from '../../services/responseService';
+import { getShopSubscriptionState } from '../../utils/subscriptionStatus';
+import { SubscriptionStatusIcon, SubscriptionBadgeLegend } from '../common/SubscriptionStatusIcon';
 
 interface OverviewViewProps {
   shops: Shop[];
@@ -233,6 +235,8 @@ export function OverviewView({
       const latestResponse = shopResponses[0] || null;
       const hasFollowUp = shopResponses.some((r) => Boolean(r.follow_up_date));
 
+      const subState = getShopSubscriptionState(shop.id, subscriptions, shop, payments);
+
       return {
         shop,
         ownerName,
@@ -251,6 +255,7 @@ export function OverviewView({
         activityLabel,
         isLive,
         isPro,
+        subState,
         currentPlanName,
         currentPlanStatus,
         orderCount,
@@ -678,8 +683,11 @@ export function OverviewView({
           </div>
         </div>
 
-        <div className="text-xs text-gray-500 font-medium">
-          Showing <strong className="text-gray-900 font-mono tabular-nums">{filteredShops.length}</strong> of <span className="font-mono tabular-nums">{totalRegistered}</span> shops
+        <div className="flex items-center gap-3 flex-wrap">
+          <SubscriptionBadgeLegend />
+          <div className="text-xs text-gray-500 font-medium">
+            Showing <strong className="text-gray-900 font-mono tabular-nums">{filteredShops.length}</strong> of <span className="font-mono tabular-nums">{totalRegistered}</span> shops
+          </div>
         </div>
       </div>
 
@@ -803,15 +811,21 @@ export function OverviewView({
                   >
                     {/* 1. NAME */}
                     <td className="py-2.5 px-3.5 font-medium text-slate-900 whitespace-nowrap">
-                      {item.ownerName}
+                      <span className="inline-flex items-center gap-1.5">
+                        <span>{item.ownerName}</span>
+                        <SubscriptionStatusIcon state={item.subState} size="sm" />
+                      </span>
                     </td>
 
                     {/* 2. SHOP */}
                     <td
-                      className="py-2.5 px-3.5 font-normal text-slate-800 whitespace-nowrap max-w-[180px] truncate"
+                      className="py-2.5 px-3.5 font-normal text-slate-800 whitespace-nowrap max-w-[200px]"
                       title={item.shopName}
                     >
-                      {item.shopName}
+                      <div className="flex items-center gap-1.5">
+                        <span className="truncate">{item.shopName}</span>
+                        <SubscriptionStatusIcon state={item.subState} size="xs" />
+                      </div>
                     </td>
 
                     {/* 2b. SHOP TYPE */}

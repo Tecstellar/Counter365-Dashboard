@@ -6,6 +6,8 @@ import { ExportButton } from '../common/ExportButton';
 import { ShopDetailModal } from './ShopDetailModal';
 import { formatDateTime, formatDate } from '../../utils/dateUtils';
 import { Shop } from '../../types/database';
+import { getShopSubscriptionState } from '../../utils/subscriptionStatus';
+import { SubscriptionStatusIcon, SubscriptionBadgeLegend } from '../common/SubscriptionStatusIcon';
 
 export interface ShopsDirectoryViewProps {
   shops: Shop[];
@@ -131,6 +133,7 @@ export const ShopsDirectoryView: React.FC<ShopsDirectoryViewProps> = ({
           <div>
             <div className="font-semibold text-neutral-900 group-hover:text-[#D4621A] flex items-center gap-1.5 flex-wrap transition-colors">
               <span>{shop.name}</span>
+              <SubscriptionStatusIcon state={getShopSubscriptionState(shop.id, subscriptions, shop)} size="sm" />
               {shop.duplicate_count && shop.duplicate_count > 0 ? (
                 <span className="px-1.5 py-0.5 text-[9px] font-bold bg-[#D4621A]/10 text-[#D4621A] border border-[#D4621A]/20 rounded">
                   Deduplicated ({shop.duplicate_count} merged)
@@ -298,7 +301,8 @@ export const ShopsDirectoryView: React.FC<ShopsDirectoryViewProps> = ({
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2.5 flex-wrap">
+          <SubscriptionBadgeLegend />
           <ExportButton
             data={filteredShops}
             filename="counterpro_shops"
