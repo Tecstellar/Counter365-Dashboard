@@ -16,6 +16,7 @@ import {
 import { Shop, Customer, Bill, Profile } from '../../types/database';
 import { supabase } from '../../lib/supabase';
 import { fetchCrmUserAccounts, CrmUserAccount } from '../../services/crmUserService';
+import { fetchAllResponses } from '../../services/responseService';
 import { getShopSubscriptionState } from '../../utils/subscriptionStatus';
 import { SubscriptionStatusIcon } from '../common/SubscriptionStatusIcon';
 
@@ -126,7 +127,7 @@ export function CustomerTrackingView({
     return map;
   }, [shops]);
 
-  // Load CRM Users
+  // Load CRM Users & listen for newly created user accounts
   useEffect(() => {
     let isMounted = true;
     async function loadUsers() {
@@ -138,110 +139,146 @@ export function CustomerTrackingView({
       }
     }
     loadUsers();
+
+    const handleUsersUpdated = () => {
+      loadUsers();
+    };
+    const handleResponseAdded = () => {
+      setRefreshKey((k) => k + 1);
+    };
+
+    window.addEventListener('counterpro_crm_users_updated', handleUsersUpdated);
+    window.addEventListener('counterpro_call_response_added', handleResponseAdded);
     return () => {
       isMounted = false;
+      window.removeEventListener('counterpro_crm_users_updated', handleUsersUpdated);
+      window.removeEventListener('counterpro_call_response_added', handleResponseAdded);
     };
   }, []);
 
-  // Fetch real calls from Supabase admin_responses and local storage
+  // Fetch real calls from /api/admin/responses (merges Supabase admin_responses + audit_logs + server storage) and localStorage
   useEffect(() => {
     let isMounted = true;
     async function loadCallData() {
       setIsLoading(true);
       try {
-        const { data, error } = await supabase
-          .from('admin_responses')
-          .select('*')
-          .order('date', { ascending: false });
+        const [apiResponses, directSupaRes] = await Promise.all([
+          fetchAllResponses().catch(() => []),
+          supabase.from('admin_responses').select('*').order('created_at', { ascending: false }),
+        ]);
+
+        const combinedRows: any[] = [
+          ...(Array.isArray(apiResponses) ? apiResponses : []),
+          ...(!directSupaRes.error && Array.isArray(directSupaRes.data) ? directSupaRes.data : []),
+        ];
 
         const loadedCalls: CallLog[] = [];
         const seenIds = new Set<string>();
 
-        if (!error && data && data.length > 0) {
-          data.forEach((row: any) => {
-            if (seenIds.has(row.id)) return;
-            seenIds.add(row.id);
+        combinedRows.forEach((row: any) => {
+          if (!row?.id || seenIds.has(row.id)) return;
+          seenIds.add(row.id);
 
-            const shop = row.shop_id ? shopMap.get(row.shop_id) : undefined;
-            const rawDate = row.date || row.created_at || new Date().toISOString();
-            const d = new Date(rawDate);
+          const shop = row.shop_id ? shopMap.get(row.shop_id) : undefined;
+          const rawDate = row.created_at || row.date || new Date().toISOString();
+          const d = new Date(rawDate);
 
-            const dateStr = !isNaN(d.getTime()) ? d.toISOString().slice(0, 10) : '';
-            const dateDisplay = !isNaN(d.getTime())
-              ? `${String(d.getDate()).padStart(2, '0')}-${String(d.getMonth() + 1).padStart(2, '0')}-${d.getFullYear()}`
-              : '—';
-            const timeDisplay = !isNaN(d.getTime())
-              ? d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }).toLowerCase()
-              : '—';
+          const dateStr = !isNaN(d.getTime()) ? d.toISOString().slice(0, 10) : '';
+          const dateDisplay = !isNaN(d.getTime())
+            ? `${String(d.getDate()).padStart(2, '0')}-${String(d.getMonth() + 1).padStart(2, '0')}-${d.getFullYear()}`
+            : '—';
+          const timeDisplay = !isNaN(d.getTime())
+            ? d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }).toLowerCase()
+            : '—';
 
-            const notesStr = row.notes || '';
-            const empMatch = notesStr.match(/Employee:\s*([^|]+)/i);
-            const emailMatch = notesStr.match(/Email:\s*([^\s|]+)/i);
-            const employeeName = (empMatch ? empMatch[1].trim() : (row.recorded_by || 'Support')).trim();
+          const notesStr = row.notes || '';
+          const empMatch = notesStr.match(/Employee:\s*([^|]+)/i);
+          const emailMatch = notesStr.match(/Email:\s*([^\s|]+)/i);
 
-            let employeeEmail = emailMatch ? emailMatch[1].trim() : '';
-            if (!employeeEmail) {
-              const matchedCrm = crmUsers.find(
-                (u) => u.name.toLowerCase() === employeeName.toLowerCase()
-              );
-              if (matchedCrm) {
-                employeeEmail = matchedCrm.email;
-              } else {
-                employeeEmail = 'support@tecstellar.com';
-              }
+          // Resolve exact employee name from row.employee_name first, then crmUsers lookup, then notes regex
+          let employeeName = (
+            (row.employee_name && row.employee_name.trim()) ||
+            (empMatch ? empMatch[1].trim() : '') ||
+            (row.recorded_by && row.recorded_by.trim()) ||
+            'Admin'
+          ).trim();
+
+          let employeeEmail = (
+            (row.employee_email && row.employee_email.trim()) ||
+            (emailMatch ? emailMatch[1].trim() : '')
+          ).trim();
+
+          if (employeeEmail) {
+            const matchedByEmail = crmUsers.find(
+              (u) => u.email.toLowerCase() === employeeEmail.toLowerCase()
+            );
+            if (matchedByEmail && (employeeName === 'Admin' || employeeName === 'Support')) {
+              employeeName = matchedByEmail.name;
             }
-
-            const customerName = shop?.name || row.contact_person || 'Customer';
-            const phoneStr = (shop?.phone || '').replace(/\D/g, '').slice(-10);
-
-            const callStatus = row.type || 'Answered';
-            const isAns = callStatus.toLowerCase().includes('answer') && !callStatus.toLowerCase().includes('no');
-
-            const rawOutcome = (row.outcome || '').trim();
-            let responseSentiment: 'Positive' | 'Negative' | '—' = '—';
-            if (rawOutcome.toLowerCase().includes('pos')) {
-              responseSentiment = 'Positive';
-            } else if (rawOutcome.toLowerCase().includes('neg')) {
-              responseSentiment = 'Negative';
-            } else if (isAns) {
-              responseSentiment = 'Positive';
+          } else {
+            const matchedCrm = crmUsers.find(
+              (u) =>
+                u.name.toLowerCase() === employeeName.toLowerCase() ||
+                u.email.toLowerCase() === employeeName.toLowerCase()
+            );
+            if (matchedCrm) {
+              employeeEmail = matchedCrm.email;
+              employeeName = matchedCrm.name;
             } else {
-              responseSentiment = '—';
+              employeeEmail = 'support@tecstellar.com';
             }
+          }
 
-            const demoMatch = notesStr.match(/Demo:\s*([^|]+)/i);
-            const srcMatch = notesStr.match(/Source:\s*([^|]+)/i);
-            const timerMatch = notesStr.match(/Timer:\s*([0-9:]+)/i);
-            const fbMatch = notesStr.match(/Feedback:\s*"([^"]+)"/i);
-            const notesMatch = notesStr.match(/Notes:\s*([^|]+)/i);
+          const customerName = shop?.name || row.shop_name || row.contact_person || 'Customer';
+          const phoneStr = (shop?.phone || '').replace(/\D/g, '').slice(-10);
 
-            const duration = timerMatch ? timerMatch[1].trim() : '—';
-            const durationSeconds = parseDurationToSeconds(duration);
+          const callStatus = row.response_type || row.type || 'Answered';
+          const isAns = callStatus.toLowerCase().includes('answer') && !callStatus.toLowerCase().includes('no');
 
-            loadedCalls.push({
-              id: row.id,
-              shopId: row.shop_id,
-              dateStr,
-              dateDisplay,
-              timeDisplay,
-              employee: employeeName,
-              employeeEmail,
-              customer: customerName,
-              phone: phoneStr,
-              callStatus,
-              response: responseSentiment,
-              demo: demoMatch ? demoMatch[1].trim() : '—',
-              source: srcMatch ? srcMatch[1].trim() : '—',
-              duration,
-              durationSeconds,
-              feedback: fbMatch ? fbMatch[1].trim() : '—',
-              notes: notesMatch ? notesMatch[1].trim() : '—',
-              rawDate,
-            });
+          const rawOutcome = (row.outcome || row.sentiment || '').trim();
+          let responseSentiment: 'Positive' | 'Negative' | '—' = '—';
+          if (rawOutcome.toLowerCase().includes('pos')) {
+            responseSentiment = 'Positive';
+          } else if (rawOutcome.toLowerCase().includes('neg')) {
+            responseSentiment = 'Negative';
+          } else if (isAns) {
+            responseSentiment = 'Positive';
+          } else {
+            responseSentiment = '—';
+          }
+
+          const demoMatch = notesStr.match(/Demo:\s*([^|]+)/i);
+          const srcMatch = notesStr.match(/Source:\s*([^|]+)/i);
+          const timerMatch = notesStr.match(/Timer:\s*([0-9:]+)/i);
+          const fbMatch = notesStr.match(/Feedback:\s*"([^"]+)"/i);
+          const notesMatch = notesStr.match(/Notes:\s*([^|]+)/i);
+
+          const duration = row.timer_duration || (timerMatch ? timerMatch[1].trim() : '—');
+          const durationSeconds = parseDurationToSeconds(duration);
+
+          loadedCalls.push({
+            id: row.id,
+            shopId: row.shop_id,
+            dateStr,
+            dateDisplay,
+            timeDisplay,
+            employee: employeeName,
+            employeeEmail,
+            customer: customerName,
+            phone: phoneStr,
+            callStatus,
+            response: responseSentiment,
+            demo: row.demo_status || (demoMatch ? demoMatch[1].trim() : '—'),
+            source: row.lead_source || (srcMatch ? srcMatch[1].trim() : '—'),
+            duration,
+            durationSeconds,
+            feedback: row.customer_feedback || (fbMatch ? fbMatch[1].trim() : '—'),
+            notes: notesMatch ? notesMatch[1].trim() : notesStr || '—',
+            rawDate,
           });
-        }
+        });
 
-        // Also merge local responses
+        // Also merge local per-shop responses
         shops.forEach((s) => {
           try {
             const raw = localStorage.getItem(`counterpro_call_responses_${s.id}`);
@@ -251,7 +288,7 @@ export function CustomerTrackingView({
                 list.forEach((cr: any) => {
                   if (cr.id && !seenIds.has(cr.id)) {
                     seenIds.add(cr.id);
-                    const d = new Date(cr.date);
+                    const d = new Date(cr.created_at || cr.date);
                     const dateStr = !isNaN(d.getTime()) ? d.toISOString().slice(0, 10) : '';
                     const dateDisplay = !isNaN(d.getTime())
                       ? `${String(d.getDate()).padStart(2, '0')}-${String(d.getMonth() + 1).padStart(2, '0')}-${d.getFullYear()}`
@@ -263,20 +300,33 @@ export function CustomerTrackingView({
                     const notesStr = cr.notes || '';
                     const empMatch = notesStr.match(/Employee:\s*([^|]+)/i);
                     const emailMatch = notesStr.match(/Email:\s*([^\s|]+)/i);
-                    const employeeName = (empMatch ? empMatch[1].trim() : (cr.recordedBy || 'Support')).trim();
+                    const employeeName = (
+                      (cr.employee_name && cr.employee_name.trim()) ||
+                      (empMatch ? empMatch[1].trim() : '') ||
+                      (cr.recordedBy && cr.recordedBy.trim()) ||
+                      'Admin'
+                    ).trim();
 
-                    let employeeEmail = emailMatch ? emailMatch[1].trim() : 'support@tecstellar.com';
+                    const matchedCrm = crmUsers.find(
+                      (u) => u.name.toLowerCase() === employeeName.toLowerCase()
+                    );
+                    const employeeEmail =
+                      cr.employee_email ||
+                      (emailMatch ? emailMatch[1].trim() : '') ||
+                      matchedCrm?.email ||
+                      'support@tecstellar.com';
+
                     const phoneStr = (s.phone || '').replace(/\D/g, '').slice(-10);
-                    const callStatus = cr.type || 'Answered';
+                    const callStatus = cr.response_type || cr.type || 'Answered';
                     const isAns = callStatus.toLowerCase().includes('answer') && !callStatus.toLowerCase().includes('no');
-                    const rawOutcome = (cr.outcome || '').trim();
+                    const rawOutcome = (cr.outcome || cr.sentiment || '').trim();
                     let responseSentiment: 'Positive' | 'Negative' | '—' = '—';
                     if (rawOutcome.toLowerCase().includes('pos')) responseSentiment = 'Positive';
                     else if (rawOutcome.toLowerCase().includes('neg')) responseSentiment = 'Negative';
                     else if (isAns) responseSentiment = 'Positive';
 
                     const timerMatch = notesStr.match(/Timer:\s*([0-9:]+)/i);
-                    const duration = timerMatch ? timerMatch[1].trim() : '—';
+                    const duration = cr.timer_duration || (timerMatch ? timerMatch[1].trim() : '—');
 
                     loadedCalls.push({
                       id: cr.id,
@@ -290,22 +340,26 @@ export function CustomerTrackingView({
                       phone: phoneStr,
                       callStatus,
                       response: responseSentiment,
-                      demo: cr.demoStatus || '—',
-                      source: cr.leadSource || '—',
+                      demo: cr.demo_status || cr.demoStatus || '—',
+                      source: cr.lead_source || cr.leadSource || '—',
                       duration,
                       durationSeconds: parseDurationToSeconds(duration),
-                      feedback: cr.customerFeedback || '—',
+                      feedback: cr.customer_feedback || cr.customerFeedback || '—',
                       notes: cr.notes || '—',
-                      rawDate: cr.date || new Date().toISOString(),
+                      rawDate: cr.created_at || cr.date || new Date().toISOString(),
                     });
                   }
                 });
               }
             }
-          } catch (e) {
+          } catch {
             // ignore
           }
         });
+
+        loadedCalls.sort(
+          (a, b) => new Date(b.rawDate).getTime() - new Date(a.rawDate).getTime()
+        );
 
         if (isMounted) {
           setCalls(loadedCalls);

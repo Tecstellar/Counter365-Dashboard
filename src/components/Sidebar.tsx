@@ -36,6 +36,7 @@ import {
   Sparkles,
   Globe,
   Home,
+  FlaskConical,
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -47,6 +48,7 @@ interface SidebarProps {
   paymentAlertCount?: number;
   logCount?: number;
   deletionsCount: number;
+  testAccountsCount?: number;
   lastUpdated: Date | null;
   adminUser?: {
     email: string;
@@ -67,6 +69,7 @@ export function Sidebar({
   staffCount = 0,
   billsCount = 0,
   deletionsCount = 0,
+  testAccountsCount = 0,
   lastUpdated,
   adminUser,
   onLogout,
@@ -297,6 +300,7 @@ export function Sidebar({
           {renderNavItem('customer_tracking', 'Customer Tracking', Users)}
           {renderNavItem('incomplete_signups', 'Incomplete signups', UserMinus)}
           {renderNavItem('account_deletions', 'Deleted users', UserX, deletionsCount)}
+          {renderNavItem('test_accounts', 'Test Accounts', FlaskConical, testAccountsCount)}
 
           {/* Submenu 1: App Activity */}
           <div className="pt-1">

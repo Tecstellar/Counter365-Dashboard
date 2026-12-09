@@ -27,6 +27,8 @@ import {
   Sliders,
   Wallet,
   MapPin,
+  X,
+  Phone,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -60,7 +62,7 @@ import {
   SupportMessage,
 } from '../../types/database';
 import { DateFilterOption, NavView } from '../../types/dashboard';
-import { getShopSubscriptionState } from '../../utils/subscriptionStatus';
+import { getShopSubscriptionState, resolveShopOwnerName } from '../../utils/subscriptionStatus';
 import { SubscriptionStatusIcon, SubscriptionBadgeLegend } from '../common/SubscriptionStatusIcon';
 
 interface DashboardViewProps {
@@ -137,6 +139,16 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const [showFilters, setShowFilters] = useState<boolean>(false);
   const [billsPageSize, setBillsPageSize] = useState<number>(10);
   const [billsPage, setBillsPage] = useState<number>(1);
+  const [matrixPopup, setMatrixPopup] = useState<{
+    rawDate: string;
+    displayDate: string;
+    title: string;
+    filterMode: 'all' | 'paid' | 'pending';
+    bills: Bill[];
+    shopFilterId?: string;
+  } | null>(null);
+  const [matrixPopupSearch, setMatrixPopupSearch] = useState<string>('');
+  const [matrixPopupTab, setMatrixPopupTab] = useState<'shops' | 'orders'>('orders');
 
   React.useEffect(() => {
     setActiveTab(initialTab);
@@ -303,6 +315,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     topSalonName: string;
     topSalonId: string;
     topSalonBills: number;
+    dayBills: Bill[];
   }
 
   const dailyBillingBreakdown = useMemo(() => {
@@ -388,6 +401,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         topSalonName,
         topSalonId,
         topSalonBills,
+        dayBills: data.bills,
       });
     });
 
@@ -605,6 +619,104 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     setActiveTab('all_bills');
     setBillsPage(1);
   };
+
+  const openMatrixPopup = (
+    row: DailyMetric,
+    filterMode: 'all' | 'paid' | 'pending' = 'all',
+    shopFilterId?: string,
+    defaultTab: 'shops' | 'orders' = 'orders'
+  ) => {
+    const labelSuffix = shopFilterId
+      ? row.topSalonName
+      : filterMode === 'paid'
+      ? 'Paid Orders'
+      : filterMode === 'pending'
+      ? 'Pending Orders'
+      : 'All Orders';
+
+    setMatrixPopup({
+      rawDate: row.rawDate,
+      displayDate: row.displayDate,
+      title: `${row.displayDate} — ${labelSuffix}`,
+      filterMode,
+      bills: row.dayBills,
+      shopFilterId,
+    });
+    setMatrixPopupSearch('');
+    setMatrixPopupTab(defaultTab);
+  };
+
+  const matrixPopupData = useMemo(() => {
+    if (!matrixPopup) return { filteredBills: [], groupedShops: [] };
+
+    const scoped = matrixPopup.bills.filter((b) => {
+      if (matrixPopup.shopFilterId && b.shop_id !== matrixPopup.shopFilterId) return false;
+      const due = Number(b.pending_amount ?? (b.due_amount_minor ? b.due_amount_minor / 100 : 0));
+      if (matrixPopup.filterMode === 'paid' && due > 0) return false;
+      if (matrixPopup.filterMode === 'pending' && due <= 0) return false;
+
+      if (matrixPopupSearch.trim()) {
+        const q = matrixPopupSearch.toLowerCase();
+        const shop = b.shop || shops.find((s) => s.id === b.shop_id);
+        const owner = resolveShopOwnerName(shop, profiles, [], bills);
+        const cust = b.customer?.name || b.customer_name || 'Walk-in Client';
+        const custPhone = b.customer?.phone || b.customer_phone || '';
+        const inv = b.invoice_number || b.bill_number || '';
+        if (
+          !(shop?.name || '').toLowerCase().includes(q) &&
+          !owner.toLowerCase().includes(q) &&
+          !cust.toLowerCase().includes(q) &&
+          !custPhone.toLowerCase().includes(q) &&
+          !inv.toLowerCase().includes(q)
+        ) {
+          return false;
+        }
+      }
+      return true;
+    });
+
+    const shopGroupMap = new Map<
+      string,
+      {
+        shopId: string;
+        shop?: Shop;
+        shopName: string;
+        ownerName: string;
+        phone: string;
+        city: string;
+        ordersCount: number;
+        revenue: number;
+        paidCount: number;
+        pendingCount: number;
+      }
+    >();
+
+    scoped.forEach((b) => {
+      const shop = b.shop || shops.find((s) => s.id === b.shop_id);
+      const amt = Number(b.total_amount ?? (b.total_minor ? b.total_minor / 100 : 0));
+      const due = Number(b.pending_amount ?? (b.due_amount_minor ? b.due_amount_minor / 100 : 0));
+      const existing = shopGroupMap.get(b.shop_id) || {
+        shopId: b.shop_id,
+        shop,
+        shopName: shop?.name || 'Registered Shop',
+        ownerName: resolveShopOwnerName(shop, profiles, [], bills),
+        phone: shop?.phone || '',
+        city: shop?.city || 'Tamil Nadu',
+        ordersCount: 0,
+        revenue: 0,
+        paidCount: 0,
+        pendingCount: 0,
+      };
+      existing.ordersCount += 1;
+      existing.revenue += amt;
+      if (due > 0) existing.pendingCount += 1;
+      else existing.paidCount += 1;
+      shopGroupMap.set(b.shop_id, existing);
+    });
+
+    const groupedShops = Array.from(shopGroupMap.values()).sort((a, b) => b.ordersCount - a.ordersCount);
+    return { filteredBills: scoped, groupedShops };
+  }, [matrixPopup, matrixPopupSearch, shops, profiles, bills]);
 
   // Dynamic Export payload based on active tab
   const exportConfig: { data: Record<string, any>[]; filename: string; label: string } = useMemo(() => {
@@ -1098,57 +1210,131 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     <tr
                       key={row.rawDate}
                       className="hover:bg-slate-50/70 transition-colors cursor-pointer"
-                      onClick={() => handleSelectDayDrilldown(row.rawDate)}
+                      onClick={() => openMatrixPopup(row, 'all')}
                     >
                       <td className="px-4 py-2.5">
-                        <div className="font-medium text-slate-900">{row.displayDate}</div>
-                        <span className="text-[10px] text-slate-400 font-mono">{row.rawDate}</span>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            openMatrixPopup(row, 'all');
+                          }}
+                          className="text-left group cursor-pointer"
+                          title="Click to see who ordered on this date"
+                        >
+                          <div className="font-medium text-slate-900 group-hover:text-[#EA580C] underline decoration-[#EA580C]/35 underline-offset-2">
+                            {row.displayDate}
+                          </div>
+                          <span className="text-[10px] text-slate-400 font-mono">{row.rawDate}</span>
+                        </button>
                       </td>
 
                       <td className="px-4 py-2.5 font-mono tabular-nums">
-                        <span className="text-slate-700">{row.billsCount}</span>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            openMatrixPopup(row, 'all');
+                          }}
+                          className="px-2.5 py-1 rounded-md font-bold text-slate-900 hover:text-[#EA580C] hover:bg-[#FFEDD5] underline decoration-[#EA580C]/40 underline-offset-4 transition-colors cursor-pointer"
+                          title={`Click to view all ${row.billsCount} order(s) and who placed them`}
+                        >
+                          {row.billsCount}
+                        </button>
                       </td>
 
                       <td className="px-4 py-2.5 font-medium text-slate-900 font-mono tabular-nums">
-                        {formatCurrency(row.totalAmountRupees)}
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            openMatrixPopup(row, 'all', undefined, 'shops');
+                          }}
+                          className="font-semibold text-slate-900 hover:text-[#EA580C] hover:underline cursor-pointer"
+                          title="Click to see shop breakdown"
+                        >
+                          {formatCurrency(row.totalAmountRupees)}
+                        </button>
                       </td>
 
                       <td className="px-4 py-2.5 text-slate-600 font-mono tabular-nums">
-                        {formatCurrency(row.avgBillRupees)}
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            openMatrixPopup(row, 'all');
+                          }}
+                          className="hover:text-[#EA580C] hover:underline cursor-pointer"
+                        >
+                          {formatCurrency(row.avgBillRupees)}
+                        </button>
                       </td>
 
                       <td className="px-4 py-2.5">
                         <div className="flex items-center gap-1.5 text-xs text-slate-600">
-                          <span className="text-emerald-700 font-medium">{row.paidBillsCount} paid</span>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openMatrixPopup(row, 'paid');
+                            }}
+                            className="text-emerald-700 font-semibold hover:underline cursor-pointer"
+                            title="Click to see paid orders"
+                          >
+                            {row.paidBillsCount} paid
+                          </button>
                           <span className="text-slate-300">•</span>
-                          <span>{row.pendingBillsCount} pending</span>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openMatrixPopup(row, 'pending');
+                            }}
+                            className={`font-medium hover:underline cursor-pointer ${
+                              row.pendingBillsCount > 0 ? 'text-amber-700 font-semibold' : ''
+                            }`}
+                            title="Click to see pending orders"
+                          >
+                            {row.pendingBillsCount} pending
+                          </button>
                         </div>
                       </td>
 
                       <td className="px-4 py-2.5">
-                        <div className="font-medium text-slate-800 flex items-center gap-1.5">
-                          <span>{row.topSalonName}</span>
-                          {row.topSalonId && (
-                            <SubscriptionStatusIcon
-                              state={getShopSubscriptionState(row.topSalonId, subscriptions, shops.find((s) => s.id === row.topSalonId), payments)}
-                              size="xs"
-                            />
-                          )}
-                        </div>
-                        <span className="text-[11px] text-slate-400 font-mono tabular-nums">
-                          {row.topSalonBills} orders
-                        </span>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            openMatrixPopup(row, 'all', row.topSalonId || undefined);
+                          }}
+                          className="text-left group cursor-pointer"
+                          title="Click to inspect this merchant's orders"
+                        >
+                          <div className="font-medium text-slate-800 group-hover:text-[#EA580C] flex items-center gap-1.5">
+                            <span>{row.topSalonName}</span>
+                            {row.topSalonId && (
+                              <SubscriptionStatusIcon
+                                state={getShopSubscriptionState(row.topSalonId, subscriptions, shops.find((s) => s.id === row.topSalonId), payments)}
+                                size="xs"
+                              />
+                            )}
+                          </div>
+                          <span className="text-[11px] text-slate-400 font-mono tabular-nums">
+                            {row.topSalonBills} orders
+                          </span>
+                        </button>
                       </td>
 
                       <td className="px-4 py-2.5 text-right">
                         <button
+                          type="button"
                           onClick={(e) => {
                             e.stopPropagation();
-                            handleSelectDayDrilldown(row.rawDate);
+                            openMatrixPopup(row, 'all');
                           }}
-                          className="text-xs font-medium text-slate-700 hover:text-slate-900 hover:underline cursor-pointer"
+                          className="px-2.5 py-1 rounded-md text-xs font-semibold text-[#EA580C] hover:bg-[#FFEDD5] transition-colors cursor-pointer"
                         >
-                          View
+                          View List
                         </button>
                       </td>
                     </tr>
@@ -1620,6 +1806,308 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   ))}
                 </tbody>
               </table>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Daily Order Matrix Drilldown Popup ("Who placed these orders?") */}
+      {matrixPopup && (
+        <div
+          onClick={() => setMatrixPopup(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in duration-150"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-2xl max-w-5xl w-full max-h-[88vh] shadow-2xl border border-slate-200 flex flex-col overflow-hidden"
+          >
+            {/* Header */}
+            <div className="px-6 py-4 bg-[#F8F3F0] border-b border-slate-200 flex items-center justify-between gap-3 flex-wrap">
+              <div>
+                <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#EA580C]">
+                  Daily Order Matrix Drilldown
+                </span>
+                <h3 className="text-base font-bold text-slate-900 m-0">
+                  {matrixPopup.title} ({matrixPopupData.filteredBills.length} orders · {matrixPopupData.groupedShops.length} shops)
+                </h3>
+              </div>
+
+              <div className="flex items-center gap-2 flex-wrap">
+                <div className="relative">
+                  <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <input
+                    type="text"
+                    value={matrixPopupSearch}
+                    onChange={(e) => setMatrixPopupSearch(e.target.value)}
+                    placeholder="Search shop, owner, customer..."
+                    className="pl-8 pr-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white text-slate-900 focus:outline-none focus:border-[#EA580C]"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setMatrixPopup(null)}
+                  className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-200 transition-colors cursor-pointer"
+                  title="Close"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+            </div>
+
+            {/* Mode Switch & Filter Bar */}
+            <div className="px-6 py-2.5 bg-white border-b border-slate-100 flex items-center justify-between flex-wrap gap-2 text-xs">
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setMatrixPopupTab('orders')}
+                  className={`px-3 py-1 rounded-lg font-bold transition-colors cursor-pointer ${
+                    matrixPopupTab === 'orders'
+                      ? 'bg-[#EA580C] text-white'
+                      : 'bg-slate-100 text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  Orders &amp; Customers ({matrixPopupData.filteredBills.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMatrixPopupTab('shops')}
+                  className={`px-3 py-1 rounded-lg font-bold transition-colors cursor-pointer ${
+                    matrixPopupTab === 'shops'
+                      ? 'bg-[#EA580C] text-white'
+                      : 'bg-slate-100 text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  By Shop / Owner ({matrixPopupData.groupedShops.length})
+                </button>
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                {(['all', 'paid', 'pending'] as const).map((mode) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    onClick={() =>
+                      setMatrixPopup((prev) => (prev ? { ...prev, filterMode: mode, shopFilterId: undefined } : prev))
+                    }
+                    className={`px-2.5 py-1 rounded-md text-[11px] font-semibold capitalize cursor-pointer border ${
+                      matrixPopup.filterMode === mode && !matrixPopup.shopFilterId
+                        ? 'bg-slate-900 text-white border-slate-900'
+                        : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                    }`}
+                  >
+                    {mode}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Body */}
+            <div className="overflow-auto flex-1">
+              {matrixPopupTab === 'shops' ? (
+                matrixPopupData.groupedShops.length === 0 ? (
+                  <div className="py-12 text-center text-xs text-slate-400">No shops match the filter.</div>
+                ) : (
+                  <table className="w-full text-xs text-left border-collapse">
+                    <thead className="sticky top-0 bg-slate-50 border-b border-slate-200 text-[10.5px] font-bold uppercase tracking-wider text-slate-600 font-mono z-10">
+                      <tr>
+                        <th className="py-2.5 px-4">Shop</th>
+                        <th className="py-2.5 px-4">Owner</th>
+                        <th className="py-2.5 px-4">City &amp; Phone</th>
+                        <th className="py-2.5 px-4 text-center">Orders</th>
+                        <th className="py-2.5 px-4 text-center">Paid / Pending</th>
+                        <th className="py-2.5 px-4 text-right">Revenue</th>
+                        <th className="py-2.5 px-4 text-right">Action</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {matrixPopupData.groupedShops.map((gs) => (
+                        <tr key={gs.shopId} className="hover:bg-slate-50/70 transition-colors">
+                          <td className="py-3 px-4 font-bold text-slate-900">
+                            <span className="inline-flex items-center gap-1.5">
+                              <span>{gs.shopName}</span>
+                              {gs.shop && (
+                                <SubscriptionStatusIcon
+                                  state={getShopSubscriptionState(gs.shopId, subscriptions, gs.shop, payments)}
+                                  size="xs"
+                                />
+                              )}
+                            </span>
+                          </td>
+                          <td className="py-3 px-4 font-medium text-slate-800">{gs.ownerName}</td>
+                          <td className="py-3 px-4 text-slate-600 font-mono text-[11px]">
+                            <div>{gs.city}</div>
+                            {gs.phone && (
+                              <div className="text-slate-400 inline-flex items-center gap-1">
+                                <Phone className="w-3 h-3" />
+                                <span>+91 {gs.phone}</span>
+                              </div>
+                            )}
+                          </td>
+                          <td className="py-3 px-4 text-center font-mono font-bold text-slate-900">
+                            {gs.ordersCount}
+                          </td>
+                          <td className="py-3 px-4 text-center font-mono text-[11px]">
+                            <span className="text-emerald-700 font-bold">{gs.paidCount} paid</span>
+                            <span className="text-slate-300 mx-1">/</span>
+                            <span className="text-amber-700">{gs.pendingCount} pending</span>
+                          </td>
+                          <td className="py-3 px-4 text-right font-mono font-bold text-slate-900">
+                            {formatCurrency(gs.revenue)}
+                          </td>
+                          <td className="py-3 px-4 text-right">
+                            <div className="inline-flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setMatrixPopup((prev) =>
+                                    prev ? { ...prev, shopFilterId: gs.shopId } : prev
+                                  );
+                                  setMatrixPopupTab('orders');
+                                }}
+                                className="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold cursor-pointer"
+                              >
+                                Orders
+                              </button>
+                              {gs.shop && onSelectSalon && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setMatrixPopup(null);
+                                    onSelectSalon(gs.shop!);
+                                  }}
+                                  className="px-2.5 py-1 rounded bg-[#EA580C] hover:bg-[#C2410C] text-white font-semibold cursor-pointer"
+                                >
+                                  Inspect
+                                </button>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )
+              ) : matrixPopupData.filteredBills.length === 0 ? (
+                <div className="py-12 text-center text-xs text-slate-400">No orders match the filter.</div>
+              ) : (
+                <table className="w-full text-xs text-left border-collapse">
+                  <thead className="sticky top-0 bg-slate-50 border-b border-slate-200 text-[10.5px] font-bold uppercase tracking-wider text-slate-600 font-mono z-10">
+                    <tr>
+                      <th className="py-2.5 px-3.5">Invoice #</th>
+                      <th className="py-2.5 px-3.5">Shop &amp; Owner</th>
+                      <th className="py-2.5 px-3.5">Customer</th>
+                      <th className="py-2.5 px-3.5">Time</th>
+                      <th className="py-2.5 px-3.5">Payment</th>
+                      <th className="py-2.5 px-3.5 text-right">Amount</th>
+                      <th className="py-2.5 px-3.5 text-center">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {matrixPopupData.filteredBills.map((b) => {
+                      const shop = b.shop || shops.find((s) => s.id === b.shop_id);
+                      const ownerName = resolveShopOwnerName(shop, profiles, [], bills);
+                      const amt = Number(b.total_amount ?? (b.total_minor ? b.total_minor / 100 : 0));
+                      const due = Number(b.pending_amount ?? (b.due_amount_minor ? b.due_amount_minor / 100 : 0));
+                      const linkedPayment = paymentByBillId.get(b.id);
+                      const mode = (linkedPayment?.method || b.payment_mode || 'CASH').toUpperCase();
+                      const ts = b.issued_at || b.completed_at || b.created_at;
+                      return (
+                        <tr key={b.id} className="hover:bg-slate-50/80 transition-colors">
+                          <td className="py-2.5 px-3.5 font-mono font-bold text-slate-900 whitespace-nowrap">
+                            {b.invoice_number || b.bill_number || b.id.slice(0, 8)}
+                          </td>
+                          <td className="py-2.5 px-3.5">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (shop && onSelectSalon) {
+                                  setMatrixPopup(null);
+                                  onSelectSalon(shop);
+                                }
+                              }}
+                              className="text-left font-semibold text-slate-900 hover:text-[#EA580C] hover:underline inline-flex items-center gap-1.5 cursor-pointer"
+                            >
+                              <span>{shop?.name || 'Registered Shop'}</span>
+                              {shop && (
+                                <SubscriptionStatusIcon
+                                  state={getShopSubscriptionState(shop.id, subscriptions, shop, payments)}
+                                  size="xs"
+                                />
+                              )}
+                            </button>
+                            <div className="text-[10.5px] text-slate-500">
+                              Owner: {ownerName} • {shop?.city || 'Tamil Nadu'}
+                            </div>
+                          </td>
+                          <td className="py-2.5 px-3.5">
+                            <div className="font-medium text-slate-800">
+                              {b.customer?.name || b.customer_name || 'Walk-in Client'}
+                            </div>
+                            <div className="text-[10.5px] font-mono text-slate-400">
+                              {b.customer?.phone || b.customer_phone || '—'}
+                            </div>
+                          </td>
+                          <td className="py-2.5 px-3.5 font-mono text-slate-600 whitespace-nowrap">
+                            {ts
+                              ? new Date(ts).toLocaleTimeString('en-IN', {
+                                  hour: '2-digit',
+                                  minute: '2-digit',
+                                  hour12: true,
+                                })
+                              : '—'}
+                          </td>
+                          <td className="py-2.5 px-3.5">
+                            <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-800 font-mono text-[10.5px] font-bold border border-slate-200">
+                              {mode}
+                            </span>
+                            {due > 0 && (
+                              <div className="text-[10px] text-amber-700 font-mono mt-0.5">
+                                Due: ₹{due.toLocaleString()}
+                              </div>
+                            )}
+                          </td>
+                          <td className="py-2.5 px-3.5 text-right font-mono font-bold text-slate-900 whitespace-nowrap">
+                            {formatCurrency(amt)}
+                          </td>
+                          <td className="py-2.5 px-3.5 text-center">
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase border ${
+                                due > 0
+                                  ? 'bg-amber-50 text-amber-700 border-amber-200'
+                                  : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                              }`}
+                            >
+                              {due > 0 ? 'Pending' : 'Paid'}
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              )}
+            </div>
+
+            {/* Footer */}
+            <div className="px-6 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs">
+              <button
+                type="button"
+                onClick={() => {
+                  const date = matrixPopup.rawDate;
+                  setMatrixPopup(null);
+                  handleSelectDayDrilldown(date);
+                }}
+                className="text-xs font-semibold text-[#EA580C] hover:underline cursor-pointer"
+              >
+                Open in Orders &amp; Invoices Tab &rarr;
+              </button>
+              <button
+                type="button"
+                onClick={() => setMatrixPopup(null)}
+                className="px-4 py-1.5 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white font-bold transition-colors cursor-pointer"
+              >
+                Close
+              </button>
             </div>
           </div>
         </div>

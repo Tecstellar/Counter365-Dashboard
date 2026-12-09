@@ -121,7 +121,7 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
     const now = new Date();
     return now.toISOString().slice(0, 16);
   });
-  const [reportedBy, setReportedBy] = useState(() => user?.name || user?.email || 'Textellar Super Admin');
+  const [reportedBy, setReportedBy] = useState(() => user?.name || user?.email || 'Counter365 Super Admin');
   const [crmUsers, setCrmUsers] = useState<CrmUserAccount[]>([]);
 
   useEffect(() => {
@@ -135,16 +135,19 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
       }
     }
     loadCrmStaff();
+    const onUsersChange = () => loadCrmStaff();
+    window.addEventListener('counterpro_crm_users_updated', onUsersChange);
     return () => {
       isMounted = false;
+      window.removeEventListener('counterpro_crm_users_updated', onUsersChange);
     };
   }, []);
 
   useEffect(() => {
-    if (user?.name && (reportedBy === 'Support' || reportedBy === 'Textellar Super Admin' || !reportedBy)) {
-      setReportedBy(user.name);
+    if (user?.name || user?.email) {
+      setReportedBy(user.name || user.email);
     }
-  }, [user]);
+  }, [user?.name, user?.email]);
   const [scheduleFollowUp, setScheduleFollowUp] = useState(true);
   const [followUpDate, setFollowUpDate] = useState(() => {
     const tomorrow = new Date();
@@ -639,7 +642,13 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
     const dbFollowUpDate = scheduleFollowUp && followUpDate ? followUpDate.slice(0, 10) : null;
 
     const currentEmployeeName = reportedBy.trim() || user?.name || user?.email || 'Support';
-    const currentEmployeeEmail = user?.email || '';
+    const matchedEmployeeAccount = crmUsers.find(
+      (u) => u.name.toLowerCase() === currentEmployeeName.toLowerCase() || u.email.toLowerCase() === currentEmployeeName.toLowerCase()
+    );
+    const currentEmployeeEmail =
+      matchedEmployeeAccount?.email ||
+      (currentEmployeeName === user?.name || currentEmployeeName === user?.email ? user?.email : '') ||
+      '';
 
     // Rich notes capturing call details, employee, email, timer, customer feedback, and follow-up
     const notesParts: string[] = [];

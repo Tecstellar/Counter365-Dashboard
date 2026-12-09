@@ -23,6 +23,7 @@ export const ALL_AVAILABLE_MODULES: { id: string; label: string; group: string }
   { id: 'customer_tracking', label: 'Customer Tracking', group: 'Workspace' },
   { id: 'incomplete_signups', label: 'Incomplete Signups', group: 'Workspace' },
   { id: 'account_deletions', label: 'Deleted Users', group: 'Workspace' },
+  { id: 'test_accounts', label: 'Test Accounts', group: 'Workspace' },
   { id: 'app_telemetry', label: 'Touch Heatmap (App Activity)', group: 'App Activity' },
   { id: 'diagnostic_logs', label: 'App Bugs (App Activity)', group: 'App Activity' },
   { id: 'salons_360', label: 'Shop Directory', group: 'Shop Analytics' },
@@ -33,6 +34,9 @@ export const ALL_AVAILABLE_MODULES: { id: string; label: string; group: string }
   { id: 'purchases', label: 'Payment History', group: 'Shop Analytics' },
   { id: 'system_health', label: 'Shop Health', group: 'Shop Analytics' },
   { id: 'reports_bi', label: 'Analytics', group: 'Shop Analytics' },
+  { id: 'broadcasts', label: 'Broadcasts & Pop-ups', group: 'Engagement' },
+  { id: 'push_notifications', label: 'Push Notifications', group: 'Engagement' },
+  { id: 'scheduled_pushes', label: 'Scheduled Pushes', group: 'Engagement' },
   { id: 'support_messages', label: 'Support & Tickets', group: 'Engagement' },
 ];
 
@@ -56,14 +60,12 @@ function getLocalCrmUserAccounts(): CrmUserAccount[] {
     const raw = localStorage.getItem(CRM_USERS_STORAGE_KEY);
     const parsed: CrmUserAccount[] = raw ? JSON.parse(raw) : [];
 
-    // Filter out any random mock employees
     const filtered = parsed.filter(
       (u) =>
         !RANDOM_EMPLOYEE_NAMES.includes((u.name || '').trim().toLowerCase()) &&
         !RANDOM_EMPLOYEE_NAMES.includes((u.email || '').trim().toLowerCase().split('@')[0])
     );
 
-    // Ensure Super Admin info@tecstellar.com is present
     if (!filtered.some((u) => (u?.email || '').toLowerCase() === 'info@tecstellar.com')) {
       filtered.unshift(SUPER_ADMIN_ACCOUNT);
     }
@@ -90,7 +92,29 @@ function saveLocalCrmUserAccounts(users: CrmUserAccount[]) {
 
 export async function fetchCrmUserAccounts(): Promise<CrmUserAccount[]> {
   const localItems = getLocalCrmUserAccounts();
+  const mergedMap = new Map<string, CrmUserAccount>();
+  localItems.forEach((u) => {
+    if (u?.email) mergedMap.set(u.email.toLowerCase(), u);
+  });
 
+  // 1. Primary fetch via server API (merges Supabase `crm_user_accounts` + `audit_logs` + server JSON)
+  try {
+    if (typeof window !== 'undefined') {
+      const res = await fetch('/api/admin/crm-users');
+      if (res.ok) {
+        const payload = await res.json();
+        if (payload?.success && Array.isArray(payload.users)) {
+          payload.users.forEach((u: CrmUserAccount) => {
+            if (u?.email) mergedMap.set(u.email.toLowerCase(), u);
+          });
+        }
+      }
+    }
+  } catch {
+    // fallback to direct supabase query
+  }
+
+  // 2. Direct Supabase `crm_user_accounts` query as additional sync check
   try {
     const { data, error } = await supabase
       .from('crm_user_accounts')
@@ -98,31 +122,29 @@ export async function fetchCrmUserAccounts(): Promise<CrmUserAccount[]> {
       .order('created_at', { ascending: false });
 
     if (!error && data && data.length > 0) {
-      const dbUsers: CrmUserAccount[] = data.map((row: any) => ({
-        id: row.id,
-        name: row.name,
-        email: row.email,
-        password: row.password,
-        crm_role: row.crm_role || 'staff',
-        access_type: row.access_type || 'full',
-        allowed_modules: Array.isArray(row.allowed_modules) ? row.allowed_modules : [],
-        created_by: row.created_by || 'info@tecstellar.com',
-        created_at: row.created_at,
-      }));
-
-      // Merge with local items
-      const mergedMap = new Map<string, CrmUserAccount>();
-      localItems.forEach((u) => { if (u?.email) mergedMap.set(u.email.toLowerCase(), u); });
-      dbUsers.forEach((u) => { if (u?.email) mergedMap.set(u.email.toLowerCase(), u); });
-      const merged = Array.from(mergedMap.values());
-      saveLocalCrmUserAccounts(merged);
-      return merged;
+      data.forEach((row: any) => {
+        if (row?.email) {
+          mergedMap.set(String(row.email).toLowerCase(), {
+            id: row.id,
+            name: row.name,
+            email: row.email,
+            password: row.password,
+            crm_role: row.crm_role || 'staff',
+            access_type: row.access_type || 'full',
+            allowed_modules: Array.isArray(row.allowed_modules) ? row.allowed_modules : [],
+            created_by: row.created_by || 'info@tecstellar.com',
+            created_at: row.created_at,
+          });
+        }
+      });
     }
   } catch (err) {
-    console.warn('Could not query crm_user_accounts from DB, using local storage:', err);
+    console.warn('Could not query crm_user_accounts from DB:', err);
   }
 
-  return localItems;
+  const merged = Array.from(mergedMap.values());
+  saveLocalCrmUserAccounts(merged);
+  return merged;
 }
 
 export async function createCrmUserAccount(
@@ -139,15 +161,34 @@ export async function createCrmUserAccount(
     created_at: now,
   };
 
-  // 1. Save to local storage first (instant guaranteed persistence)
-  const current = getLocalCrmUserAccounts();
+  const current = await fetchCrmUserAccounts();
   if (current.some((u) => (u?.email || '').toLowerCase() === emailClean)) {
     return { success: false, error: 'An account with this email address already exists.' };
   }
-  const updated = [newAccount, ...current];
-  saveLocalCrmUserAccounts(updated);
 
-  // 2. Try saving to Supabase crm_user_accounts table
+  // 1. Save via server API (writes to Supabase `crm_user_accounts` + `audit_logs` + server JSON)
+  try {
+    if (typeof window !== 'undefined') {
+      const res = await fetch('/api/admin/crm-users', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(account),
+      });
+      const payload = await res.json();
+      if (res.ok && payload?.success && payload.user) {
+        saveLocalCrmUserAccounts([payload.user, ...current]);
+        window.dispatchEvent(new CustomEvent('counterpro_crm_users_updated'));
+        return { success: true, user: payload.user };
+      }
+      if (res.status === 409) {
+        return { success: false, error: payload?.error || 'An account with this email address already exists.' };
+      }
+    }
+  } catch (err) {
+    console.warn('API /api/admin/crm-users POST fallback:', err);
+  }
+
+  // 2. Direct fallback to Supabase + local storage
   try {
     const { data, error } = await supabase
       .from('crm_user_accounts')
@@ -167,10 +208,14 @@ export async function createCrmUserAccount(
 
     if (!error && data?.id) {
       newAccount.id = data.id;
-      saveLocalCrmUserAccounts([newAccount, ...current]);
     }
   } catch (err: any) {
-    console.warn('Database write to crm_user_accounts skipped (table not created yet):', err.message);
+    console.warn('Database write to crm_user_accounts fallback:', err.message);
+  }
+
+  saveLocalCrmUserAccounts([newAccount, ...current]);
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('counterpro_crm_users_updated'));
   }
 
   return { success: true, user: newAccount };
@@ -178,13 +223,29 @@ export async function createCrmUserAccount(
 
 export async function deleteCrmUserAccount(id: string): Promise<boolean> {
   const current = getLocalCrmUserAccounts();
+  const target = current.find((u) => u.id === id);
   const updated = current.filter((u) => u.id !== id);
   saveLocalCrmUserAccounts(updated);
 
   try {
-    await supabase.from('crm_user_accounts').delete().eq('id', id);
+    if (typeof window !== 'undefined') {
+      const qs = target?.email
+        ? `id=${encodeURIComponent(id)}&email=${encodeURIComponent(target.email)}`
+        : `id=${encodeURIComponent(id)}`;
+      await fetch(`/api/admin/crm-users?${qs}`, { method: 'DELETE' });
+    }
   } catch (err) {
-    console.warn('Could not delete from DB:', err);
+    console.warn('Could not delete from API:', err);
+  }
+
+  try {
+    await supabase.from('crm_user_accounts').delete().eq('id', id);
+  } catch {
+    // ignore
+  }
+
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('counterpro_crm_users_updated'));
   }
 
   return true;

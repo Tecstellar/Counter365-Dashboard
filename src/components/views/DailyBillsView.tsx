@@ -45,6 +45,7 @@ interface ShopDailyMetrics {
   revenue: number;
   servicesCount: number;
   servicesList: { name: string; count: number }[];
+  billsList: Bill[];
   shopObj?: Shop;
 }
 
@@ -61,6 +62,7 @@ interface DayMetricsRow {
   dueAmount: number;
   revenue: number;
   servicesCount: number;
+  billsList: Bill[];
   shops: ShopDailyMetrics[];
 }
 
@@ -79,6 +81,12 @@ export function DailyBillsView({
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedMonth, setSelectedMonth] = useState<string>('all');
   const [selectedPopupDate, setSelectedPopupDate] = useState<DayMetricsRow | null>(null);
+  const [selectedOrdersPopup, setSelectedOrdersPopup] = useState<{
+    title: string;
+    subtitle: string;
+    bills: Bill[];
+  } | null>(null);
+  const [ordersPopupSearch, setOrdersPopupSearch] = useState('');
 
   const handleSelectShop = (shop: Shop) => {
     if (onSelectSalon) {
@@ -118,6 +126,7 @@ export function DailyBillsView({
         dueAmount: number;
         revenue: number;
         dayServicesSet: Set<string>;
+        dayBills: Bill[];
         shopData: Map<
           string,
           {
@@ -130,6 +139,7 @@ export function DailyBillsView({
             dueAmount: number;
             revenue: number;
             servicesMap: Map<string, number>;
+            bills: Bill[];
           }
         >;
       }
@@ -153,12 +163,14 @@ export function DailyBillsView({
           dueAmount: 0,
           revenue: 0,
           dayServicesSet: new Set(),
+          dayBills: [],
           shopData: new Map(),
         });
       }
 
       const dayEntry = map.get(rawD)!;
       dayEntry.totalOrders += 1;
+      dayEntry.dayBills.push(b);
 
       // Shop drilldown
       const sId = b.shop_id || 'unknown';
@@ -173,10 +185,12 @@ export function DailyBillsView({
           dueAmount: 0,
           revenue: 0,
           servicesMap: new Map(),
+          bills: [],
         });
       }
       const sEntry = dayEntry.shopData.get(sId)!;
       sEntry.totalOrders += 1;
+      sEntry.bills.push(b);
 
       // Extract unique items/services
       const items = (b as any).bill_items || (b as any).items || [];
@@ -286,6 +300,7 @@ export function DailyBillsView({
           revenue: sData.revenue,
           servicesCount: sData.servicesMap.size,
           servicesList,
+          billsList: sData.bills,
           shopObj: sh,
         });
       });
@@ -305,6 +320,7 @@ export function DailyBillsView({
         dueAmount: data.dueAmount,
         revenue: data.revenue,
         servicesCount: data.dayServicesSet.size,
+        billsList: data.dayBills,
         shops: shopsList,
       });
     });
@@ -376,6 +392,47 @@ export function DailyBillsView({
       revenue,
     };
   }, [filteredRows]);
+
+  // Helper to open filtered Orders List Popup
+  const getBillPaymentMode = (b: Bill) => {
+    const linked = paymentByBillId.get(b.id);
+    return ((linked && linked.payment_method) || b.payment_mode || 'CASH').toUpperCase();
+  };
+
+  const getBillDueRupees = (b: Bill) => {
+    let due = Number(b.pending_amount || 0);
+    if (!due && (b as any).due_amount_minor) {
+      due = Math.round((b as any).due_amount_minor / 100);
+    }
+    return due;
+  };
+
+  const openOrdersPopup = (title: string, subtitle: string, targetBills: Bill[]) => {
+    setOrdersPopupSearch('');
+    setSelectedOrdersPopup({
+      title,
+      subtitle,
+      bills: [...targetBills].sort(
+        (a, b) =>
+          new Date(b.issued_at || b.created_at || 0).getTime() -
+          new Date(a.issued_at || a.created_at || 0).getTime()
+      ),
+    });
+  };
+
+  const filteredPopupBills = useMemo(() => {
+    if (!selectedOrdersPopup) return [];
+    const q = ordersPopupSearch.trim().toLowerCase();
+    if (!q) return selectedOrdersPopup.bills;
+    return selectedOrdersPopup.bills.filter((b) => {
+      const sName = (b.shop?.name || shopMap.get(b.shop_id)?.name || '').toLowerCase();
+      const inv = (b.invoice_number || b.bill_number || b.id).toLowerCase();
+      const cust = (b.customer?.name || b.customer_name || '').toLowerCase();
+      const phone = (b.customer?.phone || b.customer_phone || '').toLowerCase();
+      const mode = getBillPaymentMode(b).toLowerCase();
+      return sName.includes(q) || inv.includes(q) || cust.includes(q) || phone.includes(q) || mode.includes(q);
+    });
+  }, [selectedOrdersPopup, ordersPopupSearch, shopMap, paymentByBillId]);
 
   // CSV Export
   const handleExportCSV = () => {
@@ -451,17 +508,29 @@ export function DailyBillsView({
       {/* 2. SUMMARY KPI CARDS (TEAL & SLATE PALETTE) */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
         {/* TOTAL ORDERS */}
-        <div className="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-2xs">
-          <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 font-mono">
-            TOTAL ORDERS
+        <button
+          type="button"
+          onClick={() =>
+            openOrdersPopup(
+              `All Orders (${summary.totalOrders})`,
+              selectedMonth === 'all' ? 'All recorded dates' : selectedMonth,
+              filteredRows.flatMap((r) => r.billsList)
+            )
+          }
+          className="text-left bg-white border border-slate-200/90 hover:border-[#EA580C] rounded-2xl p-4 shadow-2xs transition-all cursor-pointer group"
+          title="Click to list all orders"
+        >
+          <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 group-hover:text-[#EA580C] font-mono flex items-center justify-between">
+            <span>TOTAL ORDERS</span>
+            <span className="text-[10px] opacity-0 group-hover:opacity-100 font-bold">List &rarr;</span>
           </div>
-          <div className="text-2xl sm:text-3xl font-black text-slate-900 mt-1 font-mono">
+          <div className="text-2xl sm:text-3xl font-black text-slate-900 group-hover:text-[#EA580C] mt-1 font-mono transition-colors">
             {summary.totalOrders.toLocaleString()}
           </div>
           <div className="text-[11px] text-slate-400 mt-1">
-            in selected range
+            Click to view orders
           </div>
-        </div>
+        </button>
 
         {/* CASH PAYMENTS */}
         <div className="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-2xs">
@@ -635,45 +704,120 @@ export function DailyBillsView({
                         </button>
                       </td>
 
-                      {/* TOTAL ORDERS */}
-                      <td className="py-3 px-3 text-center font-bold text-slate-900 font-mono text-sm">
-                        {row.totalOrders}
+                      {/* TOTAL ORDERS (Clickable -> Opens Orders List Popup) */}
+                      <td className="py-3 px-3 text-center font-mono text-sm">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            openOrdersPopup(
+                              `Orders — ${row.friendlyDate}`,
+                              `${row.totalOrders} order(s) across ${row.shops.length} shop(s)`,
+                              row.billsList
+                            )
+                          }
+                          className="px-2.5 py-1 rounded-lg font-bold text-slate-900 hover:text-[#EA580C] hover:bg-[#FFEDD5] underline decoration-[#EA580C]/40 underline-offset-4 transition-colors cursor-pointer"
+                          title="Click to list all orders for this date"
+                        >
+                          {row.totalOrders}
+                        </button>
                       </td>
 
                       {/* CASH ORDERS */}
                       <td className="py-3 px-3 text-center font-mono">
-                        <span className="font-bold text-slate-900">{row.cashCount}</span>
-                        <span className="text-[11px] text-slate-500 ml-1">
-                          (₹{row.cashAmount.toLocaleString()})
-                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            openOrdersPopup(
+                              `Cash Orders — ${row.friendlyDate}`,
+                              `${row.cashCount} cash order(s)`,
+                              row.billsList.filter((b) => getBillPaymentMode(b).includes('CASH'))
+                            )
+                          }
+                          className="hover:underline cursor-pointer"
+                          title="Click to view cash orders"
+                        >
+                          <span className="font-bold text-slate-900">{row.cashCount}</span>
+                          <span className="text-[11px] text-slate-500 ml-1">
+                            (₹{row.cashAmount.toLocaleString()})
+                          </span>
+                        </button>
                       </td>
 
                       {/* UPI ORDERS */}
                       <td className="py-3 px-3 text-center font-mono">
-                        <span className="font-bold text-[#D4621A]">{row.upiCount}</span>
-                        <span className="text-[11px] text-[#D4621A]/80 ml-1">
-                          (₹{row.upiAmount.toLocaleString()})
-                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            openOrdersPopup(
+                              `UPI / Online Orders — ${row.friendlyDate}`,
+                              `${row.upiCount} UPI/online order(s)`,
+                              row.billsList.filter((b) => !getBillPaymentMode(b).includes('CASH'))
+                            )
+                          }
+                          className="hover:underline cursor-pointer"
+                          title="Click to view UPI/online orders"
+                        >
+                          <span className="font-bold text-[#D4621A]">{row.upiCount}</span>
+                          <span className="text-[11px] text-[#D4621A]/80 ml-1">
+                            (₹{row.upiAmount.toLocaleString()})
+                          </span>
+                        </button>
                       </td>
 
                       {/* PARTIAL / DUE */}
                       <td className="py-3 px-3 text-center font-mono">
-                        <span className="font-bold text-amber-700">{row.partialCount}</span>
-                        {row.dueAmount > 0 && (
-                          <span className="text-[11px] text-amber-600 ml-1">
-                            (₹{row.dueAmount.toLocaleString()})
-                          </span>
+                        {row.partialCount > 0 ? (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              openOrdersPopup(
+                                `Partial / Due Orders — ${row.friendlyDate}`,
+                                `${row.partialCount} order(s) with pending due`,
+                                row.billsList.filter((b) => getBillDueRupees(b) > 0)
+                              )
+                            }
+                            className="hover:underline cursor-pointer"
+                            title="Click to view due orders"
+                          >
+                            <span className="font-bold text-amber-700">{row.partialCount}</span>
+                            {row.dueAmount > 0 && (
+                              <span className="text-[11px] text-amber-600 ml-1">
+                                (₹{row.dueAmount.toLocaleString()})
+                              </span>
+                            )}
+                          </button>
+                        ) : (
+                          <span className="font-bold text-amber-700">{row.partialCount}</span>
                         )}
                       </td>
 
                       {/* SERVICES / ITEMS */}
                       <td className="py-3 px-3 text-center font-mono text-slate-700">
-                        {row.servicesCount} items
+                        <button
+                          type="button"
+                          onClick={() =>
+                            openOrdersPopup(
+                              `Items & Services — ${row.friendlyDate}`,
+                              `${row.servicesCount} unique item(s) across ${row.totalOrders} order(s)`,
+                              row.billsList
+                            )
+                          }
+                          className="hover:text-[#EA580C] hover:underline cursor-pointer"
+                        >
+                          {row.servicesCount} items
+                        </button>
                       </td>
 
                       {/* REVENUE */}
                       <td className="py-3 px-4 text-right font-black text-slate-900 font-mono text-sm">
-                        ₹{row.revenue.toLocaleString()}
+                        <button
+                          type="button"
+                          onClick={() => setSelectedPopupDate(row)}
+                          className="hover:text-[#EA580C] hover:underline cursor-pointer font-black"
+                          title="Click to view revenue breakdown by shop"
+                        >
+                          ₹{row.revenue.toLocaleString()}
+                        </button>
                       </td>
                     </tr>
                   ))
@@ -742,9 +886,22 @@ export function DailyBillsView({
                         <div className="text-slate-400">{s.phone}</div>
                       </td>
 
-                      {/* TOTAL ORDERS */}
-                      <td className="py-3 px-3 text-center font-bold text-slate-900 font-mono">
-                        {s.totalOrders}
+                      {/* TOTAL ORDERS (Clickable -> Opens Shop Orders List Popup) */}
+                      <td className="py-3 px-3 text-center font-mono">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            openOrdersPopup(
+                              `${s.shopName} — Orders`,
+                              `${selectedPopupDate.friendlyDate} • ${s.totalOrders} order(s)`,
+                              s.billsList
+                            )
+                          }
+                          className="px-2 py-0.5 rounded font-bold text-slate-900 hover:text-[#EA580C] hover:bg-[#FFEDD5] underline decoration-[#EA580C]/40 underline-offset-4 cursor-pointer"
+                          title="Click to list orders for this shop"
+                        >
+                          {s.totalOrders}
+                        </button>
                       </td>
 
                       {/* CASH */}
@@ -816,6 +973,165 @@ export function DailyBillsView({
               <button
                 onClick={() => setSelectedPopupDate(null)}
                 className="px-4 py-1.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 6. ORDERS LIST POPUP MODAL */}
+      {selectedOrdersPopup && (
+        <div
+          onClick={() => setSelectedOrdersPopup(null)}
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/65 backdrop-blur-xs p-4 animate-in fade-in duration-150"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-2xl max-w-5xl w-full max-h-[88vh] shadow-2xl border border-slate-200 flex flex-col overflow-hidden"
+          >
+            {/* Header */}
+            <div className="px-6 py-4 bg-[#F8F3F0] border-b border-slate-200 flex items-center justify-between gap-3 flex-wrap">
+              <div>
+                <h3 className="text-base font-bold text-slate-900">
+                  {selectedOrdersPopup.title}
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5 font-mono">
+                  {selectedOrdersPopup.subtitle}
+                </p>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <div className="relative">
+                  <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <input
+                    type="text"
+                    value={ordersPopupSearch}
+                    onChange={(e) => setOrdersPopupSearch(e.target.value)}
+                    placeholder="Search invoice, shop, customer..."
+                    className="pl-8 pr-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white text-slate-900 focus:outline-none focus:border-[#EA580C]"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedOrdersPopup(null)}
+                  className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-200 transition-colors cursor-pointer"
+                  title="Close"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+            </div>
+
+            {/* Table Body */}
+            <div className="overflow-auto flex-1">
+              {filteredPopupBills.length === 0 ? (
+                <div className="py-12 text-center text-xs text-slate-400">
+                  No orders match your filter.
+                </div>
+              ) : (
+                <table className="w-full text-xs text-left border-collapse">
+                  <thead className="sticky top-0 bg-slate-50 border-b border-slate-200 text-[10.5px] font-bold uppercase tracking-wider text-slate-600 font-mono z-10">
+                    <tr>
+                      <th className="py-2.5 px-3.5">Invoice #</th>
+                      <th className="py-2.5 px-3.5">Shop</th>
+                      <th className="py-2.5 px-3.5">Customer</th>
+                      <th className="py-2.5 px-3.5">Date &amp; Time</th>
+                      <th className="py-2.5 px-3.5">Payment</th>
+                      <th className="py-2.5 px-3.5 text-right">Amount</th>
+                      <th className="py-2.5 px-3.5 text-center">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {filteredPopupBills.map((b) => {
+                      const shop = b.shop || shopMap.get(b.shop_id);
+                      const amt = Number(b.total_amount ?? (b.total_minor ? Math.round(b.total_minor / 100) : 0));
+                      const due = getBillDueRupees(b);
+                      const mode = getBillPaymentMode(b);
+                      const ts = b.issued_at || b.completed_at || b.created_at;
+                      return (
+                        <tr key={b.id} className="hover:bg-slate-50/80 transition-colors">
+                          <td className="py-2.5 px-3.5 font-mono font-bold text-slate-900 whitespace-nowrap">
+                            {b.invoice_number || b.bill_number || b.id.slice(0, 8)}
+                          </td>
+                          <td className="py-2.5 px-3.5">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (shop) {
+                                  setSelectedOrdersPopup(null);
+                                  setSelectedPopupDate(null);
+                                  handleSelectShop(shop);
+                                }
+                              }}
+                              className="text-left font-semibold text-slate-900 hover:text-[#EA580C] hover:underline inline-flex items-center gap-1.5 cursor-pointer"
+                            >
+                              <span>{shop?.name || 'Shop'}</span>
+                              {shop && (
+                                <SubscriptionStatusIcon
+                                  state={getShopSubscriptionState(shop.id, subscriptions, shop, payments)}
+                                  size="xs"
+                                />
+                              )}
+                            </button>
+                            <div className="text-[10.5px] text-slate-400">{shop?.city || 'Tamil Nadu'}</div>
+                          </td>
+                          <td className="py-2.5 px-3.5">
+                            <div className="font-medium text-slate-800">
+                              {b.customer?.name || b.customer_name || 'Walk-in Client'}
+                            </div>
+                            <div className="text-[10.5px] font-mono text-slate-400">
+                              {b.customer?.phone || b.customer_phone || '—'}
+                            </div>
+                          </td>
+                          <td className="py-2.5 px-3.5 font-mono text-slate-600 whitespace-nowrap">
+                            <div>{ts ? new Date(ts).toLocaleDateString('en-IN') : '—'}</div>
+                            <div className="text-[10px] text-slate-400">
+                              {ts
+                                ? new Date(ts).toLocaleTimeString('en-IN', {
+                                    hour: '2-digit',
+                                    minute: '2-digit',
+                                    hour12: true,
+                                  })
+                                : ''}
+                            </div>
+                          </td>
+                          <td className="py-2.5 px-3.5">
+                            <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-800 font-mono text-[10.5px] font-bold border border-slate-200">
+                              {mode}
+                            </span>
+                            {due > 0 && (
+                              <div className="text-[10px] text-amber-700 font-mono mt-0.5">
+                                Due: ₹{due.toLocaleString()}
+                              </div>
+                            )}
+                          </td>
+                          <td className="py-2.5 px-3.5 text-right font-mono font-bold text-slate-900 whitespace-nowrap">
+                            ₹{amt.toLocaleString()}
+                          </td>
+                          <td className="py-2.5 px-3.5 text-center">
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-emerald-50 text-emerald-700 border border-emerald-200">
+                              {b.status || 'completed'}
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              )}
+            </div>
+
+            {/* Footer */}
+            <div className="px-6 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs">
+              <span className="font-mono text-slate-500">
+                Showing {filteredPopupBills.length} of {selectedOrdersPopup.bills.length} order(s)
+              </span>
+              <button
+                type="button"
+                onClick={() => setSelectedOrdersPopup(null)}
+                className="px-4 py-1.5 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white font-bold transition-colors cursor-pointer"
               >
                 Close
               </button>

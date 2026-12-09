@@ -37,6 +37,7 @@ import { formatINR } from '../../lib/adminData';
 import { fetchAllResponses, AdminResponse } from '../../services/responseService';
 import { getShopSubscriptionState } from '../../utils/subscriptionStatus';
 import { SubscriptionStatusIcon, SubscriptionBadgeLegend } from '../common/SubscriptionStatusIcon';
+import { isShopTestAccount } from '../../services/testAccountsService';
 
 interface OverviewViewProps {
   shops: Shop[];
@@ -47,6 +48,7 @@ interface OverviewViewProps {
   customers?: Customer[];
   profiles?: Profile[];
   shopMembers?: ShopMember[];
+  testAccountIds?: Set<string>;
   period?: string;
   onOpenShopDrawer: (shop: Shop) => void;
   onShowToast?: (msg: string) => void;
@@ -90,6 +92,7 @@ export function OverviewView({
   customers = [],
   profiles = [],
   shopMembers = [],
+  testAccountIds = new Set<string>(),
   onOpenShopDrawer,
   onShowToast,
   onNavigate,
@@ -133,9 +136,22 @@ export function OverviewView({
     return map;
   }, [allResponses]);
 
-  // Pre-calculate per-shop stats strictly from real database records
+  const { productionShops, excludedTestCount } = useMemo(() => {
+    const prod: Shop[] = [];
+    let excluded = 0;
+    shops.forEach((shop) => {
+      if (isShopTestAccount(shop, testAccountIds)) {
+        excluded += 1;
+      } else {
+        prod.push(shop);
+      }
+    });
+    return { productionShops: prod, excludedTestCount: excluded };
+  }, [shops, testAccountIds]);
+
+  // Pre-calculate per-shop stats strictly from real production merchant records (Test Accounts excluded)
   const shopDataList = useMemo(() => {
-    return shops.map((shop) => {
+    return productionShops.map((shop) => {
       // Find owner profile from shop_members & profiles
       const members = shopMembers.filter((m) => m.shop_id === shop.id);
       const ownerMember = members.find((m) => (m.role || '').toLowerCase() === 'owner') || members[0];
@@ -272,7 +288,7 @@ export function OverviewView({
         hasFollowUp,
       };
     });
-  }, [shops, bills, subscriptions, customers, profiles, shopMembers, responsesByShop]);
+  }, [productionShops, bills, subscriptions, customers, profiles, shopMembers, responsesByShop, payments]);
 
   // Real Metric Counters (Zero Dummy Data)
   const totalRegistered = shopDataList.length;
@@ -685,6 +701,16 @@ export function OverviewView({
 
         <div className="flex items-center gap-3 flex-wrap">
           <SubscriptionBadgeLegend />
+          {excludedTestCount > 0 && onNavigate && (
+            <button
+              type="button"
+              onClick={() => onNavigate('test_accounts')}
+              className="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 hover:bg-amber-100 transition-colors cursor-pointer"
+              title="View flagged test accounts"
+            >
+              {excludedTestCount} Test Account{excludedTestCount === 1 ? '' : 's'} hidden &rarr;
+            </button>
+          )}
           <div className="text-xs text-gray-500 font-medium">
             Showing <strong className="text-gray-900 font-mono tabular-nums">{filteredShops.length}</strong> of <span className="font-mono tabular-nums">{totalRegistered}</span> shops
           </div>

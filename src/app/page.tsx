@@ -28,6 +28,7 @@ import { AppTelemetryCombinedView } from '../components/views/AppTelemetryCombin
 import { AuditTrailView } from '../components/views/AuditTrailView';
 import { SystemHealthView } from '../components/views/SystemHealthView';
 import { AccountDeletionsView } from '../components/views/AccountDeletionsView';
+import { TestAccountsView } from '../components/views/TestAccountsView';
 import { DeleteAccountView } from '../components/views/DeleteAccountView';
 import { PrivacyPolicyView } from '../components/views/PrivacyPolicyView';
 import { ShopDetailPage } from '../components/views/ShopDetailPage';
@@ -36,6 +37,7 @@ import { ShopDetailPage } from '../components/views/ShopDetailPage';
 import { DateFilterProvider, useDateFilter } from '../context/DateFilterContext';
 import { AuthProvider, useAuth } from '../context/AuthContext';
 import { fetchShops } from '../services/shopsService';
+import { fetchTestAccounts, TestAccountEntry } from '../services/testAccountsService';
 import { fetchProfiles, fetchStaff, fetchCustomers, fetchShopMembers } from '../services/usersService';
 import { fetchBills, fetchPayments, fetchSubscriptions, subscribeToSubscriptions } from '../services/billingService';
 import { fetchAccountDeletions, subscribeToAccountDeletions } from '../services/deletionsService';
@@ -123,7 +125,7 @@ function downloadBlob(content: string, filename: string, mimeType: string) {
 }
 
 function MainDashboardContent() {
-  const { user, logout } = useAuth();
+  const { user, logout, canAccessModule } = useAuth();
   const { selectedOption, setSelectedOption } = useDateFilter();
 
   const [currentView, setCurrentView] = useState<NavView>('dashboard');
@@ -151,6 +153,12 @@ function MainDashboardContent() {
   const [telemetryRecords, setTelemetryRecords] = useState<TelemetryRecord[]>([]);
   const [systemHealthRecords, setSystemHealthRecords] = useState<SystemHealthRecord[]>([]);
   const [systemLogs, setSystemLogs] = useState<SystemLogRecord[]>([]);
+  const [testAccounts, setTestAccounts] = useState<TestAccountEntry[]>([]);
+
+  const testAccountIds = useMemo(
+    () => new Set(testAccounts.map((t) => t.shop_id)),
+    [testAccounts]
+  );
 
   const [loading, setLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -179,6 +187,7 @@ function MainDashboardContent() {
         telemetryRes,
         healthRes,
         logsRes,
+        testAccountsRes,
       ] = await Promise.all([
         fetchShops(),
         fetchProfiles(),
@@ -193,6 +202,7 @@ function MainDashboardContent() {
         fetchTelemetryRecords(),
         fetchSystemHealthRecords(),
         fetchSystemLogs(),
+        fetchTestAccounts(),
       ]);
 
       setShops(shopsRes.data || []);
@@ -208,6 +218,7 @@ function MainDashboardContent() {
       setTelemetryRecords(telemetryRes.data || []);
       setSystemHealthRecords(healthRes.data || []);
       setSystemLogs(logsRes.data || []);
+      setTestAccounts(testAccountsRes || []);
     } catch (err: any) {
       console.error('Data sync error:', err);
       showToast('Error syncing with Supabase');
@@ -239,11 +250,29 @@ function MainDashboardContent() {
       });
     });
 
+    const handleTestAccountsUpdated = () => {
+      fetchTestAccounts().then(setTestAccounts);
+    };
+    window.addEventListener('counterpro_test_accounts_updated', handleTestAccountsUpdated);
+
     return () => {
       unsubDeletions();
       unsubSubscriptions();
+      window.removeEventListener('counterpro_test_accounts_updated', handleTestAccountsUpdated);
     };
   }, []);
+
+  useEffect(() => {
+    if (
+      user?.access_type === 'strict' &&
+      Array.isArray(user.allowed_modules) &&
+      user.allowed_modules.length > 0 &&
+      currentView !== 'privacy' &&
+      !canAccessModule(currentView)
+    ) {
+      setCurrentView(user.allowed_modules[0] as NavView);
+    }
+  }, [user, currentView, canAccessModule]);
 
   // Listen to popstate for public privacy/deletion URLs
   useEffect(() => {
@@ -491,6 +520,10 @@ function MainDashboardContent() {
       'Privacy Policy Documentation',
       'Official legal disclosure & statutory compliance information',
     ],
+    test_accounts: [
+      'Test Accounts Sandbox',
+      `${testAccounts.length} Counter365 test account(s) isolated from Overview metrics`,
+    ],
   };
 
   const currentMeta = viewMeta[currentView] || ['Founder Dashboard', 'Counter365 Platform'];
@@ -509,8 +542,19 @@ function MainDashboardContent() {
         staffCount={staff.length}
         billsCount={bills.length}
         deletionsCount={deletions.length}
+        testAccountsCount={testAccounts.length}
         lastUpdated={new Date()}
-        adminUser={user ? { email: user.email, role: user.role, name: user.name } : null}
+        adminUser={
+          user
+            ? {
+                email: user.email,
+                role: user.role,
+                name: user.name,
+                access_type: user.access_type,
+                allowed_modules: user.allowed_modules,
+              }
+            : null
+        }
         onLogout={logout}
         onOpenPrivacy={openPrivacyPage}
         onOpenDeleteAccount={openDeleteAccountPage}
@@ -627,6 +671,7 @@ function MainDashboardContent() {
                   profiles={profiles}
                   shopMembers={shopMembers}
                   period="Month"
+                  testAccountIds={testAccountIds}
                   onOpenShopDrawer={handleSelectSalonDrilldown}
                   onShowToast={showToast}
                   onNavigate={(v) => setCurrentView(v as NavView)}
@@ -823,6 +868,23 @@ function MainDashboardContent() {
                   loading={loading}
                   onRefresh={handleManualRefresh}
                   onOpenDeleteAccountInstructions={openDeleteAccountPage}
+                />
+              )}
+
+              {/* 18b. Test Accounts */}
+              {currentView === 'test_accounts' && (
+                <TestAccountsView
+                  shops={shops}
+                  bills={bills}
+                  profiles={profiles}
+                  shopMembers={shopMembers}
+                  payments={payments}
+                  subscriptions={subscriptions}
+                  testAccounts={testAccounts}
+                  onRefreshTestAccounts={() => fetchTestAccounts().then(setTestAccounts)}
+                  onOpenShopDrawer={handleSelectSalonDrilldown}
+                  onShowToast={showToast}
+                  currentUserLabel={user?.name || user?.email || 'Founder'}
                 />
               )}
 

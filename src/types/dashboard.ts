@@ -27,6 +27,7 @@ export type NavView =
   | 'customer_tracking'
   | 'incomplete_signups'
   | 'account_deletions'
+  | 'test_accounts'
   | 'app_telemetry'
   | 'diagnostic_logs'
   | 'platform_audit'
