@@ -12,6 +12,7 @@ import { DashboardView } from '../components/views/DashboardView';
 import { DailyBillsView } from '../components/views/DailyBillsView';
 import { DailyUserMetricsView } from '../components/views/DailyUserMetricsView';
 import { RevenueTrendView } from '../components/views/RevenueTrendView';
+import { SpendOnAdsView } from '../components/views/SpendOnAdsView';
 import { CustomerTrackingView } from '../components/views/CustomerTrackingView';
 import { SubscriptionPlansView } from '../components/views/SubscriptionPlansView';
 import { IncompleteSignupsView } from '../components/views/IncompleteSignupsView';
@@ -457,6 +458,10 @@ function MainDashboardContent() {
       'Revenue Growth',
       'Company subscription revenue trend & monthly growth breakdown',
     ],
+    spend_on_ads: [
+      'Spend on Ads & Regional CPR',
+      'Daily ad spend tracking & Cost Per Region across Tamil Nadu, Kerala, Karnataka, Andhra & Telangana',
+    ],
     geography: [
       'Geographic & Territory Intelligence',
       `Regional footprint across ${shops.length} merchant POS counters in South India`,
@@ -668,6 +673,19 @@ function MainDashboardContent() {
                 <RevenueTrendView
                   subscriptions={subscriptions}
                   shops={shops}
+                  onShowToast={showToast}
+                />
+              )}
+
+              {/* 4b. Spend on Ads */}
+              {currentView === 'spend_on_ads' && (
+                <SpendOnAdsView
+                  shops={shops}
+                  profiles={profiles}
+                  shopMembers={shopMembers}
+                  bills={bills}
+                  testAccountIds={testAccountIds}
+                  currentUserLabel={user?.name || user?.email || 'Super Admin'}
                   onShowToast={showToast}
                 />
               )}

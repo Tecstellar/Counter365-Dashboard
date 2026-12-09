@@ -19,6 +19,7 @@ export const ALL_AVAILABLE_MODULES: { id: string; label: string; group: string }
   { id: 'daily_user_metrics', label: 'Daily User Metrics', group: 'Workspace' },
   { id: 'daily_bills', label: 'Daily Order Metrics', group: 'Workspace' },
   { id: 'revenue_trend', label: 'Revenue Trend', group: 'Workspace' },
+  { id: 'spend_on_ads', label: 'Spend on Ads', group: 'Workspace' },
   { id: 'overview', label: 'Overview', group: 'Workspace' },
   { id: 'customer_tracking', label: 'Customer Tracking', group: 'Workspace' },
   { id: 'incomplete_signups', label: 'Incomplete Signups', group: 'Workspace' },

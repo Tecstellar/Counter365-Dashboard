@@ -23,6 +23,7 @@ export type NavView =
   | 'daily_user_metrics'
   | 'daily_bills'
   | 'revenue_trend'
+  | 'spend_on_ads'
   | 'overview'
   | 'customer_tracking'
   | 'incomplete_signups'
