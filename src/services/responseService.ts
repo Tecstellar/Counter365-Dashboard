@@ -112,7 +112,9 @@ export async function fetchAllResponses(shopId?: string): Promise<AdminResponse[
   }
 }
 
-export async function createResponse(payload: Omit<AdminResponse, 'id' | 'created_at'>): Promise<AdminResponse> {
+export async function createResponse(
+  payload: Omit<AdminResponse, 'id' | 'created_at'> & { created_at?: string }
+): Promise<AdminResponse> {
   const res = await fetch('/api/admin/responses', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

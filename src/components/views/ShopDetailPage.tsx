@@ -50,6 +50,29 @@ import {
 import { getShopSubscriptionState, resolveShopOwnerName } from '../../utils/subscriptionStatus';
 import { SubscriptionStatusIcon } from '../common/SubscriptionStatusIcon';
 
+function formatLocalDateTimeInput(d: Date = new Date()): string {
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mi = String(d.getMinutes()).padStart(2, '0');
+  return `${yyyy}-${mm}-${dd}T${hh}:${mi}`;
+}
+
+function formatLocalDisplayDateTime(dateStr?: string): string {
+  if (!dateStr) return '—';
+  const d = new Date(dateStr);
+  if (isNaN(d.getTime())) return dateStr.replace('T', ' ');
+  return d.toLocaleString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true,
+  });
+}
+
 export interface ShopDetailPageProps {
   shop: Shop;
   profiles: Profile[];
@@ -139,12 +162,19 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
   const [customerFeedback, setCustomerFeedback] = useState('');
   const [responseNotes, setResponseNotes] = useState('');
   const [timerSeconds, setTimerSeconds] = useState(0);
-  const [responseDate, setResponseDate] = useState(() => {
-    const now = new Date();
-    return now.toISOString().slice(0, 16);
-  });
+  const [addResponseOpenedAt, setAddResponseOpenedAt] = useState<Date | null>(null);
+  const [responseDate, setResponseDate] = useState(() => formatLocalDateTimeInput(new Date()));
   const [reportedBy, setReportedBy] = useState(() => user?.name || user?.email || 'Counter365 Super Admin');
   const [crmUsers, setCrmUsers] = useState<CrmUserAccount[]>([]);
+
+  const openAddResponseModal = () => {
+    const clickedAt = new Date();
+    setAddResponseOpenedAt(clickedAt);
+    setResponseDate(formatLocalDateTimeInput(clickedAt));
+    setResponseFormError('');
+    setTimerSeconds(0);
+    setIsAddResponseOpen(true);
+  };
 
   useEffect(() => {
     let isMounted = true;
@@ -729,10 +759,20 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
       notesParts.push(`Follow-up: ${followUpDate}${followUpHour ? ` ${followUpHour}` : ''}${followUpMin ? `:${followUpMin}` : ''} [${followUpPriority}]`);
     }
     const combinedNotes = notesParts.join(' | ');
+    const openedInputStr = addResponseOpenedAt ? formatLocalDateTimeInput(addResponseOpenedAt) : '';
+    const parsedResponseTime =
+      addResponseOpenedAt && responseDate === openedInputStr
+        ? addResponseOpenedAt
+        : responseDate
+        ? new Date(responseDate)
+        : new Date();
+    const exactResponseIso = !isNaN(parsedResponseTime.getTime())
+      ? parsedResponseTime.toISOString()
+      : new Date().toISOString();
 
     const newEntry: CallResponse = {
       id: `resp-${Date.now()}`,
-      date: responseDate,
+      date: exactResponseIso,
       type: callStatus,
       outcome: activeOutcome,
       dealTier: activeDealTier || undefined,
@@ -774,6 +814,7 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
         timer_duration: durationStr,
         follow_up_date: scheduleFollowUp && followUpDate ? followUpDate : (isWhatsappDemo ? whatsappDemoDate : undefined),
         follow_up_priority: followUpPriority,
+        created_at: exactResponseIso,
       });
 
       if (savedRecord?.id) {
@@ -810,7 +851,7 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
             timer_duration: durationStr,
             follow_up_date: scheduleFollowUp && followUpDate ? followUpDate : undefined,
             follow_up_priority: followUpPriority,
-            created_at: new Date().toISOString(),
+            created_at: exactResponseIso,
           },
         })
       );
@@ -982,7 +1023,7 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
         <div className="flex flex-wrap items-center gap-2">
           {/* Add Response Button */}
           <button
-            onClick={() => setIsAddResponseOpen(true)}
+            onClick={openAddResponseModal}
             className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#D4621A] hover:bg-[#bf5312] text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
           >
             <PhoneCall className="w-3.5 h-3.5 text-white" />
@@ -1690,7 +1731,7 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
             />
           </button>
           <button
-            onClick={() => setIsAddResponseOpen(true)}
+            onClick={openAddResponseModal}
             className="inline-flex items-center gap-1 px-3 py-1 bg-[#D4621A] hover:bg-[#bf5312] text-white text-xs font-semibold rounded-lg shadow-2xs transition-colors cursor-pointer"
           >
             <PlusCircle className="w-3.5 h-3.5" />
@@ -1762,7 +1803,7 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
                     <div className="flex items-center gap-3">
                       <div className="text-[11px] font-mono text-black/70 flex items-center gap-1">
                         <Clock className="w-3 h-3 text-[#D4621A]" />
-                        <span>{cr.date.replace('T', ' ')}</span>
+                        <span>{formatLocalDisplayDateTime(cr.date)}</span>
                       </div>
                       <button
                         onClick={() => handleDeleteResponse(cr.id)}
@@ -2092,7 +2133,7 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
                               {cr.outcome || (cr.type === 'Answered' ? 'Positive' : 'No Response')}
                             </span>
                             <span className="text-[9.5px] text-black/60 font-mono">
-                              {new Date(cr.date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}
+                              {formatLocalDisplayDateTime(cr.date)}
                             </span>
                           </div>
                           <p className="text-[10.5px] text-black/85 leading-snug line-clamp-2 italic">

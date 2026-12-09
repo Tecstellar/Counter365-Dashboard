@@ -75,6 +75,19 @@ const INDIAN_STATES = [
   'Assam',
 ];
 
+// Format ISO timestamp to local datetime-local input string (YYYY-MM-DDTHH:mm)
+function toLocalDateTimeInput(iso?: string | null): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return String(iso).slice(0, 16);
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mi = String(d.getMinutes()).padStart(2, '0');
+  return `${yyyy}-${mm}-${dd}T${hh}:${mi}`;
+}
+
 export function BroadcastNotificationsView({
   type: initialType = 'broadcast',
   shops,
@@ -252,7 +265,8 @@ export function BroadcastNotificationsView({
 
   const scheduledLedger = useMemo(() => {
     return broadcasts.filter((b) => {
-      const isSched = b.status === 'scheduled' || (b.scheduled_for && new Date(b.scheduled_for) > new Date());
+      if (b.type !== 'push') return false;
+      const isSched = b.status === 'scheduled' || Boolean(b.scheduled_for);
       if (!isSched) return false;
 
       // Status filter
@@ -262,7 +276,7 @@ export function BroadcastNotificationsView({
 
       // Date filter
       if (scheduledDateFilter && b.scheduled_for) {
-        const schedDay = b.scheduled_for.slice(0, 10);
+        const schedDay = toLocalDateTimeInput(b.scheduled_for).slice(0, 10);
         if (schedDay !== scheduledDateFilter) return false;
       }
 
@@ -538,8 +552,8 @@ export function BroadcastNotificationsView({
     setEditDisplayType(b.display_type || (b.images && b.images.length > 1 ? 'carousel' : 'single'));
     setEditCanSkip(b.is_dismissible !== false);
     setEditIsActive(b.is_active !== false);
-    setEditStartDate(b.scheduled_for ? b.scheduled_for.slice(0, 16) : '');
-    setEditEndDate(b.expires_at ? b.expires_at.slice(0, 16) : '');
+    setEditStartDate(toLocalDateTimeInput(b.scheduled_for));
+    setEditEndDate(toLocalDateTimeInput(b.expires_at));
     setEditActionLabel(b.action_label || '');
     setEditActionDeepLink(b.action_deep_link || '');
     setEditImages(b.images && b.images.length > 0 ? b.images : (b.image_url ? [b.image_url] : []));
@@ -589,7 +603,7 @@ export function BroadcastNotificationsView({
     setEditSchedAudience(b.target_audience || 'all_users');
     setEditSchedState(b.target_state && b.target_state !== 'all' ? b.target_state : 'All States');
     setEditSchedCity(b.target_city || '');
-    setEditSchedTime(b.scheduled_for ? b.scheduled_for.slice(0, 16) : '');
+    setEditSchedTime(toLocalDateTimeInput(b.scheduled_for));
     setEditSchedStatus((b.status as any) || 'scheduled');
   };
 
@@ -2272,9 +2286,9 @@ export function BroadcastNotificationsView({
 
       {/* ==================== EDIT IN-APP POPUP MODAL ==================== */}
       {editingBroadcast && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="w-full max-w-lg bg-white rounded-2xl shadow-2xl border border-neutral-200 overflow-hidden my-8">
-            <div className="px-5 py-3.5 border-b border-neutral-100 flex items-center justify-between bg-neutral-50/50">
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="w-full max-w-2xl bg-white rounded-2xl shadow-2xl border border-neutral-200 overflow-hidden flex flex-col max-h-[90vh]">
+            <div className="px-5 py-3 border-b border-neutral-100 flex items-center justify-between bg-neutral-50/50 shrink-0">
               <h3 className="text-xs font-bold text-neutral-900 flex items-center gap-2">
                 <Edit3 className="w-4 h-4 text-[#EA580C]" />
                 <span>Edit In-App Pop-up</span>
@@ -2288,7 +2302,7 @@ export function BroadcastNotificationsView({
               </button>
             </div>
 
-            <div className="p-5 space-y-3 max-h-[75vh] overflow-y-auto">
+            <div className="p-5 space-y-3 overflow-y-auto flex-1">
               <div>
                 <label className="block text-[11px] font-bold text-neutral-700 mb-1">Title</label>
                 <input
@@ -2299,7 +2313,7 @@ export function BroadcastNotificationsView({
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                 <div>
                   <label className="block text-[11px] font-bold text-neutral-700 mb-1">Audience</label>
                   <select
@@ -2330,6 +2344,17 @@ export function BroadcastNotificationsView({
                     ))}
                   </select>
                 </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-neutral-700 mb-1">City (Optional)</label>
+                  <input
+                    type="text"
+                    value={editTargetCity}
+                    onChange={(e) => setEditTargetCity(e.target.value)}
+                    placeholder="e.g. Chennai"
+                    className="w-full text-xs p-2 rounded-lg border border-neutral-200 bg-white"
+                  />
+                </div>
               </div>
 
               <div className="grid grid-cols-2 gap-2.5">
@@ -2357,6 +2382,29 @@ export function BroadcastNotificationsView({
                   </select>
                 </div>
               </div>
+
+              {editImages.length > 0 && (
+                <div className="space-y-1.5">
+                  <label className="block text-[11px] font-bold text-neutral-700">
+                    Current Images ({editImages.length})
+                  </label>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    {editImages.map((img, i) => (
+                      <div key={i} className="relative w-16 h-12 rounded-md overflow-hidden border border-neutral-200">
+                        <img src={img} alt="Slide" className="w-full h-full object-cover" />
+                        <button
+                          type="button"
+                          onClick={() => setEditImages((prev) => prev.filter((_, idx) => idx !== i))}
+                          className="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-red-600 text-white flex items-center justify-center cursor-pointer"
+                          title="Remove slide"
+                        >
+                          <X className="w-2.5 h-2.5" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               <div className="grid grid-cols-2 gap-2.5 p-2.5 bg-neutral-50 rounded-xl">
                 <label className="flex items-center gap-2 cursor-pointer">
@@ -2423,7 +2471,7 @@ export function BroadcastNotificationsView({
               </div>
             </div>
 
-            <div className="px-5 py-3 border-t border-neutral-100 flex items-center justify-end gap-2 bg-neutral-50/50">
+            <div className="px-5 py-3 border-t border-neutral-100 flex items-center justify-end gap-2 bg-neutral-50/50 shrink-0">
               <button
                 type="button"
                 onClick={() => setEditingBroadcast(null)}
@@ -2447,9 +2495,9 @@ export function BroadcastNotificationsView({
 
       {/* ==================== EDIT SCHEDULED PUSH MODAL ==================== */}
       {editingScheduled && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="w-full max-w-lg bg-white rounded-2xl shadow-2xl border border-neutral-200 overflow-hidden my-8">
-            <div className="px-5 py-3.5 border-b border-neutral-100 flex items-center justify-between bg-neutral-50/50">
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="w-full max-w-2xl bg-white rounded-2xl shadow-2xl border border-neutral-200 overflow-hidden flex flex-col max-h-[90vh]">
+            <div className="px-5 py-3 border-b border-neutral-100 flex items-center justify-between bg-neutral-50/50 shrink-0">
               <h3 className="text-xs font-bold text-neutral-900 flex items-center gap-2">
                 <Edit3 className="w-4 h-4 text-[#EA580C]" />
                 <span>Edit Scheduled Push Notification</span>
@@ -2463,17 +2511,32 @@ export function BroadcastNotificationsView({
               </button>
             </div>
 
-            <div className="p-5 space-y-3 max-h-[75vh] overflow-y-auto">
-              <div>
-                <label className="block text-[11px] font-bold text-neutral-700 mb-1">
-                  Scheduled Delivery Time
-                </label>
-                <input
-                  type="datetime-local"
-                  value={editSchedTime}
-                  onChange={(e) => setEditSchedTime(e.target.value)}
-                  className="w-full text-xs p-2 rounded-lg border border-neutral-200 bg-white font-mono"
-                />
+            <div className="p-5 space-y-3 overflow-y-auto flex-1">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block text-[11px] font-bold text-neutral-700 mb-1">
+                    Scheduled Delivery Time
+                  </label>
+                  <input
+                    type="datetime-local"
+                    value={editSchedTime}
+                    onChange={(e) => setEditSchedTime(e.target.value)}
+                    className="w-full text-xs p-2 rounded-lg border border-neutral-200 bg-white font-mono"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-neutral-700 mb-1">Queue Status</label>
+                  <select
+                    value={editSchedStatus}
+                    onChange={(e: any) => setEditSchedStatus(e.target.value)}
+                    className="w-full text-xs p-2 rounded-lg border border-neutral-200 bg-white"
+                  >
+                    <option value="scheduled">Scheduled (Pending delivery)</option>
+                    <option value="sent">Sent (Completed)</option>
+                    <option value="draft">Draft (Paused)</option>
+                  </select>
+                </div>
               </div>
 
               <div>
@@ -2496,7 +2559,7 @@ export function BroadcastNotificationsView({
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                 <div>
                   <label className="block text-[11px] font-bold text-neutral-700 mb-1">Audience</label>
                   <select
@@ -2527,23 +2590,21 @@ export function BroadcastNotificationsView({
                     ))}
                   </select>
                 </div>
-              </div>
 
-              <div>
-                <label className="block text-[11px] font-bold text-neutral-700 mb-1">Queue Status</label>
-                <select
-                  value={editSchedStatus}
-                  onChange={(e: any) => setEditSchedStatus(e.target.value)}
-                  className="w-full text-xs p-2 rounded-lg border border-neutral-200 bg-white"
-                >
-                  <option value="scheduled">Scheduled (Pending delivery)</option>
-                  <option value="sent">Sent (Completed)</option>
-                  <option value="draft">Draft (Paused)</option>
-                </select>
+                <div>
+                  <label className="block text-[11px] font-bold text-neutral-700 mb-1">City Target (Optional)</label>
+                  <input
+                    type="text"
+                    value={editSchedCity}
+                    onChange={(e) => setEditSchedCity(e.target.value)}
+                    placeholder="e.g. Coimbatore"
+                    className="w-full text-xs p-2 rounded-lg border border-neutral-200 bg-white"
+                  />
+                </div>
               </div>
             </div>
 
-            <div className="px-5 py-3 border-t border-neutral-100 flex items-center justify-end gap-2 bg-neutral-50/50">
+            <div className="px-5 py-3 border-t border-neutral-100 flex items-center justify-end gap-2 bg-neutral-50/50 shrink-0">
               <button
                 type="button"
                 onClick={() => setEditingScheduled(null)}

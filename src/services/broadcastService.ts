@@ -63,7 +63,12 @@ function parseBroadcastMeta(b: any): AppBroadcast {
   const placement = b.placement || extraMeta.placement || (b.type === 'in_app' ? 'banner' : 'full_screen');
   const display_type = b.display_type || extraMeta.display_type || (images.length > 1 ? 'carousel' : 'single');
   const target_state = b.target_state || extraMeta.target_state || 'all';
-  const is_active = b.is_active !== undefined ? b.is_active : (b.status === 'sent' || b.status === 'active');
+  const is_active =
+    b.is_active !== undefined
+      ? b.is_active
+      : extraMeta.is_active !== undefined
+      ? Boolean(extraMeta.is_active)
+      : b.status === 'sent' || b.status === 'active' || (b.type !== 'push' && b.status === 'scheduled');
   const frequency = b.frequency || extraMeta.frequency || (b.max_impressions === 1 ? 'Once per user' : 'Every session');
 
   return {
@@ -140,6 +145,7 @@ export async function createBroadcast(input: CreateBroadcastInput): Promise<{ su
       placement: input.placement || 'full_screen',
       display_type: input.display_type || (images.length > 1 ? 'carousel' : 'single'),
       target_state: input.target_state || 'all',
+      is_active: isActive,
       images,
       frequency: input.frequency || (input.max_impressions === 1 ? 'Once per user' : 'Every session'),
       text: input.message?.trim() || '',
@@ -166,11 +172,27 @@ export async function createBroadcast(input: CreateBroadcastInput): Promise<{ su
       updated_at: new Date().toISOString(),
     };
 
-    const { data, error } = await supabase
+    let { data, error } = await supabase
       .from('app_broadcasts')
-      .insert(standardPayload)
+      .insert({
+        ...standardPayload,
+        placement: metaPayload.placement,
+        display_type: metaPayload.display_type,
+        target_state: metaPayload.target_state,
+        images,
+      })
       .select('*, target_shop:shops(id, name, city)')
       .single();
+
+    if (error) {
+      const retry = await supabase
+        .from('app_broadcasts')
+        .insert(standardPayload)
+        .select('*, target_shop:shops(id, name, city)')
+        .single();
+      data = retry.data;
+      error = retry.error;
+    }
 
     if (error) {
       console.error('Failed to create broadcast in Supabase:', error);
@@ -193,6 +215,7 @@ export async function updateBroadcast(id: string, input: Partial<CreateBroadcast
       placement: input.placement || 'full_screen',
       display_type: input.display_type || (images.length > 1 ? 'carousel' : 'single'),
       target_state: input.target_state || 'all',
+      is_active: input.is_active !== undefined ? input.is_active : true,
       images,
       frequency: input.frequency || (input.max_impressions === 1 ? 'Once per user' : 'Every session'),
       text: input.message?.trim() || '',
@@ -203,9 +226,16 @@ export async function updateBroadcast(id: string, input: Partial<CreateBroadcast
     };
 
     if (input.title !== undefined) updatePayload.title = input.title?.trim() || '';
-    if (input.message !== undefined || input.placement !== undefined || input.display_type !== undefined) {
+    if (
+      input.message !== undefined ||
+      input.placement !== undefined ||
+      input.display_type !== undefined ||
+      input.target_state !== undefined ||
+      input.is_active !== undefined ||
+      images.length > 0
+    ) {
       if (input.type === 'push') {
-        updatePayload.message = input.message?.trim() || '';
+        if (input.message !== undefined) updatePayload.message = input.message?.trim() || '';
       } else {
         updatePayload.message = JSON.stringify(metaPayload);
       }
@@ -221,20 +251,37 @@ export async function updateBroadcast(id: string, input: Partial<CreateBroadcast
     if (input.action_label !== undefined) updatePayload.action_label = input.action_label?.trim() || null;
     if (input.action_deep_link !== undefined) updatePayload.action_deep_link = input.action_deep_link?.trim() || null;
     if (input.is_dismissible !== undefined) updatePayload.is_dismissible = input.is_dismissible;
-    if (input.is_active !== undefined) {
-      updatePayload.status = input.is_active ? 'sent' : 'draft';
-    } else if (input.status !== undefined) {
+    if (input.status !== undefined) {
       updatePayload.status = input.status;
+    } else if (input.is_active !== undefined) {
+      updatePayload.status = input.is_active ? 'sent' : 'draft';
     }
     if (input.scheduled_for !== undefined) updatePayload.scheduled_for = input.scheduled_for;
     if (input.expires_at !== undefined) updatePayload.expires_at = input.expires_at;
 
-    const { data, error } = await supabase
+    const extendedPayload: Record<string, any> = { ...updatePayload };
+    if (input.placement !== undefined) extendedPayload.placement = metaPayload.placement;
+    if (input.display_type !== undefined) extendedPayload.display_type = metaPayload.display_type;
+    if (input.target_state !== undefined) extendedPayload.target_state = metaPayload.target_state;
+    if (images.length > 0) extendedPayload.images = images;
+
+    let { data, error } = await supabase
       .from('app_broadcasts')
-      .update(updatePayload)
+      .update(extendedPayload)
       .eq('id', id)
       .select('*, target_shop:shops(id, name, city)')
       .single();
+
+    if (error) {
+      const retry = await supabase
+        .from('app_broadcasts')
+        .update(updatePayload)
+        .eq('id', id)
+        .select('*, target_shop:shops(id, name, city)')
+        .single();
+      data = retry.data;
+      error = retry.error;
+    }
 
     if (error) {
       console.error('Failed to update broadcast:', error);

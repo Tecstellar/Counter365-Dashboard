@@ -34,6 +34,8 @@ import {
   Clock,
   FlaskConical,
   Flame,
+  X,
+  User,
 } from 'lucide-react';
 import { formatINR } from '../../lib/adminData';
 import {
@@ -117,6 +119,7 @@ export function OverviewView({
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
   const [allResponses, setAllResponses] = useState<AdminResponse[]>([]);
   const [movingTestShopId, setMovingTestShopId] = useState<string | null>(null);
+  const [responseModalShop, setResponseModalShop] = useState<{ shop: Shop; ownerName: string; responses: AdminResponse[] } | null>(null);
 
   // Load responses from database API & real-time listener
   useEffect(() => {
@@ -129,13 +132,19 @@ export function OverviewView({
 
     const handleNewResponse = (e: any) => {
       if (e.detail) {
-        setAllResponses((prev) => [e.detail, ...prev]);
+        setAllResponses((prev) => {
+          const rest = prev.filter((item) => item.id !== e.detail.id);
+          return [e.detail, ...rest];
+        });
       }
+      loadResponses();
     };
     window.addEventListener('counterpro_call_response_added', handleNewResponse);
+    window.addEventListener('focus', loadResponses);
     return () => {
       mounted = false;
       window.removeEventListener('counterpro_call_response_added', handleNewResponse);
+      window.removeEventListener('focus', loadResponses);
     };
   }, []);
 
@@ -275,7 +284,9 @@ export function OverviewView({
       }
 
       // Latest customer response from database
-      const shopResponses = responsesByShop.get(shop.id) || [];
+      const shopResponses = [...(responsesByShop.get(shop.id) || [])].sort(
+        (a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime()
+      );
       const latestResponse = shopResponses[0] || null;
       const responseCategory = normalizeResponseCategory(latestResponse);
       const dealTier = extractDealTier(latestResponse);
@@ -317,6 +328,7 @@ export function OverviewView({
         isNearLimit,
         isLimitReached,
         latestResponse,
+        shopResponses,
         responseCategory,
         dealTier,
         isHotDeal,
@@ -986,7 +998,19 @@ export function OverviewView({
                     {/* 8. RESPONSE */}
                     <td className="py-2.5 px-3.5 whitespace-nowrap text-center">
                       {item.latestResponse ? (
-                        <div className="inline-flex flex-col items-center gap-0.5">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setResponseModalShop({
+                              shop: item.shop,
+                              ownerName: item.ownerName,
+                              responses: item.shopResponses,
+                            });
+                          }}
+                          className="inline-flex flex-col items-center gap-0.5 hover:bg-slate-100/80 px-2 py-1 rounded-lg transition-colors cursor-pointer"
+                          title="View latest call response & admin notes"
+                        >
                           <div className="inline-flex items-center gap-1">
                             <span
                               className={`px-2 py-0.5 rounded text-[10px] font-medium ${
@@ -1028,7 +1052,7 @@ export function OverviewView({
                               {item.latestResponse.follow_up_date.slice(0, 10)}
                             </span>
                           )}
-                        </div>
+                        </button>
                       ) : (
                         <span className="text-slate-300 font-mono text-xs">—</span>
                       )}
@@ -1140,6 +1164,122 @@ export function OverviewView({
           </div>
         </div>
       </div>
+
+      {/* Response History Quick Modal (stays inside Overview) */}
+      {responseModalShop && (
+        <div
+          className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setResponseModalShop(null)}
+        >
+          <div
+            className="w-full max-w-2xl bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[85vh]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 py-3.5 bg-[#181311] text-white flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-bold m-0">
+                  Call Responses — {responseModalShop.shop.name}
+                </h3>
+                <p className="text-[11px] text-stone-300 m-0">
+                  Owner: {responseModalShop.ownerName} • {responseModalShop.shop.phone || 'No phone'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setResponseModalShop(null)}
+                className="p-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-4 overflow-y-auto space-y-2.5 flex-1 bg-[#F8F3F0]">
+              {responseModalShop.responses.map((resp) => {
+                const cat = normalizeResponseCategory(resp);
+                const tier = extractDealTier(resp);
+                const waSched = extractWhatsappDemoSchedule(resp);
+                return (
+                  <div
+                    key={resp.id}
+                    className="bg-white rounded-xl border border-slate-200 p-3.5 space-y-1.5 shadow-2xs"
+                  >
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase font-mono ${
+                            cat === 'Positive'
+                              ? 'bg-[#D4621A] text-white'
+                              : cat === 'No Response'
+                              ? 'bg-slate-700 text-white'
+                              : 'bg-rose-100 text-rose-800'
+                          }`}
+                        >
+                          {cat || resp.outcome}
+                        </span>
+                        {tier && (
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase font-mono ${
+                              tier === 'Hot Deal'
+                                ? 'bg-rose-600 text-white'
+                                : tier === 'Average'
+                                ? 'bg-amber-100 text-amber-900'
+                                : 'bg-slate-200 text-slate-800'
+                            }`}
+                          >
+                            {tier}
+                          </span>
+                        )}
+                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
+                          <User className="w-3 h-3 text-[#EA580C]" />
+                          <span>{resp.employee_name || 'Admin'}</span>
+                        </span>
+                      </div>
+                      <span className="text-[10.5px] font-mono text-slate-500">
+                        {new Date(resp.created_at).toLocaleString('en-IN', {
+                          day: '2-digit',
+                          month: 'short',
+                          year: 'numeric',
+                          hour: '2-digit',
+                          minute: '2-digit',
+                          hour12: true,
+                        })}
+                      </span>
+                    </div>
+                    {resp.demo_status && resp.demo_status !== 'No Demo' && (
+                      <div className="text-[11px] font-semibold text-emerald-700">
+                        Demo: {resp.demo_status}
+                        {waSched ? ` (${waSched})` : ''}
+                      </div>
+                    )}
+                    <p className="text-xs text-slate-800 leading-relaxed m-0">{resp.notes || '—'}</p>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="px-5 py-3 bg-white border-t border-slate-200 flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const targetShop = responseModalShop.shop;
+                  setResponseModalShop(null);
+                  onOpenShopDrawer(targetShop);
+                }}
+                className="px-3.5 py-1.5 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white text-xs font-bold cursor-pointer"
+              >
+                Open Shop Detail &amp; Add Response
+              </button>
+              <button
+                type="button"
+                onClick={() => setResponseModalShop(null)}
+                className="px-3.5 py-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100 text-xs font-semibold cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
