@@ -16,7 +16,7 @@ import {
 import { Shop, Customer, Bill, Profile } from '../../types/database';
 import { supabase } from '../../lib/supabase';
 import { fetchCrmUserAccounts, CrmUserAccount } from '../../services/crmUserService';
-import { fetchAllResponses } from '../../services/responseService';
+import { fetchAllResponses, extractDealTier, extractWhatsappDemoSchedule } from '../../services/responseService';
 import { getShopSubscriptionState } from '../../utils/subscriptionStatus';
 import { SubscriptionStatusIcon } from '../common/SubscriptionStatusIcon';
 
@@ -44,7 +44,9 @@ export interface CallLog {
   phone: string;
   callStatus: string;
   response: 'Positive' | 'Negative' | '—';
+  dealTier?: string;
   demo: string;
+  whatsappDemoSchedule?: string;
   source: string;
   duration: string;
   durationSeconds: number;
@@ -268,7 +270,9 @@ export function CustomerTrackingView({
             phone: phoneStr,
             callStatus,
             response: responseSentiment,
+            dealTier: extractDealTier(row) || undefined,
             demo: row.demo_status || (demoMatch ? demoMatch[1].trim() : '—'),
+            whatsappDemoSchedule: extractWhatsappDemoSchedule(row) || undefined,
             source: row.lead_source || (srcMatch ? srcMatch[1].trim() : '—'),
             duration,
             durationSeconds,
@@ -340,7 +344,9 @@ export function CustomerTrackingView({
                       phone: phoneStr,
                       callStatus,
                       response: responseSentiment,
+                      dealTier: extractDealTier(cr) || undefined,
                       demo: cr.demo_status || cr.demoStatus || '—',
+                      whatsappDemoSchedule: extractWhatsappDemoSchedule(cr) || undefined,
                       source: cr.lead_source || cr.leadSource || '—',
                       duration,
                       durationSeconds: parseDurationToSeconds(duration),
@@ -850,9 +856,24 @@ export function CustomerTrackingView({
                         {/* RESPONSE PILL */}
                         <td className="px-3.5 py-2.5 whitespace-nowrap text-center">
                           {c.response === 'Positive' ? (
-                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#D4621A] text-white font-mono shadow-2xs">
-                              Positive
-                            </span>
+                            <div className="inline-flex flex-col items-center gap-0.5">
+                              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#D4621A] text-white font-mono shadow-2xs">
+                                Positive
+                              </span>
+                              {c.dealTier && (
+                                <span
+                                  className={`inline-flex items-center px-1.5 py-0.5 rounded text-[9.5px] font-bold ${
+                                    c.dealTier === 'Hot Deal'
+                                      ? 'bg-rose-600 text-white'
+                                      : c.dealTier === 'Average'
+                                      ? 'bg-amber-100 text-amber-900'
+                                      : 'bg-slate-200 text-slate-700'
+                                  }`}
+                                >
+                                  {c.dealTier}
+                                </span>
+                              )}
+                            </div>
                           ) : c.response === 'Negative' ? (
                             <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-800 border border-slate-300 font-mono shadow-2xs">
                               Negative
@@ -864,7 +885,12 @@ export function CustomerTrackingView({
 
                         {/* DEMO */}
                         <td className="px-3.5 py-2.5 whitespace-nowrap text-slate-700">
-                          {c.demo}
+                          <div>{c.demo}</div>
+                          {c.whatsappDemoSchedule && (
+                            <div className="text-[10px] font-mono text-emerald-700 font-semibold">
+                              {c.whatsappDemoSchedule}
+                            </div>
+                          )}
                         </td>
 
                         {/* SOURCE */}

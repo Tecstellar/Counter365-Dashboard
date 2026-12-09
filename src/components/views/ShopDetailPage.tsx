@@ -30,6 +30,7 @@ import {
   Trash2,
   MessageCircle,
   Package,
+  Flame,
 } from 'lucide-react';
 import { Shop, Profile, Staff, Customer, Bill, Payment, Appointment } from '../../types/database';
 import { supabase } from '../../services/supabase';
@@ -37,7 +38,14 @@ import { useAuth } from '../../context/AuthContext';
 import { formatCurrency, formatNumber } from '../../utils/formatters';
 import { saveManualSubscription } from '../../services/billingService';
 import { fetchCrmUserAccounts, CrmUserAccount } from '../../services/crmUserService';
-import { fetchAllResponses, createResponse, deleteResponseById, AdminResponse } from '../../services/responseService';
+import {
+  fetchAllResponses,
+  createResponse,
+  deleteResponseById,
+  AdminResponse,
+  extractDealTier,
+  extractWhatsappDemoSchedule,
+} from '../../services/responseService';
 import { getShopSubscriptionState, resolveShopOwnerName } from '../../utils/subscriptionStatus';
 import { SubscriptionStatusIcon } from '../common/SubscriptionStatusIcon';
 
@@ -69,11 +77,15 @@ interface CallResponse {
   date: string;
   type: 'Answered' | 'No Answer' | 'Not Reachable' | string;
   outcome: 'Positive' | 'Negative' | string;
+  dealTier?: 'Hot Deal' | 'Average' | 'Okay' | string;
   contactPerson: string;
   notes: string;
   customerFeedback?: string;
   leadSource?: string;
   demoStatus?: string;
+  whatsappDemoDate?: string;
+  whatsappDemoHour?: string;
+  whatsappDemoMin?: string;
   serviceType?: string;
   followUpDate?: string;
   recordedBy: string;
@@ -111,8 +123,17 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
   const [isAddResponseOpen, setIsAddResponseOpen] = useState(false);
   const [callStatus, setCallStatus] = useState<'Answered' | 'No Answer' | 'Not Reachable'>('Answered');
   const [responseSentiment, setResponseSentiment] = useState<'Positive' | 'Negative'>('Positive');
+  const [dealTier, setDealTier] = useState<'Hot Deal' | 'Average' | 'Okay' | ''>('');
+  const [responseFormError, setResponseFormError] = useState('');
   const [leadSource, setLeadSource] = useState('');
   const [demoStatus, setDemoStatus] = useState<'WhatsApp Demo' | 'Call Demo' | 'No Demo' | ''>('No Demo');
+  const [whatsappDemoDate, setWhatsappDemoDate] = useState(() => {
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    return tomorrow.toISOString().slice(0, 10);
+  });
+  const [whatsappDemoHour, setWhatsappDemoHour] = useState('10 AM');
+  const [whatsappDemoMin, setWhatsappDemoMin] = useState('00');
   const [serviceType, setServiceType] = useState<string>('Tea Stall & Cafe');
   const [customerFeedback, setCustomerFeedback] = useState('');
   const [responseNotes, setResponseNotes] = useState('');
@@ -241,11 +262,13 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
   // Handle Call Status Switch: Answered defaults to Positive + starts timer; No Answer / Not Reachable defaults to Negative + resets timer
   const handleSelectCallStatus = (status: 'Answered' | 'No Answer' | 'Not Reachable') => {
     setCallStatus(status);
+    setResponseFormError('');
     if (status === 'Answered') {
       setResponseSentiment('Positive');
       setTimerSeconds(0);
     } else {
       setResponseSentiment('Negative');
+      setDealTier('');
       setTimerSeconds(0);
     }
   };
@@ -306,11 +329,15 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
               date: r.created_at,
               type: r.response_type || 'Answered',
               outcome: r.outcome || 'Positive',
+              dealTier: extractDealTier(r) || undefined,
               contactPerson: r.employee_name || 'Admin Team',
               notes: r.notes || '',
               customerFeedback: r.customer_feedback,
               leadSource: r.lead_source,
               demoStatus: r.demo_status,
+              whatsappDemoDate: r.whatsapp_demo_date,
+              whatsappDemoHour: r.whatsapp_demo_hour,
+              whatsappDemoMin: r.whatsapp_demo_min,
               serviceType: r.service_type,
               followUpDate: r.follow_up_date,
               recordedBy: r.employee_name || 'Admin Team',
@@ -631,15 +658,22 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
   // Handle Saving New Call Response / Notes
   const handleSaveResponse = async (e: React.FormEvent) => {
     e.preventDefault();
+    setResponseFormError('');
+
+    if (callStatus === 'Answered' && responseSentiment === 'Positive' && !dealTier) {
+      setResponseFormError('Please select a Positive lead category: Hot Deal, Average, or Okay.');
+      return;
+    }
 
     setIsSavingResponse(true);
     const durationStr = callStatus === 'Answered' && timerSeconds > 0 ? formatTimer(timerSeconds) : undefined;
+    const activeDealTier =
+      callStatus === 'Answered' && responseSentiment === 'Positive' ? dealTier : '';
+    const isWhatsappDemo = callStatus === 'Answered' && demoStatus === 'WhatsApp Demo';
+
     const followUpCombined = scheduleFollowUp && followUpDate
       ? `${followUpDate}${followUpHour ? ` ${followUpHour}` : ''}${followUpMin ? `:${followUpMin}` : ''} [${followUpPriority}]`.trim()
       : undefined;
-
-    // Database safe follow-up date (strictly YYYY-MM-DD or null for PostgreSQL DATE type)
-    const dbFollowUpDate = scheduleFollowUp && followUpDate ? followUpDate.slice(0, 10) : null;
 
     const currentEmployeeName = reportedBy.trim() || user?.name || user?.email || 'Support';
     const matchedEmployeeAccount = crmUsers.find(
@@ -650,14 +684,20 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
       (currentEmployeeName === user?.name || currentEmployeeName === user?.email ? user?.email : '') ||
       '';
 
-    // Rich notes capturing call details, employee, email, timer, customer feedback, and follow-up
+    // Rich notes capturing call details, employee, email, deal tier, WhatsApp demo follow-up, timer, feedback
     const notesParts: string[] = [];
     if (callStatus === 'Answered') {
       notesParts.push(`[${responseSentiment.toUpperCase()}]`);
+      if (activeDealTier) notesParts.push(`[DEAL: ${activeDealTier.toUpperCase()}]`);
       notesParts.push(`Employee: ${currentEmployeeName}`);
       if (currentEmployeeEmail) notesParts.push(`Email: ${currentEmployeeEmail}`);
       if (leadSource) notesParts.push(`Source: ${leadSource}`);
       if (demoStatus) notesParts.push(`Demo: ${demoStatus}`);
+      if (isWhatsappDemo && whatsappDemoDate) {
+        notesParts.push(
+          `WA Demo Follow-up: ${whatsappDemoDate}${whatsappDemoHour ? ` ${whatsappDemoHour}` : ''}${whatsappDemoHour && whatsappDemoMin ? `:${whatsappDemoMin}` : ''}`
+        );
+      }
       if (serviceType) notesParts.push(`Service: ${serviceType}`);
       if (customerFeedback.trim()) notesParts.push(`Feedback: "${customerFeedback.trim()}"`);
     } else {
@@ -682,11 +722,15 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
       date: responseDate,
       type: callStatus,
       outcome: responseSentiment,
+      dealTier: activeDealTier || undefined,
       contactPerson: currentEmployeeName,
       notes: combinedNotes,
       customerFeedback: customerFeedback.trim() || undefined,
       leadSource: leadSource || undefined,
       demoStatus: demoStatus || undefined,
+      whatsappDemoDate: isWhatsappDemo ? whatsappDemoDate : undefined,
+      whatsappDemoHour: isWhatsappDemo ? whatsappDemoHour : undefined,
+      whatsappDemoMin: isWhatsappDemo ? whatsappDemoMin : undefined,
       serviceType: serviceType || undefined,
       followUpDate: followUpCombined,
       recordedBy: currentEmployeeName,
@@ -694,9 +738,10 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
       priority: followUpPriority,
     };
 
+    let savedRecord: AdminResponse | null = null;
     try {
       // Primary write to persistent response API database and Supabase audit_logs
-      const saved = await createResponse({
+      savedRecord = await createResponse({
         shop_id: shop.id,
         shop_name: shop.name,
         employee_name: currentEmployeeName,
@@ -704,18 +749,22 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
         response_type: callStatus,
         outcome: responseSentiment,
         sentiment: responseSentiment,
+        deal_tier: activeDealTier || undefined,
         notes: combinedNotes,
         customer_feedback: customerFeedback.trim() || undefined,
         service_type: serviceType || undefined,
         lead_source: leadSource || undefined,
         demo_status: demoStatus || undefined,
+        whatsapp_demo_date: isWhatsappDemo ? whatsappDemoDate : undefined,
+        whatsapp_demo_hour: isWhatsappDemo ? whatsappDemoHour : undefined,
+        whatsapp_demo_min: isWhatsappDemo ? whatsappDemoMin : undefined,
         timer_duration: durationStr,
-        follow_up_date: scheduleFollowUp && followUpDate ? followUpDate : undefined,
+        follow_up_date: scheduleFollowUp && followUpDate ? followUpDate : (isWhatsappDemo ? whatsappDemoDate : undefined),
         follow_up_priority: followUpPriority,
       });
 
-      if (saved?.id) {
-        newEntry.id = saved.id;
+      if (savedRecord?.id) {
+        newEntry.id = savedRecord.id;
       }
     } catch (err) {
       console.warn('Response API save warning:', err);
@@ -723,15 +772,42 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
 
     setCallResponses((prev) => [newEntry, ...prev]);
 
-    // Dispatch event for real-time UI synchronization across Overview & Customer Tracking
+    // Dispatch full AdminResponse payload for live synchronization across Overview & Customer Tracking
     try {
-      window.dispatchEvent(new CustomEvent('counterpro_call_response_added', { detail: newEntry }));
+      window.dispatchEvent(
+        new CustomEvent('counterpro_call_response_added', {
+          detail: savedRecord || {
+            id: newEntry.id,
+            shop_id: shop.id,
+            shop_name: shop.name,
+            employee_name: currentEmployeeName,
+            employee_email: currentEmployeeEmail,
+            response_type: callStatus,
+            outcome: responseSentiment,
+            sentiment: responseSentiment,
+            deal_tier: activeDealTier || undefined,
+            notes: combinedNotes,
+            customer_feedback: customerFeedback.trim() || undefined,
+            service_type: serviceType || undefined,
+            lead_source: leadSource || undefined,
+            demo_status: demoStatus || undefined,
+            whatsapp_demo_date: isWhatsappDemo ? whatsappDemoDate : undefined,
+            whatsapp_demo_hour: isWhatsappDemo ? whatsappDemoHour : undefined,
+            whatsapp_demo_min: isWhatsappDemo ? whatsappDemoMin : undefined,
+            timer_duration: durationStr,
+            follow_up_date: scheduleFollowUp && followUpDate ? followUpDate : undefined,
+            follow_up_priority: followUpPriority,
+            created_at: new Date().toISOString(),
+          },
+        })
+      );
     } catch (e) {
       console.warn('Event dispatch error:', e);
     }
 
     setIsSavingResponse(false);
     setIsAddResponseOpen(false);
+    setDealTier('');
     setResponseNotes('');
     setCustomerFeedback('');
     setLeadSource('');
@@ -1636,6 +1712,26 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
                       >
                         {cr.outcome || (cr.type === 'Answered' ? 'Positive' : 'Negative')}
                       </span>
+                      {(cr.dealTier || extractDealTier(cr)) && (
+                        <span
+                          className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase font-mono inline-flex items-center gap-1 ${
+                            (cr.dealTier || extractDealTier(cr)) === 'Hot Deal'
+                              ? 'bg-rose-600 text-white'
+                              : (cr.dealTier || extractDealTier(cr)) === 'Average'
+                              ? 'bg-amber-100 text-amber-900 border border-amber-300'
+                              : 'bg-slate-200 text-slate-800'
+                          }`}
+                        >
+                          {(cr.dealTier || extractDealTier(cr)) === 'Hot Deal' && <Flame className="w-3 h-3" />}
+                          <span>{cr.dealTier || extractDealTier(cr)}</span>
+                        </span>
+                      )}
+                      {cr.demoStatus && cr.demoStatus !== 'No Demo' && (
+                        <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                          {cr.demoStatus}
+                          {extractWhatsappDemoSchedule(cr) ? ` (${extractWhatsappDemoSchedule(cr)})` : ''}
+                        </span>
+                      )}
                       <span className="text-xs font-bold text-black font-mono">
                         Call {cr.type} • {cr.contactPerson}
                       </span>
@@ -2027,14 +2123,17 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
 
                     {/* RESPONSE (POSITIVE / NEGATIVE) — Shown when Answered */}
                     {callStatus === 'Answered' && (
-                      <div className="space-y-1.5">
+                      <div className="space-y-2">
                         <label className="text-[11px] font-bold text-black uppercase tracking-wider block">
                           RESPONSE
                         </label>
                         <div className="flex items-center gap-2">
                           <button
                             type="button"
-                            onClick={() => setResponseSentiment('Positive')}
+                            onClick={() => {
+                              setResponseSentiment('Positive');
+                              setResponseFormError('');
+                            }}
                             className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
                               responseSentiment === 'Positive'
                                 ? 'bg-[#D4621A] text-white border border-[#D4621A] shadow-xs'
@@ -2045,7 +2144,11 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
                           </button>
                           <button
                             type="button"
-                            onClick={() => setResponseSentiment('Negative')}
+                            onClick={() => {
+                              setResponseSentiment('Negative');
+                              setDealTier('');
+                              setResponseFormError('');
+                            }}
                             className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
                               responseSentiment === 'Negative'
                                 ? 'bg-[#D4621A] text-white border border-[#D4621A] shadow-xs'
@@ -2055,7 +2158,42 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
                             Negative
                           </button>
                         </div>
-                        <p className="text-[10px] text-black/50">Select Positive or Negative.</p>
+
+                        {responseSentiment === 'Positive' ? (
+                          <div className="pt-1 space-y-1.5">
+                            <label className="text-[10.5px] font-bold text-black uppercase tracking-wider flex items-center gap-1">
+                              <span>POSITIVE LEAD LEVEL</span>
+                              <span className="text-[#D4621A] font-black">*</span>
+                            </label>
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              {(['Hot Deal', 'Average', 'Okay'] as const).map((tier) => {
+                                const selected = dealTier === tier;
+                                return (
+                                  <button
+                                    key={tier}
+                                    type="button"
+                                    onClick={() => {
+                                      setDealTier(tier);
+                                      setResponseFormError('');
+                                    }}
+                                    className={`px-3 py-1 rounded-full text-[11px] font-bold transition-all cursor-pointer inline-flex items-center gap-1 border ${
+                                      selected
+                                        ? tier === 'Hot Deal'
+                                          ? 'bg-rose-600 text-white border-rose-600 shadow-xs'
+                                          : 'bg-[#EA580C] text-white border-[#EA580C] shadow-xs'
+                                        : 'bg-white text-slate-800 border-[#D4621A]/30 hover:border-[#EA580C]'
+                                    }`}
+                                  >
+                                    {tier === 'Hot Deal' && <Flame className="w-3 h-3" />}
+                                    <span>{tier}</span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        ) : (
+                          <p className="text-[10px] text-black/50">Select Positive or Negative.</p>
+                        )}
                       </div>
                     )}
                   </div>
@@ -2104,6 +2242,53 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
                               </button>
                             ))}
                           </div>
+
+                          {demoStatus === 'WhatsApp Demo' && (
+                            <div className="mt-2 p-2.5 rounded-lg border border-emerald-300 bg-emerald-50/70 space-y-1.5">
+                              <div className="text-[10px] font-bold uppercase tracking-wider text-emerald-900">
+                                WhatsApp Demo Follow-up Schedule
+                              </div>
+                              <div className="grid grid-cols-3 gap-1.5">
+                                <input
+                                  type="date"
+                                  value={whatsappDemoDate}
+                                  onChange={(e) => setWhatsappDemoDate(e.target.value)}
+                                  className="col-span-1 p-1.5 text-[11px] rounded-md border border-emerald-300 bg-white text-black focus:outline-none focus:border-[#EA580C]"
+                                  title="WhatsApp Demo Date"
+                                />
+                                <select
+                                  value={whatsappDemoHour}
+                                  onChange={(e) => setWhatsappDemoHour(e.target.value)}
+                                  className="col-span-1 p-1.5 text-[11px] rounded-md border border-emerald-300 bg-white text-black focus:outline-none focus:border-[#EA580C] cursor-pointer"
+                                  title="WhatsApp Demo Hour"
+                                >
+                                  <option value="09 AM">09 AM</option>
+                                  <option value="10 AM">10 AM</option>
+                                  <option value="11 AM">11 AM</option>
+                                  <option value="12 PM">12 PM</option>
+                                  <option value="01 PM">01 PM</option>
+                                  <option value="02 PM">02 PM</option>
+                                  <option value="03 PM">03 PM</option>
+                                  <option value="04 PM">04 PM</option>
+                                  <option value="05 PM">05 PM</option>
+                                  <option value="06 PM">06 PM</option>
+                                  <option value="07 PM">07 PM</option>
+                                  <option value="08 PM">08 PM</option>
+                                </select>
+                                <select
+                                  value={whatsappDemoMin}
+                                  onChange={(e) => setWhatsappDemoMin(e.target.value)}
+                                  className="col-span-1 p-1.5 text-[11px] rounded-md border border-emerald-300 bg-white text-black focus:outline-none focus:border-[#EA580C] cursor-pointer"
+                                  title="WhatsApp Demo Minute"
+                                >
+                                  <option value="00">00 min</option>
+                                  <option value="15">15 min</option>
+                                  <option value="30">30 min</option>
+                                  <option value="45">45 min</option>
+                                </select>
+                              </div>
+                            </div>
+                          )}
                         </div>
                       </div>
 
@@ -2309,6 +2494,12 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
                       </div>
                     )}
                   </div>
+
+                  {responseFormError && (
+                    <div className="px-3 py-2 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
+                      {responseFormError}
+                    </div>
+                  )}
 
                   {/* FOOTER ACTIONS */}
                   <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[#D4621A]/15">

@@ -33,9 +33,15 @@ import {
   PhoneCall,
   Clock,
   FlaskConical,
+  Flame,
 } from 'lucide-react';
 import { formatINR } from '../../lib/adminData';
-import { fetchAllResponses, AdminResponse } from '../../services/responseService';
+import {
+  fetchAllResponses,
+  AdminResponse,
+  extractDealTier,
+  extractWhatsappDemoSchedule,
+} from '../../services/responseService';
 import { getShopSubscriptionState, resolveShopOwnerName } from '../../utils/subscriptionStatus';
 import { SubscriptionStatusIcon, SubscriptionBadgeLegend } from '../common/SubscriptionStatusIcon';
 import { isShopTestAccount, markShopAsTestAccount } from '../../services/testAccountsService';
@@ -64,6 +70,7 @@ export type OverviewFilterType =
   | 'free_plan'
   | 'pro_plan'
   | 'positive'
+  | 'hot_deal'
   | 'negative'
   | 'follow_ups'
   | 'with_bills'
@@ -268,6 +275,9 @@ export function OverviewView({
       // Latest customer response from database
       const shopResponses = responsesByShop.get(shop.id) || [];
       const latestResponse = shopResponses[0] || null;
+      const dealTier = extractDealTier(latestResponse);
+      const isHotDeal = dealTier === 'Hot Deal';
+      const whatsappDemoSchedule = extractWhatsappDemoSchedule(latestResponse);
       const hasFollowUp = shopResponses.some((r) => Boolean(r.follow_up_date));
 
       const subState = getShopSubscriptionState(shop.id, subscriptions, shop, payments);
@@ -304,6 +314,9 @@ export function OverviewView({
         isNearLimit,
         isLimitReached,
         latestResponse,
+        dealTier,
+        isHotDeal,
+        whatsappDemoSchedule,
         hasFollowUp,
       };
     });
@@ -316,6 +329,7 @@ export function OverviewView({
   const totalFreePlan = shopDataList.filter((s) => !s.isPro).length;
   const totalProPlan = shopDataList.filter((s) => s.isPro).length;
   const totalPositive = shopDataList.filter((s) => s.latestResponse?.outcome === 'Positive').length;
+  const totalHotDeal = shopDataList.filter((s) => s.isHotDeal).length;
   const totalNegative = shopDataList.filter((s) => s.latestResponse?.outcome === 'Negative').length;
   const totalFollowUps = shopDataList.filter((s) => s.hasFollowUp).length;
   const shopsWithBills = shopDataList.filter((s) => s.orderCount > 0).length;
@@ -367,6 +381,7 @@ export function OverviewView({
         if (activeFilter === 'free_plan' && item.isPro) return false;
         if (activeFilter === 'pro_plan' && !item.isPro) return false;
         if (activeFilter === 'positive' && item.latestResponse?.outcome !== 'Positive') return false;
+        if (activeFilter === 'hot_deal' && !item.isHotDeal) return false;
         if (activeFilter === 'negative' && item.latestResponse?.outcome !== 'Negative') return false;
         if (activeFilter === 'follow_ups' && !item.hasFollowUp) return false;
         if (activeFilter === 'with_bills' && item.orderCount === 0) return false;
@@ -580,6 +595,22 @@ export function OverviewView({
           title="Filter shops with positive response"
         >
           Positive <strong className={`ml-1 font-mono tabular-nums ${activeFilter === 'positive' ? 'text-white' : 'text-black'}`}>{totalPositive.toLocaleString()}</strong>
+        </button>
+
+        <button
+          onClick={() => handlePillClick('hot_deal')}
+          className={`px-3 py-1.5 rounded-full text-[12px] transition-all cursor-pointer border inline-flex items-center gap-1 ${
+            activeFilter === 'hot_deal'
+              ? 'bg-rose-600 text-white border-rose-600 shadow-xs font-bold'
+              : 'bg-white border-rose-300 text-rose-700 hover:bg-rose-50 hover:border-rose-500 font-bold shadow-2xs'
+          }`}
+          title="Filter persons marked under Hot Deal"
+        >
+          <Flame className="w-3.5 h-3.5" />
+          <span>Hot Deal</span>
+          <strong className={`ml-0.5 font-mono tabular-nums ${activeFilter === 'hot_deal' ? 'text-white' : 'text-rose-700'}`}>
+            {totalHotDeal.toLocaleString()}
+          </strong>
         </button>
 
         <button
@@ -937,23 +968,43 @@ export function OverviewView({
                     {/* 8. RESPONSE */}
                     <td className="py-2.5 px-3.5 whitespace-nowrap text-center">
                       {item.latestResponse ? (
-                        <div className="inline-flex flex-col items-center">
-                          <span
-                            className={`px-2 py-0.5 rounded text-[10px] font-medium ${
-                              item.latestResponse.outcome === 'Positive'
-                                ? 'bg-[#dcfae5] text-[#04250e]'
-                                : 'bg-[#ffedea] text-[#831c1e]'
-                            }`}
-                          >
-                            {item.latestResponse.outcome}
-                          </span>
+                        <div className="inline-flex flex-col items-center gap-0.5">
+                          <div className="inline-flex items-center gap-1">
+                            <span
+                              className={`px-2 py-0.5 rounded text-[10px] font-medium ${
+                                item.latestResponse.outcome === 'Positive'
+                                  ? 'bg-[#dcfae5] text-[#04250e]'
+                                  : 'bg-[#ffedea] text-[#831c1e]'
+                              }`}
+                            >
+                              {item.latestResponse.outcome}
+                            </span>
+                            {item.dealTier && (
+                              <span
+                                className={`px-1.5 py-0.5 rounded text-[9.5px] font-bold ${
+                                  item.dealTier === 'Hot Deal'
+                                    ? 'bg-rose-600 text-white'
+                                    : item.dealTier === 'Average'
+                                    ? 'bg-amber-100 text-amber-900'
+                                    : 'bg-slate-200 text-slate-700'
+                                }`}
+                              >
+                                {item.dealTier}
+                              </span>
+                            )}
+                          </div>
                           {item.latestResponse.employee_name && (
-                            <span className="text-[10px] text-slate-500 mt-0.5">
+                            <span className="text-[10px] text-slate-500">
                               by {item.latestResponse.employee_name}
                             </span>
                           )}
+                          {item.whatsappDemoSchedule && (
+                            <span className="text-[9.5px] text-emerald-700 font-semibold font-mono">
+                              WA Demo: {item.whatsappDemoSchedule}
+                            </span>
+                          )}
                           {item.latestResponse.follow_up_date && (
-                            <span className="text-[9.5px] text-slate-500 font-mono mt-0.5">
+                            <span className="text-[9.5px] text-slate-500 font-mono">
                               {item.latestResponse.follow_up_date.slice(0, 10)}
                             </span>
                           )}
