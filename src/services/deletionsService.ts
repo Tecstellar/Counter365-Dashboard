@@ -15,10 +15,19 @@ export async function fetchAccountDeletions(): Promise<{ data: AccountDeletion[]
       .order('deleted_at', { ascending: false });
 
     if (error) throw error;
-    const normalized = (data || []).map((d: any) => ({
-      ...d,
-      created_at: d.deleted_at || d.created_at || new Date().toISOString(),
-    }));
+    const normalized = (data || [])
+      .filter((d: any) => {
+        const n = String(d.shop_name || '').trim().toLowerCase();
+        return (
+          !n.includes('saravana bhavan') &&
+          !n.includes('supabase audit') &&
+          !n.includes('supabase ad')
+        );
+      })
+      .map((d: any) => ({
+        ...d,
+        created_at: d.deleted_at || d.created_at || new Date().toISOString(),
+      }));
     return { data: normalized, error: null };
   } catch (err: any) {
     console.error('Error fetching account deletions:', err);

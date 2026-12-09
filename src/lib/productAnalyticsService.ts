@@ -168,7 +168,12 @@ export async function fetchProductAnalyticsData(forceRefresh = false): Promise<P
   // Exclude internal test/audit shops from all analytics metrics
   const shops = rawShops.filter((s) => {
     const nameLower = (s.name || '').toLowerCase();
-    return !nameLower.includes('test') && !nameLower.includes('audit');
+    return (
+      !nameLower.includes('test') &&
+      !nameLower.includes('audit') &&
+      !nameLower.includes('saravana bhavan') &&
+      !nameLower.includes('supabase ad')
+    );
   });
 
   const validShopIds = new Set(shops.map((s) => s.id));

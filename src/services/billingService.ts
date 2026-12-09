@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { isExcludedDemoShopName } from './shopsService';
 import { Bill, Payment, Expense } from '../types/database';
 
 export async function fetchBills(): Promise<{ data: Bill[]; error: string | null }> {
@@ -10,7 +11,9 @@ export async function fetchBills(): Promise<{ data: Bill[]; error: string | null
 
     if (error) throw error;
 
-    const normalizedBills: Bill[] = (data || []).map((b: any) => {
+    const normalizedBills: Bill[] = (data || [])
+      .filter((b: any) => !isExcludedDemoShopName(b.shop?.name))
+      .map((b: any) => {
       const tot = Number(b.total_amount || 0);
       const sub = Number(b.subtotal || 0);
       const pend = Number(b.pending_amount || 0);
@@ -71,7 +74,9 @@ export async function fetchPayments(): Promise<{ data: Payment[]; error: string 
 
     if (error) throw error;
 
-    const normalizedPayments: Payment[] = (data || []).map((p: any) => {
+    const normalizedPayments: Payment[] = (data || [])
+      .filter((p: any) => !isExcludedDemoShopName(p.shop?.name))
+      .map((p: any) => {
       const amt = Number(p.amount || 0);
       return {
         id: p.id,
@@ -125,7 +130,9 @@ export async function fetchSubscriptions(): Promise<{ data: any[]; error: string
       .select('*, shop:shops(id, name, city)')
       .order('created_at', { ascending: false });
 
-    const dbSubs: any[] = (data || []).map((s: any) => ({
+    const dbSubs: any[] = (data || [])
+      .filter((s: any) => !isExcludedDemoShopName(s.shop?.name))
+      .map((s: any) => ({
       ...s,
       plan_name: s.plan_name || (s.plan === 'pro' ? 'Pro Plan (3 Months)' : 'Free Plan (100 Quota)'),
       amount_minor: s.amount_minor || Math.round(Number(s.amount || 0) * 100),

@@ -9,7 +9,15 @@ export async function fetchProfiles(): Promise<{ data: Profile[]; error: string 
       .order('created_at', { ascending: false });
 
     if (error) throw error;
-    return { data: data || [], error: null };
+    const filtered = (data || []).filter((p: any) => {
+      const n = String(p.full_name || '').trim().toLowerCase();
+      return (
+        !n.includes('supabase audit') &&
+        !n.includes('supabase ad') &&
+        !n.includes('saravana bhavan')
+      );
+    });
+    return { data: filtered, error: null };
   } catch (err: any) {
     console.error('Error fetching profiles:', err);
     return { data: [], error: err.message || 'Unable to load profiles' };
@@ -72,7 +80,15 @@ export async function fetchCustomers(): Promise<{ data: Customer[]; error: strin
       .order('created_at', { ascending: false });
 
     if (error) throw error;
-    return { data: data || [], error: null };
+    const filtered = (data || []).filter((p: any) => {
+      const n = String(p.full_name || '').trim().toLowerCase();
+      return (
+        !n.includes('supabase audit') &&
+        !n.includes('supabase ad') &&
+        !n.includes('saravana bhavan')
+      );
+    });
+    return { data: filtered, error: null };
   } catch (err: any) {
     console.error('Error fetching customers:', err);
     return { data: [], error: err.message || 'Unable to load customers' };

@@ -29,8 +29,19 @@ function normalizePhone(phone: string | null | undefined): string {
   return phone.replace(/[^0-9]/g, '').slice(-10);
 }
 
+export function isExcludedDemoShopName(name?: string | null): boolean {
+  if (!name) return false;
+  const n = name.trim().toLowerCase();
+  return (
+    n.includes('saravana bhavan') ||
+    n.includes('supabase audit') ||
+    n.includes('supabase ad')
+  );
+}
+
 function isRealShop(shop: Shop): boolean {
   if (!shop.name || shop.name.trim().length === 0) return false;
+  if (isExcludedDemoShopName(shop.name)) return false;
   return true;
 }
 

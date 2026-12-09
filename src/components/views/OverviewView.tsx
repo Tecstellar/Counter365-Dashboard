@@ -1008,48 +1008,31 @@ export function OverviewView({
                               responses: item.shopResponses,
                             });
                           }}
-                          className="inline-flex flex-col items-center gap-0.5 hover:bg-slate-100/80 px-2 py-1 rounded-lg transition-colors cursor-pointer"
+                          className="inline-flex items-center justify-center gap-1 hover:bg-slate-100/80 px-2 py-1 rounded-lg transition-colors cursor-pointer"
                           title="View latest call response & admin notes"
                         >
-                          <div className="inline-flex items-center gap-1">
+                          <span
+                            className={`px-2 py-0.5 rounded text-[10px] font-medium ${
+                              item.responseCategory === 'Positive'
+                                ? 'bg-[#dcfae5] text-[#04250e]'
+                                : item.responseCategory === 'No Response'
+                                ? 'bg-slate-200 text-slate-800'
+                                : 'bg-[#ffedea] text-[#831c1e]'
+                            }`}
+                          >
+                            {item.responseCategory || item.latestResponse.outcome}
+                          </span>
+                          {item.dealTier && (
                             <span
-                              className={`px-2 py-0.5 rounded text-[10px] font-medium ${
-                                item.responseCategory === 'Positive'
-                                  ? 'bg-[#dcfae5] text-[#04250e]'
-                                  : item.responseCategory === 'No Response'
-                                  ? 'bg-slate-200 text-slate-800'
-                                  : 'bg-[#ffedea] text-[#831c1e]'
+                              className={`px-1.5 py-0.5 rounded text-[9.5px] font-bold ${
+                                item.dealTier === 'Hot Deal'
+                                  ? 'bg-rose-600 text-white'
+                                  : item.dealTier === 'Average'
+                                  ? 'bg-amber-100 text-amber-900'
+                                  : 'bg-slate-200 text-slate-700'
                               }`}
                             >
-                              {item.responseCategory || item.latestResponse.outcome}
-                            </span>
-                            {item.dealTier && (
-                              <span
-                                className={`px-1.5 py-0.5 rounded text-[9.5px] font-bold ${
-                                  item.dealTier === 'Hot Deal'
-                                    ? 'bg-rose-600 text-white'
-                                    : item.dealTier === 'Average'
-                                    ? 'bg-amber-100 text-amber-900'
-                                    : 'bg-slate-200 text-slate-700'
-                                }`}
-                              >
-                                {item.dealTier}
-                              </span>
-                            )}
-                          </div>
-                          {item.latestResponse.employee_name && (
-                            <span className="text-[10px] text-slate-500">
-                              by {item.latestResponse.employee_name}
-                            </span>
-                          )}
-                          {item.whatsappDemoSchedule && (
-                            <span className="text-[9.5px] text-emerald-700 font-semibold font-mono">
-                              WA Demo: {item.whatsappDemoSchedule}
-                            </span>
-                          )}
-                          {item.latestResponse.follow_up_date && (
-                            <span className="text-[9.5px] text-slate-500 font-mono">
-                              {item.latestResponse.follow_up_date.slice(0, 10)}
+                              {item.dealTier}
                             </span>
                           )}
                         </button>
