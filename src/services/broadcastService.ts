@@ -25,6 +25,21 @@ export interface CreateBroadcastInput {
   status?: 'draft' | 'scheduled' | 'sent' | 'archived';
 }
 
+function toDbSafeTargetAudience(audience: string): string {
+  switch (audience) {
+    case 'individual_user':
+    case 'specific_shop':
+      return 'specific_shop';
+    case 'free_plan':
+    case 'pro_plan':
+    case 'specific_city':
+    case 'all':
+      return audience;
+    default:
+      return 'all';
+  }
+}
+
 function parseBroadcastMeta(b: any): AppBroadcast {
   let extraMeta: any = {};
 
@@ -75,6 +90,7 @@ function parseBroadcastMeta(b: any): AppBroadcast {
     ...b,
     title: b.title || extraMeta.title || '',
     message: extraMeta.text !== undefined ? extraMeta.text : b.message || '',
+    target_audience: extraMeta.audience_segment || b.target_audience,
     placement,
     display_type,
     target_state,
@@ -145,6 +161,7 @@ export async function createBroadcast(input: CreateBroadcastInput): Promise<{ su
       placement: input.placement || 'full_screen',
       display_type: input.display_type || (images.length > 1 ? 'carousel' : 'single'),
       target_state: input.target_state || 'all',
+      audience_segment: input.target_audience,
       is_active: isActive,
       images,
       frequency: input.frequency || (input.max_impressions === 1 ? 'Once per user' : 'Every session'),
@@ -172,6 +189,8 @@ export async function createBroadcast(input: CreateBroadcastInput): Promise<{ su
       updated_at: new Date().toISOString(),
     };
 
+    const dbSafeAudience = toDbSafeTargetAudience(input.target_audience);
+
     let { data, error } = await supabase
       .from('app_broadcasts')
       .insert({
@@ -184,10 +203,31 @@ export async function createBroadcast(input: CreateBroadcastInput): Promise<{ su
       .select('*, target_shop:shops(id, name, city)')
       .single();
 
+    // Retry with DB-safe target_audience check constraint value (all / specific_shop / free_plan / pro_plan / specific_city)
+    if (error && (error.message || '').includes('target_audience_check')) {
+      const retryAudience = await supabase
+        .from('app_broadcasts')
+        .insert({
+          ...standardPayload,
+          target_audience: dbSafeAudience,
+          placement: metaPayload.placement,
+          display_type: metaPayload.display_type,
+          target_state: metaPayload.target_state,
+          images,
+        })
+        .select('*, target_shop:shops(id, name, city)')
+        .single();
+      data = retryAudience.data;
+      error = retryAudience.error;
+    }
+
     if (error) {
       const retry = await supabase
         .from('app_broadcasts')
-        .insert(standardPayload)
+        .insert({
+          ...standardPayload,
+          target_audience: dbSafeAudience,
+        })
         .select('*, target_shop:shops(id, name, city)')
         .single();
       data = retry.data;
@@ -215,6 +255,7 @@ export async function updateBroadcast(id: string, input: Partial<CreateBroadcast
       placement: input.placement || 'full_screen',
       display_type: input.display_type || (images.length > 1 ? 'carousel' : 'single'),
       target_state: input.target_state || 'all',
+      audience_segment: input.target_audience,
       is_active: input.is_active !== undefined ? input.is_active : true,
       images,
       frequency: input.frequency || (input.max_impressions === 1 ? 'Once per user' : 'Every session'),
@@ -231,6 +272,7 @@ export async function updateBroadcast(id: string, input: Partial<CreateBroadcast
       input.placement !== undefined ||
       input.display_type !== undefined ||
       input.target_state !== undefined ||
+      input.target_audience !== undefined ||
       input.is_active !== undefined ||
       images.length > 0
     ) {
@@ -272,10 +314,28 @@ export async function updateBroadcast(id: string, input: Partial<CreateBroadcast
       .select('*, target_shop:shops(id, name, city)')
       .single();
 
+    if (error && (error.message || '').includes('target_audience_check') && input.target_audience) {
+      const retryAud = await supabase
+        .from('app_broadcasts')
+        .update({
+          ...extendedPayload,
+          target_audience: toDbSafeTargetAudience(input.target_audience),
+        })
+        .eq('id', id)
+        .select('*, target_shop:shops(id, name, city)')
+        .single();
+      data = retryAud.data;
+      error = retryAud.error;
+    }
+
     if (error) {
+      const safeUpdate = { ...updatePayload };
+      if (input.target_audience) {
+        safeUpdate.target_audience = toDbSafeTargetAudience(input.target_audience);
+      }
       const retry = await supabase
         .from('app_broadcasts')
-        .update(updatePayload)
+        .update(safeUpdate)
         .eq('id', id)
         .select('*, target_shop:shops(id, name, city)')
         .single();

@@ -36,7 +36,7 @@ export function Header({
   onAddUserAccount,
 }: HeaderProps) {
   return (
-    <header className="flex items-center gap-4 px-[24px] py-[13px] bg-white border-b border-[#EA580C]/20 shadow-xs flex-wrap sticky top-0 z-20">
+    <header className="flex items-center gap-4 px-[24px] py-[13px] bg-white border-b border-[#EA580C]/20 shadow-xs flex-wrap sticky top-0 z-30">
       <div>
         <h1 className="m-0 text-[18px] sm:text-[20px] font-bold tracking-tight text-slate-900">
           {title}

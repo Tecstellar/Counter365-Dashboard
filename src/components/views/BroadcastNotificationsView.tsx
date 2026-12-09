@@ -138,6 +138,13 @@ export function BroadcastNotificationsView({
   const [pushMessage, setPushMessage] = useState('');
   const [pushAudience, setPushAudience] = useState<string>('all_users');
   const [pushSelectedShopId, setPushSelectedShopId] = useState<string>(shops[0]?.id || '');
+
+  useEffect(() => {
+    if (shops.length > 0) {
+      if (!selectedShopId) setSelectedShopId(shops[0].id);
+      if (!pushSelectedShopId) setPushSelectedShopId(shops[0].id);
+    }
+  }, [shops, selectedShopId, pushSelectedShopId]);
   const [pushState, setPushState] = useState<string>('All States');
   const [pushCity, setPushCity] = useState<string>('');
   const [pushImage, setPushImage] = useState<string>('');
@@ -1184,8 +1191,8 @@ export function BroadcastNotificationsView({
               </form>
             </div>
 
-            {/* Right Column: Live Mobile Terminal Simulator (Exact 75% Coverage & Equal Margins) */}
-            <div className="lg:col-span-5 bg-white rounded-xl shadow-xs border border-neutral-200/80 p-4 flex flex-col items-center">
+            {/* Right Column: Live Mobile Terminal Simulator (Isolated stacking context so it never overlaps sticky header) */}
+            <div className="lg:col-span-5 bg-white rounded-xl shadow-xs border border-neutral-200/80 p-4 flex flex-col items-center relative z-0 isolate">
               <div className="w-full flex items-center justify-between pb-2 mb-2 border-b border-neutral-100">
                 <div>
                   <div className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 font-mono">
@@ -1201,7 +1208,7 @@ export function BroadcastNotificationsView({
               </div>
 
               {/* Smartphone Frame */}
-              <div className="w-[280px] sm:w-[310px] h-[540px] bg-[#181311] rounded-[36px] p-2.5 shadow-2xl border-4 border-neutral-800 relative flex flex-col overflow-hidden">
+              <div className="w-[280px] sm:w-[310px] h-[540px] bg-[#181311] rounded-[36px] p-2.5 shadow-2xl border-4 border-neutral-800 relative flex flex-col overflow-hidden isolate z-0">
                 {/* Top Speaker / Dynamic Island */}
                 <div className="w-full flex justify-center pb-1.5 pt-0.5 z-20">
                   <div className="w-20 h-3.5 bg-black rounded-full flex items-center justify-between px-2">
