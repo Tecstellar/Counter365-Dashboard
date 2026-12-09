@@ -239,7 +239,7 @@ export function Sidebar({
       }`}
     >
       {/* Brand Header: Seamless Counter365 Logo & Wordmark matching dark theme */}
-      <div className="px-4 py-3.5 border-b border-white/10 bg-[#181311]">
+      <div className="px-4 py-3.5 border-b border-white/10 bg-[#181311] shrink-0">
         {!isCollapsed ? (
           <div className="flex items-center justify-between gap-2">
             <a
@@ -282,8 +282,8 @@ export function Sidebar({
         )}
       </div>
 
-      {/* Navigation Tree: Fully aligned with the sidebar height, no ugly scrollbar */}
-      <nav className="flex-1 px-3 py-3 space-y-3 overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
+      {/* Navigation Tree: Smoothly scrollable with visible dark-theme scrollbar */}
+      <nav className="flex-1 min-h-0 px-3 py-3 space-y-3 overflow-y-auto overflow-x-hidden [scrollbar-width:thin] [scrollbar-color:rgba(255,255,255,0.3)_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-white/30 hover:[&::-webkit-scrollbar-thumb]:bg-white/50">
         {/* Section: WORKSPACE */}
         <div className="space-y-1">
           {!isCollapsed && (
@@ -398,25 +398,9 @@ export function Sidebar({
       </nav>
 
       {/* Footer Area */}
-      <div className="p-3 border-t border-white/10 bg-[#120E0C]">
+      <div className="p-3 border-t border-white/10 bg-[#120E0C] shrink-0">
         {!isCollapsed ? (
           <div className="space-y-2">
-            <div className="flex items-center justify-between px-1 text-[11px]">
-              <div className="flex items-center gap-1.5 text-white font-bold font-mono">
-                <span className="w-2 h-2 rounded-full bg-[#EA580C] animate-pulse" />
-                <span className="text-[10px] tracking-wide uppercase text-white/90">
-                  Live Supabase (ap-south-1)
-                </span>
-              </div>
-              <button
-                onClick={() => setIsCollapsed(true)}
-                className="hidden lg:flex p-1 rounded-md hover:bg-white/10 text-white/80 hover:text-white transition-colors cursor-pointer"
-                title="Collapse Sidebar"
-              >
-                <PanelLeftClose className="w-3.5 h-3.5" />
-              </button>
-            </div>
-
             {/* Quick Actions Control Bar */}
             <div className="flex items-center justify-between gap-1 p-1 bg-black/20 rounded-xl border border-white/15">
               <a
@@ -454,10 +438,6 @@ export function Sidebar({
           </div>
         ) : (
           <div className="flex flex-col items-center gap-2">
-            <span
-              className="w-2.5 h-2.5 rounded-full bg-[#EA580C] animate-pulse"
-              title="Live Connection"
-            />
             <a
               href="https://counter365.tecstellar.com"
               target="_blank"
