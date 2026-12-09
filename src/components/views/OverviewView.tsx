@@ -41,6 +41,7 @@ import {
   AdminResponse,
   extractDealTier,
   extractWhatsappDemoSchedule,
+  normalizeResponseCategory,
 } from '../../services/responseService';
 import { getShopSubscriptionState, resolveShopOwnerName } from '../../utils/subscriptionStatus';
 import { SubscriptionStatusIcon, SubscriptionBadgeLegend } from '../common/SubscriptionStatusIcon';
@@ -72,6 +73,7 @@ export type OverviewFilterType =
   | 'positive'
   | 'hot_deal'
   | 'negative'
+  | 'no_response'
   | 'follow_ups'
   | 'with_bills'
   | 'zero_bills'
@@ -275,6 +277,7 @@ export function OverviewView({
       // Latest customer response from database
       const shopResponses = responsesByShop.get(shop.id) || [];
       const latestResponse = shopResponses[0] || null;
+      const responseCategory = normalizeResponseCategory(latestResponse);
       const dealTier = extractDealTier(latestResponse);
       const isHotDeal = dealTier === 'Hot Deal';
       const whatsappDemoSchedule = extractWhatsappDemoSchedule(latestResponse);
@@ -314,6 +317,7 @@ export function OverviewView({
         isNearLimit,
         isLimitReached,
         latestResponse,
+        responseCategory,
         dealTier,
         isHotDeal,
         whatsappDemoSchedule,
@@ -328,9 +332,10 @@ export function OverviewView({
   const totalInactive = totalRegistered - totalActive;
   const totalFreePlan = shopDataList.filter((s) => !s.isPro).length;
   const totalProPlan = shopDataList.filter((s) => s.isPro).length;
-  const totalPositive = shopDataList.filter((s) => s.latestResponse?.outcome === 'Positive').length;
+  const totalPositive = shopDataList.filter((s) => s.responseCategory === 'Positive').length;
   const totalHotDeal = shopDataList.filter((s) => s.isHotDeal).length;
-  const totalNegative = shopDataList.filter((s) => s.latestResponse?.outcome === 'Negative').length;
+  const totalNegative = shopDataList.filter((s) => s.responseCategory === 'Negative').length;
+  const totalNoResponse = shopDataList.filter((s) => s.responseCategory === 'No Response').length;
   const totalFollowUps = shopDataList.filter((s) => s.hasFollowUp).length;
   const shopsWithBills = shopDataList.filter((s) => s.orderCount > 0).length;
   const shopsZeroBills = shopDataList.filter((s) => s.orderCount === 0).length;
@@ -380,9 +385,10 @@ export function OverviewView({
         if (activeFilter === 'inactive' && item.isActive) return false;
         if (activeFilter === 'free_plan' && item.isPro) return false;
         if (activeFilter === 'pro_plan' && !item.isPro) return false;
-        if (activeFilter === 'positive' && item.latestResponse?.outcome !== 'Positive') return false;
+        if (activeFilter === 'positive' && item.responseCategory !== 'Positive') return false;
         if (activeFilter === 'hot_deal' && !item.isHotDeal) return false;
-        if (activeFilter === 'negative' && item.latestResponse?.outcome !== 'Negative') return false;
+        if (activeFilter === 'negative' && item.responseCategory !== 'Negative') return false;
+        if (activeFilter === 'no_response' && item.responseCategory !== 'No Response') return false;
         if (activeFilter === 'follow_ups' && !item.hasFollowUp) return false;
         if (activeFilter === 'with_bills' && item.orderCount === 0) return false;
         if (activeFilter === 'zero_bills' && item.orderCount > 0) return false;
@@ -623,6 +629,18 @@ export function OverviewView({
           title="Filter shops with negative response"
         >
           Negative <strong className={`ml-1 font-mono tabular-nums ${activeFilter === 'negative' ? 'text-white' : 'text-black'}`}>{totalNegative.toLocaleString()}</strong>
+        </button>
+
+        <button
+          onClick={() => handlePillClick('no_response')}
+          className={`px-3 py-1.5 rounded-full text-[12px] transition-all cursor-pointer border ${
+            activeFilter === 'no_response'
+              ? 'bg-slate-800 text-white border-slate-800 shadow-xs font-bold'
+              : 'bg-white border-slate-300 text-slate-800 hover:bg-slate-100 hover:border-slate-500 font-bold shadow-2xs'
+          }`}
+          title="Filter calls with no response / not answered / not reachable"
+        >
+          No Response <strong className={`ml-1 font-mono tabular-nums ${activeFilter === 'no_response' ? 'text-white' : 'text-slate-900'}`}>{totalNoResponse.toLocaleString()}</strong>
         </button>
 
         <button
@@ -972,12 +990,14 @@ export function OverviewView({
                           <div className="inline-flex items-center gap-1">
                             <span
                               className={`px-2 py-0.5 rounded text-[10px] font-medium ${
-                                item.latestResponse.outcome === 'Positive'
+                                item.responseCategory === 'Positive'
                                   ? 'bg-[#dcfae5] text-[#04250e]'
+                                  : item.responseCategory === 'No Response'
+                                  ? 'bg-slate-200 text-slate-800'
                                   : 'bg-[#ffedea] text-[#831c1e]'
                               }`}
                             >
-                              {item.latestResponse.outcome}
+                              {item.responseCategory || item.latestResponse.outcome}
                             </span>
                             {item.dealTier && (
                               <span

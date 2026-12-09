@@ -16,7 +16,12 @@ import {
 import { Shop, Customer, Bill, Profile } from '../../types/database';
 import { supabase } from '../../lib/supabase';
 import { fetchCrmUserAccounts, CrmUserAccount } from '../../services/crmUserService';
-import { fetchAllResponses, extractDealTier, extractWhatsappDemoSchedule } from '../../services/responseService';
+import {
+  fetchAllResponses,
+  extractDealTier,
+  extractWhatsappDemoSchedule,
+  normalizeResponseCategory,
+} from '../../services/responseService';
 import { getShopSubscriptionState } from '../../utils/subscriptionStatus';
 import { SubscriptionStatusIcon } from '../common/SubscriptionStatusIcon';
 
@@ -43,7 +48,7 @@ export interface CallLog {
   customer: string;
   phone: string;
   callStatus: string;
-  response: 'Positive' | 'Negative' | '—';
+  response: 'Positive' | 'Negative' | 'No Response' | '—';
   dealTier?: string;
   demo: string;
   whatsappDemoSchedule?: string;
@@ -61,6 +66,7 @@ export interface EmployeeStat {
   totalCalls: number;
   positive: number;
   negative: number;
+  noResponse: number;
   answered: number;
   noAnswer: number;
   notReachable: number;
@@ -235,19 +241,8 @@ export function CustomerTrackingView({
           const phoneStr = (shop?.phone || '').replace(/\D/g, '').slice(-10);
 
           const callStatus = row.response_type || row.type || 'Answered';
-          const isAns = callStatus.toLowerCase().includes('answer') && !callStatus.toLowerCase().includes('no');
-
-          const rawOutcome = (row.outcome || row.sentiment || '').trim();
-          let responseSentiment: 'Positive' | 'Negative' | '—' = '—';
-          if (rawOutcome.toLowerCase().includes('pos')) {
-            responseSentiment = 'Positive';
-          } else if (rawOutcome.toLowerCase().includes('neg')) {
-            responseSentiment = 'Negative';
-          } else if (isAns) {
-            responseSentiment = 'Positive';
-          } else {
-            responseSentiment = '—';
-          }
+          const responseSentiment: 'Positive' | 'Negative' | 'No Response' | '—' =
+            normalizeResponseCategory(row) || '—';
 
           const demoMatch = notesStr.match(/Demo:\s*([^|]+)/i);
           const srcMatch = notesStr.match(/Source:\s*([^|]+)/i);
@@ -322,12 +317,8 @@ export function CustomerTrackingView({
 
                     const phoneStr = (s.phone || '').replace(/\D/g, '').slice(-10);
                     const callStatus = cr.response_type || cr.type || 'Answered';
-                    const isAns = callStatus.toLowerCase().includes('answer') && !callStatus.toLowerCase().includes('no');
-                    const rawOutcome = (cr.outcome || cr.sentiment || '').trim();
-                    let responseSentiment: 'Positive' | 'Negative' | '—' = '—';
-                    if (rawOutcome.toLowerCase().includes('pos')) responseSentiment = 'Positive';
-                    else if (rawOutcome.toLowerCase().includes('neg')) responseSentiment = 'Negative';
-                    else if (isAns) responseSentiment = 'Positive';
+                    const responseSentiment: 'Positive' | 'Negative' | 'No Response' | '—' =
+                      normalizeResponseCategory(cr) || '—';
 
                     const timerMatch = notesStr.match(/Timer:\s*([0-9:]+)/i);
                     const duration = cr.timer_duration || (timerMatch ? timerMatch[1].trim() : '—');
@@ -411,6 +402,7 @@ export function CustomerTrackingView({
     const totalCalls = filteredCalls.length;
     let positive = 0;
     let negative = 0;
+    let noResponse = 0;
     let answered = 0;
     let noAnswer = 0;
     let notReachable = 0;
@@ -419,6 +411,7 @@ export function CustomerTrackingView({
     filteredCalls.forEach((c) => {
       if (c.response === 'Positive') positive += 1;
       if (c.response === 'Negative') negative += 1;
+      if (c.response === 'No Response') noResponse += 1;
 
       const isAns = c.callStatus.toLowerCase().includes('answer') && !c.callStatus.toLowerCase().includes('no');
       if (isAns) answered += 1;
@@ -432,6 +425,7 @@ export function CustomerTrackingView({
       totalCalls,
       positive,
       negative,
+      noResponse,
       answered,
       noAnswer,
       notReachable,
@@ -451,6 +445,7 @@ export function CustomerTrackingView({
         totalCalls: 0,
         positive: 0,
         negative: 0,
+        noResponse: 0,
         answered: 0,
         noAnswer: 0,
         notReachable: 0,
@@ -461,6 +456,7 @@ export function CustomerTrackingView({
       existing.totalCalls += 1;
       if (c.response === 'Positive') existing.positive += 1;
       if (c.response === 'Negative') existing.negative += 1;
+      if (c.response === 'No Response') existing.noResponse += 1;
 
       const isAns = c.callStatus.toLowerCase().includes('answer') && !c.callStatus.toLowerCase().includes('no');
       if (isAns) existing.answered += 1;
@@ -484,6 +480,7 @@ export function CustomerTrackingView({
     const totalCalls = employeePerformance.reduce((s, e) => s + e.totalCalls, 0);
     const positive = employeePerformance.reduce((s, e) => s + e.positive, 0);
     const negative = employeePerformance.reduce((s, e) => s + e.negative, 0);
+    const noResponse = employeePerformance.reduce((s, e) => s + e.noResponse, 0);
     const answered = employeePerformance.reduce((s, e) => s + e.answered, 0);
     const noAnswer = employeePerformance.reduce((s, e) => s + e.noAnswer, 0);
     const notReachable = employeePerformance.reduce((s, e) => s + e.notReachable, 0);
@@ -494,6 +491,7 @@ export function CustomerTrackingView({
       totalCalls,
       positive,
       negative,
+      noResponse,
       answered,
       noAnswer,
       notReachable,
@@ -641,8 +639,8 @@ export function CustomerTrackingView({
         </div>
       </div>
 
-      {/* 3. TOP 7 METRIC CARDS */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7 gap-3">
+      {/* 3. TOP 8 METRIC CARDS */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
         {/* TOTAL CALLS */}
         <div className="bg-white rounded-lg border border-slate-200 p-3 shadow-2xs">
           <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
@@ -665,6 +663,14 @@ export function CustomerTrackingView({
             NEGATIVE
           </span>
           <div className="text-xl font-extrabold text-slate-900 mt-1 font-mono">{metrics.negative}</div>
+        </div>
+
+        {/* NO RESPONSE */}
+        <div className="bg-white rounded-lg border border-slate-200 p-3 shadow-2xs">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-600 block">
+            NO RESPONSE
+          </span>
+          <div className="text-xl font-extrabold text-slate-700 mt-1 font-mono">{metrics.noResponse}</div>
         </div>
 
         {/* ANSWERED */}
@@ -715,6 +721,7 @@ export function CustomerTrackingView({
                   <th className="px-4 py-2.5 text-center">TOTAL CALLS</th>
                   <th className="px-4 py-2.5 text-center">POSITIVE</th>
                   <th className="px-4 py-2.5 text-center">NEGATIVE</th>
+                  <th className="px-4 py-2.5 text-center">NO RESPONSE</th>
                   <th className="px-4 py-2.5 text-center">ANSWERED</th>
                   <th className="px-4 py-2.5 text-center">NO ANSWER</th>
                   <th className="px-4 py-2.5 text-center">NOT REACHABLE</th>
@@ -724,7 +731,7 @@ export function CustomerTrackingView({
               <tbody className="divide-y divide-slate-100">
                 {employeePerformance.length === 0 ? (
                   <tr>
-                    <td colSpan={9} className="px-4 py-6 text-center text-slate-400">
+                    <td colSpan={10} className="px-4 py-6 text-center text-slate-400">
                       No employee performance records logged yet.
                     </td>
                   </tr>
@@ -736,6 +743,7 @@ export function CustomerTrackingView({
                       <td className="px-4 py-2.5 text-center font-mono font-medium">{emp.totalCalls}</td>
                       <td className="px-4 py-2.5 text-center font-mono font-medium">{emp.positive}</td>
                       <td className="px-4 py-2.5 text-center font-mono font-medium">{emp.negative}</td>
+                      <td className="px-4 py-2.5 text-center font-mono font-medium text-slate-700">{emp.noResponse}</td>
                       <td className="px-4 py-2.5 text-center font-mono font-medium">{emp.answered}</td>
                       <td className="px-4 py-2.5 text-center font-mono font-medium">{emp.noAnswer}</td>
                       <td className="px-4 py-2.5 text-center font-mono font-medium">{emp.notReachable}</td>
@@ -754,6 +762,7 @@ export function CustomerTrackingView({
                     <td className="px-4 py-2.5 text-center font-mono">{employeeTotals.totalCalls}</td>
                     <td className="px-4 py-2.5 text-center font-mono">{employeeTotals.positive}</td>
                     <td className="px-4 py-2.5 text-center font-mono">{employeeTotals.negative}</td>
+                    <td className="px-4 py-2.5 text-center font-mono">{employeeTotals.noResponse}</td>
                     <td className="px-4 py-2.5 text-center font-mono">{employeeTotals.answered}</td>
                     <td className="px-4 py-2.5 text-center font-mono">{employeeTotals.noAnswer}</td>
                     <td className="px-4 py-2.5 text-center font-mono">{employeeTotals.notReachable}</td>
@@ -877,6 +886,10 @@ export function CustomerTrackingView({
                           ) : c.response === 'Negative' ? (
                             <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-800 border border-slate-300 font-mono shadow-2xs">
                               Negative
+                            </span>
+                          ) : c.response === 'No Response' ? (
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-700 text-white font-mono shadow-2xs">
+                              No Response
                             </span>
                           ) : (
                             <span className="text-slate-400 font-mono">—</span>

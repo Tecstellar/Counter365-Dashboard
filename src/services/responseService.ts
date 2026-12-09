@@ -5,8 +5,8 @@ export interface AdminResponse {
   employee_name: string;
   employee_email?: string;
   response_type: 'Answered' | 'No Answer' | 'Not Reachable' | string;
-  outcome: 'Positive' | 'Negative' | string;
-  sentiment: 'Positive' | 'Negative' | string;
+  outcome: 'Positive' | 'Negative' | 'No Response' | string;
+  sentiment: 'Positive' | 'Negative' | 'No Response' | string;
   deal_tier?: 'Hot Deal' | 'Average' | 'Okay' | string;
   notes: string;
   customer_feedback?: string;
@@ -57,6 +57,39 @@ export function extractWhatsappDemoSchedule(
   }
   const match = (resp.notes || '').match(/WA Demo Follow-up:\s*([^|]+)/i);
   return match ? match[1].trim() : '';
+}
+
+export function normalizeResponseCategory(
+  resp?: Partial<AdminResponse> | {
+    type?: string;
+    response_type?: string;
+    outcome?: string;
+    sentiment?: string;
+    notes?: string;
+  } | null
+): 'Positive' | 'Negative' | 'No Response' | null {
+  if (!resp) return null;
+  const callType = ((resp as any).response_type || (resp as any).type || '').trim().toLowerCase();
+  const rawOutcome = ((resp as any).outcome || (resp as any).sentiment || '').trim().toLowerCase();
+  const notes = (resp.notes || '').toLowerCase();
+
+  if (
+    rawOutcome === 'no response' ||
+    rawOutcome === 'no_response' ||
+    rawOutcome.includes('no response') ||
+    callType.includes('no answer') ||
+    callType.includes('not reachable') ||
+    notes.includes('[no response')
+  ) {
+    return 'No Response';
+  }
+  if (rawOutcome.includes('neg') && (notes.includes('[negative - no answer]') || notes.includes('[negative - not reachable]'))) {
+    return 'No Response';
+  }
+  if (rawOutcome.includes('neg')) return 'Negative';
+  if (rawOutcome.includes('pos')) return 'Positive';
+  if (callType.includes('answer') && !callType.includes('no')) return 'Positive';
+  return null;
 }
 
 export async function fetchAllResponses(shopId?: string): Promise<AdminResponse[]> {

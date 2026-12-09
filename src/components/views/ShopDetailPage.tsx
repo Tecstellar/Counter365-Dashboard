@@ -45,6 +45,7 @@ import {
   AdminResponse,
   extractDealTier,
   extractWhatsappDemoSchedule,
+  normalizeResponseCategory,
 } from '../../services/responseService';
 import { getShopSubscriptionState, resolveShopOwnerName } from '../../utils/subscriptionStatus';
 import { SubscriptionStatusIcon } from '../common/SubscriptionStatusIcon';
@@ -76,7 +77,7 @@ interface CallResponse {
   id: string;
   date: string;
   type: 'Answered' | 'No Answer' | 'Not Reachable' | string;
-  outcome: 'Positive' | 'Negative' | string;
+  outcome: 'Positive' | 'Negative' | 'No Response' | string;
   dealTier?: 'Hot Deal' | 'Average' | 'Okay' | string;
   contactPerson: string;
   notes: string;
@@ -122,7 +123,7 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
   // Add Response Modal State (matching operations console response form)
   const [isAddResponseOpen, setIsAddResponseOpen] = useState(false);
   const [callStatus, setCallStatus] = useState<'Answered' | 'No Answer' | 'Not Reachable'>('Answered');
-  const [responseSentiment, setResponseSentiment] = useState<'Positive' | 'Negative'>('Positive');
+  const [responseSentiment, setResponseSentiment] = useState<'Positive' | 'Negative' | 'No Response'>('Positive');
   const [dealTier, setDealTier] = useState<'Hot Deal' | 'Average' | 'Okay' | ''>('');
   const [responseFormError, setResponseFormError] = useState('');
   const [leadSource, setLeadSource] = useState('');
@@ -164,11 +165,23 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
     };
   }, []);
 
+  const loggedInEmployeeAccount = useMemo(() => {
+    const emailLower = (user?.email || '').toLowerCase();
+    return crmUsers.find((u) => u.email.toLowerCase() === emailLower);
+  }, [crmUsers, user?.email]);
+
+  const loggedInEmployeeName = useMemo(() => {
+    return (
+      (loggedInEmployeeAccount?.name && loggedInEmployeeAccount.name.trim()) ||
+      (user?.name && user.name.trim()) ||
+      user?.email ||
+      'Admin'
+    );
+  }, [loggedInEmployeeAccount, user?.name, user?.email]);
+
   useEffect(() => {
-    if (user?.name || user?.email) {
-      setReportedBy(user.name || user.email);
-    }
-  }, [user?.name, user?.email]);
+    setReportedBy(loggedInEmployeeName);
+  }, [loggedInEmployeeName]);
   const [scheduleFollowUp, setScheduleFollowUp] = useState(true);
   const [followUpDate, setFollowUpDate] = useState(() => {
     const tomorrow = new Date();
@@ -260,6 +273,7 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
   const upgradeFinalAmount = Math.max(0, upgradeBaseAmount - upgradeDiscountAmount);
 
   // Handle Call Status Switch: Answered defaults to Positive + starts timer; No Answer / Not Reachable defaults to Negative + resets timer
+  // Handle Call Status Switch: Answered defaults to Positive + starts timer; No Answer / Not Reachable defaults to No Response + resets timer
   const handleSelectCallStatus = (status: 'Answered' | 'No Answer' | 'Not Reachable') => {
     setCallStatus(status);
     setResponseFormError('');
@@ -267,7 +281,7 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
       setResponseSentiment('Positive');
       setTimerSeconds(0);
     } else {
-      setResponseSentiment('Negative');
+      setResponseSentiment('No Response');
       setDealTier('');
       setTimerSeconds(0);
     }
@@ -328,7 +342,7 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
               id: r.id,
               date: r.created_at,
               type: r.response_type || 'Answered',
-              outcome: r.outcome || 'Positive',
+              outcome: normalizeResponseCategory(r) || r.outcome || 'Positive',
               dealTier: extractDealTier(r) || undefined,
               contactPerson: r.employee_name || 'Admin Team',
               notes: r.notes || '',
@@ -667,27 +681,26 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
 
     setIsSavingResponse(true);
     const durationStr = callStatus === 'Answered' && timerSeconds > 0 ? formatTimer(timerSeconds) : undefined;
+    const activeOutcome: 'Positive' | 'Negative' | 'No Response' =
+      callStatus === 'Answered' ? responseSentiment : 'No Response';
     const activeDealTier =
-      callStatus === 'Answered' && responseSentiment === 'Positive' ? dealTier : '';
+      callStatus === 'Answered' && activeOutcome === 'Positive' ? dealTier : '';
     const isWhatsappDemo = callStatus === 'Answered' && demoStatus === 'WhatsApp Demo';
 
     const followUpCombined = scheduleFollowUp && followUpDate
       ? `${followUpDate}${followUpHour ? ` ${followUpHour}` : ''}${followUpMin ? `:${followUpMin}` : ''} [${followUpPriority}]`.trim()
       : undefined;
 
-    const currentEmployeeName = reportedBy.trim() || user?.name || user?.email || 'Support';
-    const matchedEmployeeAccount = crmUsers.find(
-      (u) => u.name.toLowerCase() === currentEmployeeName.toLowerCase() || u.email.toLowerCase() === currentEmployeeName.toLowerCase()
-    );
+    const currentEmployeeName = loggedInEmployeeName;
     const currentEmployeeEmail =
-      matchedEmployeeAccount?.email ||
-      (currentEmployeeName === user?.name || currentEmployeeName === user?.email ? user?.email : '') ||
+      loggedInEmployeeAccount?.email ||
+      user?.email ||
       '';
 
     // Rich notes capturing call details, employee, email, deal tier, WhatsApp demo follow-up, timer, feedback
     const notesParts: string[] = [];
-    if (callStatus === 'Answered') {
-      notesParts.push(`[${responseSentiment.toUpperCase()}]`);
+    if (callStatus === 'Answered' && activeOutcome !== 'No Response') {
+      notesParts.push(`[${activeOutcome.toUpperCase()}]`);
       if (activeDealTier) notesParts.push(`[DEAL: ${activeDealTier.toUpperCase()}]`);
       notesParts.push(`Employee: ${currentEmployeeName}`);
       if (currentEmployeeEmail) notesParts.push(`Email: ${currentEmployeeEmail}`);
@@ -701,7 +714,7 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
       if (serviceType) notesParts.push(`Service: ${serviceType}`);
       if (customerFeedback.trim()) notesParts.push(`Feedback: "${customerFeedback.trim()}"`);
     } else {
-      notesParts.push(`[NEGATIVE - ${callStatus.toUpperCase()}]`);
+      notesParts.push(`[NO RESPONSE - ${callStatus.toUpperCase()}]`);
       notesParts.push(`Employee: ${currentEmployeeName}`);
       if (currentEmployeeEmail) notesParts.push(`Email: ${currentEmployeeEmail}`);
     }
@@ -721,7 +734,7 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
       id: `resp-${Date.now()}`,
       date: responseDate,
       type: callStatus,
-      outcome: responseSentiment,
+      outcome: activeOutcome,
       dealTier: activeDealTier || undefined,
       contactPerson: currentEmployeeName,
       notes: combinedNotes,
@@ -747,8 +760,8 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
         employee_name: currentEmployeeName,
         employee_email: currentEmployeeEmail,
         response_type: callStatus,
-        outcome: responseSentiment,
-        sentiment: responseSentiment,
+        outcome: activeOutcome,
+        sentiment: activeOutcome,
         deal_tier: activeDealTier || undefined,
         notes: combinedNotes,
         customer_feedback: customerFeedback.trim() || undefined,
@@ -783,8 +796,8 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
             employee_name: currentEmployeeName,
             employee_email: currentEmployeeEmail,
             response_type: callStatus,
-            outcome: responseSentiment,
-            sentiment: responseSentiment,
+            outcome: activeOutcome,
+            sentiment: activeOutcome,
             deal_tier: activeDealTier || undefined,
             notes: combinedNotes,
             customer_feedback: customerFeedback.trim() || undefined,
@@ -1707,10 +1720,12 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
                         className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase font-mono ${
                           cr.outcome === 'Positive'
                             ? 'bg-[#D4621A] text-white border border-[#D4621A]'
+                            : cr.outcome === 'No Response'
+                            ? 'bg-slate-200 text-slate-800 border border-slate-300'
                             : 'bg-[#F8F3F0] text-black border border-[#D4621A]/30'
                         }`}
                       >
-                        {cr.outcome || (cr.type === 'Answered' ? 'Positive' : 'Negative')}
+                        {cr.outcome || (cr.type === 'Answered' ? 'Positive' : 'No Response')}
                       </span>
                       {(cr.dealTier || extractDealTier(cr)) && (
                         <span
@@ -2121,13 +2136,13 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
                       </div>
                     </div>
 
-                    {/* RESPONSE (POSITIVE / NEGATIVE) — Shown when Answered */}
-                    {callStatus === 'Answered' && (
+                    {/* RESPONSE (POSITIVE / NEGATIVE / NO RESPONSE) */}
+                    {callStatus === 'Answered' ? (
                       <div className="space-y-2">
                         <label className="text-[11px] font-bold text-black uppercase tracking-wider block">
                           RESPONSE
                         </label>
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-2 flex-wrap">
                           <button
                             type="button"
                             onClick={() => {
@@ -2156,6 +2171,21 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
                             }`}
                           >
                             Negative
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setResponseSentiment('No Response');
+                              setDealTier('');
+                              setResponseFormError('');
+                            }}
+                            className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                              responseSentiment === 'No Response'
+                                ? 'bg-slate-700 text-white border border-slate-700 shadow-xs'
+                                : 'bg-white text-slate-700 border border-slate-300 hover:border-slate-500'
+                            }`}
+                          >
+                            No Response
                           </button>
                         </div>
 
@@ -2191,9 +2221,25 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
                               })}
                             </div>
                           </div>
+                        ) : responseSentiment === 'No Response' ? (
+                          <p className="text-[10px] text-slate-600 font-medium">
+                            This call will be stored under the No Response category.
+                          </p>
                         ) : (
-                          <p className="text-[10px] text-black/50">Select Positive or Negative.</p>
+                          <p className="text-[10px] text-black/50">Select Positive, Negative, or No Response.</p>
                         )}
+                      </div>
+                    ) : (
+                      <div className="space-y-1.5">
+                        <label className="text-[11px] font-bold text-black uppercase tracking-wider block">
+                          RESPONSE CATEGORY
+                        </label>
+                        <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-slate-700 text-white text-xs font-semibold">
+                          No Response ({callStatus})
+                        </div>
+                        <p className="text-[10px] text-slate-500">
+                          Calls with {callStatus} are automatically grouped under No Response.
+                        </p>
                       </div>
                     )}
                   </div>
@@ -2389,26 +2435,19 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
 
                     <div className="space-y-1">
                       <label className="text-[11px] font-bold text-black uppercase tracking-wider block">
-                        EMPLOYEE (LOGGED IN USER)
+                        EMPLOYEE (AUTO-FILLED FROM LOGIN)
                       </label>
-                      <select
-                        value={reportedBy}
-                        onChange={(e) => setReportedBy(e.target.value)}
-                        className="w-full p-2 text-xs rounded-lg border border-[#D4621A]/30 bg-white text-black focus:outline-none focus:border-[#D4621A] cursor-pointer font-medium"
-                      >
-                        <option value={user?.name || user?.email || 'CounterPro Admin'}>
-                          {user?.name || user?.email || 'CounterPro Admin'} (You)
-                        </option>
-                        {crmUsers
-                          .filter((u) => u.name !== (user?.name || 'CounterPro Admin') && u.email !== user?.email)
-                          .map((u) => (
-                            <option key={u.id} value={u.name}>
-                              {u.name} ({u.crm_role === 'admin' ? 'Admin' : 'Staff'})
-                            </option>
-                          ))}
-                        <option value="Support Team">Support Team</option>
-                        <option value="Operations">Operations</option>
-                      </select>
+                      <div className="w-full px-3 py-2 text-xs rounded-lg border border-[#D4621A]/30 bg-amber-50/60 text-black font-semibold flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 truncate">
+                          <User className="w-3.5 h-3.5 text-[#D4621A] shrink-0" />
+                          <span className="truncate">{loggedInEmployeeName}</span>
+                        </span>
+                        {user?.email && (
+                          <span className="text-[10.5px] font-mono text-slate-500 truncate">
+                            {user.email}
+                          </span>
+                        )}
+                      </div>
                     </div>
                   </div>
 

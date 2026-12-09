@@ -101,9 +101,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return { success: false, error: 'Invalid password for super admin.' };
       }
 
+      let resolvedName = 'Super Admin';
+      try {
+        const accounts = await fetchCrmUserAccounts();
+        const matchedMasterProfile = accounts.find((acc) => acc.email.toLowerCase() === cleanEmail);
+        if (matchedMasterProfile?.name) {
+          resolvedName = matchedMasterProfile.name;
+        }
+      } catch {
+        // Keep Super Admin fallback
+      }
+
       const adminUser: AdminUser = {
         email: cleanEmail,
-        name: 'Super Admin',
+        name: resolvedName,
         role: 'Super Admin',
         access_type: 'full',
         loginAt: new Date().toISOString(),
