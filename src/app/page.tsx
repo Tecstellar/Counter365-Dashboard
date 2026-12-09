@@ -37,7 +37,8 @@ import { ShopDetailPage } from '../components/views/ShopDetailPage';
 import { DateFilterProvider, useDateFilter } from '../context/DateFilterContext';
 import { AuthProvider, useAuth } from '../context/AuthContext';
 import { fetchShops } from '../services/shopsService';
-import { fetchTestAccounts, TestAccountEntry } from '../services/testAccountsService';
+import { fetchTestAccounts, isShopTestAccount, TestAccountEntry } from '../services/testAccountsService';
+import { resolveShopOwnerName } from '../utils/subscriptionStatus';
 import { fetchProfiles, fetchStaff, fetchCustomers, fetchShopMembers } from '../services/usersService';
 import { fetchBills, fetchPayments, fetchSubscriptions, subscribeToSubscriptions } from '../services/billingService';
 import { fetchAccountDeletions, subscribeToAccountDeletions } from '../services/deletionsService';
@@ -158,6 +159,18 @@ function MainDashboardContent() {
   const testAccountIds = useMemo(
     () => new Set(testAccounts.map((t) => t.shop_id)),
     [testAccounts]
+  );
+
+  const effectiveTestAccountsCount = useMemo(
+    () =>
+      shops.filter((s) =>
+        isShopTestAccount(
+          s,
+          testAccountIds,
+          resolveShopOwnerName(s, profiles, shopMembers, bills)
+        )
+      ).length,
+    [shops, testAccountIds, profiles, shopMembers, bills]
   );
 
   const [loading, setLoading] = useState(true);
@@ -522,7 +535,7 @@ function MainDashboardContent() {
     ],
     test_accounts: [
       'Test Accounts Sandbox',
-      `${testAccounts.length} Counter365 test account(s) isolated from Overview metrics`,
+      `${effectiveTestAccountsCount} Counter365 test account(s) isolated from Overview metrics`,
     ],
   };
 
@@ -542,7 +555,7 @@ function MainDashboardContent() {
         staffCount={staff.length}
         billsCount={bills.length}
         deletionsCount={deletions.length}
-        testAccountsCount={testAccounts.length}
+        testAccountsCount={effectiveTestAccountsCount}
         lastUpdated={new Date()}
         adminUser={
           user
@@ -675,6 +688,7 @@ function MainDashboardContent() {
                   onOpenShopDrawer={handleSelectSalonDrilldown}
                   onShowToast={showToast}
                   onNavigate={(v) => setCurrentView(v as NavView)}
+                  currentUserLabel={user?.name || user?.email || 'Founder'}
                 />
               )}
 

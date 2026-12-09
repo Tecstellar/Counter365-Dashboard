@@ -13,11 +13,13 @@ import {
   ArrowUpRight,
   Receipt,
   CheckCircle2,
+  Lock,
 } from 'lucide-react';
 import { Shop, Bill, Profile, ShopMember, Payment } from '../../types/database';
 import { formatINR } from '../../lib/adminData';
 import {
   TestAccountEntry,
+  isPermanentTestAccount,
   isShopTestAccount,
   markShopAsTestAccount,
   unmarkShopAsTestAccount,
@@ -79,6 +81,7 @@ export function TestAccountsView({
       revenue: number;
       subState: 'active' | 'inactive' | 'never';
       entry?: TestAccountEntry;
+      isPermanent: boolean;
     }> = [];
     const prod: Array<{
       shop: Shop;
@@ -104,7 +107,7 @@ export function TestAccountsView({
       const ownerName = resolveShopOwnerName(shop, profiles, shopMembers, bills);
       const subState = getShopSubscriptionState(shop.id, subscriptions, shop, payments);
 
-      if (isShopTestAccount(shop, testIdSet)) {
+      if (isShopTestAccount(shop, testIdSet, ownerName)) {
         flagged.push({
           shop,
           ownerName,
@@ -112,6 +115,7 @@ export function TestAccountsView({
           revenue,
           subState,
           entry: entryByShopId.get(shop.id),
+          isPermanent: isPermanentTestAccount(shop, ownerName),
         });
       } else {
         prod.push({
@@ -283,7 +287,7 @@ export function TestAccountsView({
                   </td>
                 </tr>
               ) : (
-                filteredFlagged.map(({ shop, ownerName, ordersCount, revenue, subState, entry }) => (
+                filteredFlagged.map(({ shop, ownerName, ordersCount, revenue, subState, entry, isPermanent }) => (
                   <tr key={shop.id} className="hover:bg-slate-50/70 transition-colors">
                     <td className="py-3 px-4 font-semibold text-slate-900 whitespace-nowrap">
                       <span className="inline-flex items-center gap-1.5">
@@ -313,8 +317,13 @@ export function TestAccountsView({
                       {formatINR(revenue)}
                     </td>
                     <td className="py-3 px-4 text-[11px] text-slate-500">
-                      <div>{entry?.reason || 'Internal test account'}</div>
-                      <div className="text-[10px] text-slate-400">by {entry?.marked_by || 'Admin'}</div>
+                      <div>
+                        {entry?.reason ||
+                          (isPermanent ? 'Permanent Test Account (Always isolated)' : 'Internal test account')}
+                      </div>
+                      <div className="text-[10px] text-slate-400">
+                        {isPermanent ? 'System Default' : `by ${entry?.marked_by || 'Admin'}`}
+                      </div>
                     </td>
                     <td className="py-3 px-4 text-right whitespace-nowrap">
                       <div className="inline-flex items-center gap-1.5">
@@ -325,16 +334,26 @@ export function TestAccountsView({
                         >
                           Inspect
                         </button>
-                        <button
-                          type="button"
-                          disabled={busyId === shop.id}
-                          onClick={() => handleRestoreToOverview(shop)}
-                          className="px-2.5 py-1 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-700 hover:bg-emerald-100 font-semibold cursor-pointer inline-flex items-center gap-1 disabled:opacity-50"
-                          title="Move back into Overview"
-                        >
-                          <RotateCcw className="w-3 h-3" />
-                          <span>Move to Overview</span>
-                        </button>
+                        {isPermanent ? (
+                          <span
+                            className="px-2.5 py-1 rounded-md bg-amber-50 border border-amber-200 text-amber-800 font-semibold inline-flex items-center gap-1"
+                            title="Permanent Counter365 test account — always kept in Test Accounts"
+                          >
+                            <Lock className="w-3 h-3" />
+                            <span>Permanent</span>
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={busyId === shop.id}
+                            onClick={() => handleRestoreToOverview(shop)}
+                            className="px-2.5 py-1 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-700 hover:bg-emerald-100 font-semibold cursor-pointer inline-flex items-center gap-1 disabled:opacity-50"
+                            title="Move back into Overview"
+                          >
+                            <RotateCcw className="w-3 h-3" />
+                            <span>Move to Overview</span>
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>

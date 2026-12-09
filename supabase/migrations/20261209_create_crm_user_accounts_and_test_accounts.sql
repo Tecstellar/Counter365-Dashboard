@@ -108,3 +108,35 @@ CREATE POLICY "Allow insert admin_responses" ON public.admin_responses
 DROP POLICY IF EXISTS "Allow delete admin_responses" ON public.admin_responses;
 CREATE POLICY "Allow delete admin_responses" ON public.admin_responses
   FOR DELETE TO anon, authenticated USING (true);
+
+-- 4. Seed & flag the permanent Counter365 Test Accounts (always isolated from Overview)
+WITH matched_test_shops AS (
+  SELECT DISTINCT
+    s.id,
+    s.name,
+    s.phone
+  FROM public.shops s
+  LEFT JOIN public.shop_members sm ON sm.shop_id = s.id
+  LEFT JOIN public.profiles p ON p.id = sm.user_id
+  WHERE (
+    (LOWER(COALESCE(p.full_name, '') || ' ' || COALESCE(s.name, '')) LIKE '%kamalesh%' AND LOWER(COALESCE(p.full_name, '') || ' ' || COALESCE(s.name, '')) LIKE '%chaiwala%')
+    OR LOWER(TRIM(COALESCE(s.name, ''))) IN ('chaiwala', 'kamalesh chaiwala', 'd shop', 'divya d shop', 't son', 'naveen t son', 'k7 k7 brew')
+    OR LOWER(COALESCE(p.full_name, '') || ' ' || COALESCE(s.name, '')) LIKE '%demo reviewer%'
+    OR LOWER(COALESCE(p.full_name, '') || ' ' || COALESCE(s.name, '')) LIKE '%counter 365 demo%'
+    OR LOWER(COALESCE(p.full_name, '') || ' ' || COALESCE(s.name, '')) LIKE '%counter365 demo%'
+    OR LOWER(COALESCE(p.full_name, '') || ' ' || COALESCE(s.name, '')) LIKE '%demo kafo%'
+    OR (LOWER(COALESCE(p.full_name, '') || ' ' || COALESCE(s.name, '')) LIKE '%divya%' AND LOWER(COALESCE(p.full_name, '') || ' ' || COALESCE(s.name, '')) LIKE '%d shop%')
+    OR (LOWER(COALESCE(p.full_name, '') || ' ' || COALESCE(s.name, '')) LIKE '%naveen%' AND LOWER(COALESCE(p.full_name, '') || ' ' || COALESCE(s.name, '')) LIKE '%t son%')
+    OR LOWER(COALESCE(s.name, '')) LIKE '%k7 brew%'
+    OR LOWER(COALESCE(s.name, '')) LIKE '%teju tea stall%'
+    OR (LOWER(COALESCE(p.full_name, '') || ' ' || COALESCE(s.name, '')) LIKE '%priya%' AND LOWER(COALESCE(p.full_name, '') || ' ' || COALESCE(s.name, '')) LIKE '%teju%')
+  )
+)
+INSERT INTO public.test_accounts (shop_id, shop_name, phone, reason, marked_by)
+SELECT id, name, phone, 'Permanent Counter365 Test Account', 'System Default'
+FROM matched_test_shops
+ON CONFLICT (shop_id) DO NOTHING;
+
+UPDATE public.shops
+SET is_test_account = true
+WHERE id IN (SELECT shop_id FROM public.test_accounts);
