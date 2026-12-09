@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import fs from 'fs';
-import path from 'path';
 import { createClient } from '@supabase/supabase-js';
+import { readSafeJsonArray, writeSafeJsonArray } from '../../../../lib/safeJsonStore';
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://tziqjkklqtmjlncoraba.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY =
@@ -11,36 +10,14 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: { persistSession: false },
 });
 
-const DATA_DIR = path.join(process.cwd(), 'data');
-const CRM_USERS_FILE = path.join(DATA_DIR, 'crm-users.json');
-
-function ensureFile() {
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
-  }
-  if (!fs.existsSync(CRM_USERS_FILE)) {
-    fs.writeFileSync(CRM_USERS_FILE, JSON.stringify([], null, 2), 'utf-8');
-  }
-}
+const CRM_USERS_FILE = 'crm-users.json';
 
 function readLocalUsers(): any[] {
-  ensureFile();
-  try {
-    const raw = fs.readFileSync(CRM_USERS_FILE, 'utf-8');
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
+  return readSafeJsonArray(CRM_USERS_FILE);
 }
 
 function writeLocalUsers(list: any[]) {
-  ensureFile();
-  try {
-    fs.writeFileSync(CRM_USERS_FILE, JSON.stringify(list, null, 2), 'utf-8');
-  } catch (err) {
-    console.warn('Could not write crm-users.json:', err);
-  }
+  writeSafeJsonArray(CRM_USERS_FILE, list);
 }
 
 export async function GET() {
@@ -144,7 +121,19 @@ export async function POST(req: NextRequest) {
     }
 
     const current = readLocalUsers();
-    if (current.some((u) => String(u.email || '').toLowerCase() === email)) {
+    let duplicateInDb = false;
+    try {
+      const { data: existingDb } = await supabase
+        .from('crm_user_accounts')
+        .select('id')
+        .eq('email', email)
+        .limit(1);
+      if (existingDb && existingDb.length > 0) duplicateInDb = true;
+    } catch {
+      // ignore if table missing
+    }
+
+    if (duplicateInDb || current.some((u) => String(u.email || '').toLowerCase() === email)) {
       return NextResponse.json(
         { success: false, error: 'An account with this email address already exists.' },
         { status: 409 }

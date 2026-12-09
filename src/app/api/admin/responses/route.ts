@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import fs from 'fs';
-import path from 'path';
 import { createClient } from '@supabase/supabase-js';
+import { readSafeJsonArray, writeSafeJsonArray } from '../../../../lib/safeJsonStore';
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://tziqjkklqtmjlncoraba.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_CkIw1TkmOb9qbIVd8Lb0RA_8FCAHfli';
@@ -9,32 +8,14 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: { persistSession: false },
 });
 
-const DATA_DIR = path.join(process.cwd(), 'data');
-const RESPONSES_FILE = path.join(DATA_DIR, 'responses.json');
-
-function ensureDataFile() {
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
-  }
-  if (!fs.existsSync(RESPONSES_FILE)) {
-    fs.writeFileSync(RESPONSES_FILE, JSON.stringify([]), 'utf-8');
-  }
-}
+const RESPONSES_FILE = 'responses.json';
 
 function readLocalResponses(): any[] {
-  ensureDataFile();
-  try {
-    const raw = fs.readFileSync(RESPONSES_FILE, 'utf-8');
-    return JSON.parse(raw);
-  } catch (err) {
-    console.error('Error reading responses.json:', err);
-    return [];
-  }
+  return readSafeJsonArray(RESPONSES_FILE);
 }
 
 function writeLocalResponses(list: any[]) {
-  ensureDataFile();
-  fs.writeFileSync(RESPONSES_FILE, JSON.stringify(list, null, 2), 'utf-8');
+  writeSafeJsonArray(RESPONSES_FILE, list);
 }
 
 function mergeResponseFields(existing: any, incoming: any) {

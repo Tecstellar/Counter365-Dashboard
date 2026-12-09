@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import fs from 'fs';
-import path from 'path';
 import { createClient } from '@supabase/supabase-js';
+import { readSafeJsonArray, writeSafeJsonArray } from '../../../../lib/safeJsonStore';
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://tziqjkklqtmjlncoraba.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY =
@@ -11,8 +10,7 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: { persistSession: false },
 });
 
-const DATA_DIR = path.join(process.cwd(), 'data');
-const TEST_ACCOUNTS_FILE = path.join(DATA_DIR, 'test-accounts.json');
+const TEST_ACCOUNTS_FILE = 'test-accounts.json';
 
 export interface TestAccountRecord {
   shop_id: string;
@@ -23,33 +21,12 @@ export interface TestAccountRecord {
   created_at: string;
 }
 
-function ensureFile() {
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
-  }
-  if (!fs.existsSync(TEST_ACCOUNTS_FILE)) {
-    fs.writeFileSync(TEST_ACCOUNTS_FILE, JSON.stringify([], null, 2), 'utf-8');
-  }
-}
-
 function readLocalTestAccounts(): TestAccountRecord[] {
-  ensureFile();
-  try {
-    const raw = fs.readFileSync(TEST_ACCOUNTS_FILE, 'utf-8');
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
+  return readSafeJsonArray(TEST_ACCOUNTS_FILE);
 }
 
 function writeLocalTestAccounts(list: TestAccountRecord[]) {
-  ensureFile();
-  try {
-    fs.writeFileSync(TEST_ACCOUNTS_FILE, JSON.stringify(list, null, 2), 'utf-8');
-  } catch (err) {
-    console.warn('Could not write test-accounts.json:', err);
-  }
+  writeSafeJsonArray(TEST_ACCOUNTS_FILE, list);
 }
 
 export async function GET() {

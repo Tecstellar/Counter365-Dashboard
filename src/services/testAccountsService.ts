@@ -40,6 +40,7 @@ export const DEFAULT_TEST_ACCOUNT_PATTERNS: {
   phones: [],
   names: [
     'chaiwala',
+    'chai wala',
     'kamalesh chaiwala',
     'counter 365 demo',
     'counter365 demo',
@@ -71,10 +72,11 @@ export function isPermanentTestAccount(shop: Shop, resolvedOwnerName?: string): 
 
   if (!combined) return false;
 
-  // 1. Kamalesh - Chaiwala
+  // 1. Kamalesh - Chaiwala / Chai Wala
   if (
-    (combined.includes('kamalesh') && combined.includes('chaiwala')) ||
+    (combined.includes('kamalesh') && (combined.includes('chaiwala') || combined.includes('chai wala'))) ||
     shopNorm === 'chaiwala' ||
+    shopNorm === 'chai wala' ||
     shopNorm === 'kamalesh chaiwala'
   ) {
     return true;
