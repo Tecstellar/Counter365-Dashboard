@@ -32,6 +32,19 @@ function getLocalDateKey(input?: string | Date | null): string {
   return `${yyyy}-${mm}-${dd}`;
 }
 
+function parseDateKeyLocal(dateKey: string): Date | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec((dateKey || '').trim());
+  if (!match) return null;
+  const year = parseInt(match[1], 10);
+  const month = parseInt(match[2], 10);
+  const day = parseInt(match[3], 10);
+  const dt = new Date(year, month - 1, day);
+  if (dt.getFullYear() !== year || dt.getMonth() !== month - 1 || dt.getDate() !== day) {
+    return null;
+  }
+  return dt;
+}
+
 function formatDisplayDate(dateKey: string): string {
   const [y, m, d] = dateKey.split('-').map((n) => parseInt(n, 10));
   if (!y || !m || !d) return dateKey;
@@ -165,19 +178,47 @@ export function SpendOnAdsView({
     return map;
   }, [productionShops]);
 
-  // Available months for dropdown
+  // Earliest operating month across real shops, saved ad spend, or explicit From-date filter
+  const earliestMonthStart = useMemo(() => {
+    const now = new Date();
+    let earliest = new Date(now.getFullYear(), now.getMonth(), 1);
+    const floorDate = new Date(2025, 0, 1);
+
+    const considerDateKey = (dk: string) => {
+      const dt = parseDateKeyLocal(dk);
+      if (!dt || dt < floorDate) return;
+      const mStart = new Date(dt.getFullYear(), dt.getMonth(), 1);
+      if (mStart < earliest) earliest = mStart;
+    };
+
+    productionShops.forEach((s) => considerDateKey(getLocalDateKey(s.created_at)));
+    entries.forEach((e) => considerDateKey(e.spend_date));
+    if (fromDate) considerDateKey(fromDate);
+
+    return earliest;
+  }, [productionShops, entries, fromDate]);
+
+  // Continuous list of YYYY-MM months from earliest month up to current month (descending)
   const availableMonths = useMemo(() => {
-    const set = new Set<string>();
-    productionShops.forEach((s) => {
-      const dk = getLocalDateKey(s.created_at);
-      if (dk) set.add(dk.slice(0, 7));
-    });
-    entries.forEach((e) => {
-      if (e.spend_date) set.add(e.spend_date.slice(0, 7));
-    });
-    set.add(todayKey.slice(0, 7));
-    return Array.from(set).sort((a, b) => b.localeCompare(a));
-  }, [productionShops, entries, todayKey]);
+    const now = new Date();
+    const currentYear = now.getFullYear();
+    const currentMonth = now.getMonth();
+    const startYear = earliestMonthStart.getFullYear();
+    const startMonth = earliestMonthStart.getMonth();
+
+    const months: string[] = [];
+    let y = currentYear;
+    let m = currentMonth;
+    while (y > startYear || (y === startYear && m >= startMonth)) {
+      months.push(`${y}-${String(m + 1).padStart(2, '0')}`);
+      m--;
+      if (m < 0) {
+        m = 11;
+        y--;
+      }
+    }
+    return months;
+  }, [earliestMonthStart]);
 
   const matchesActiveDateFilter = useCallback(
     (dateKey: string): boolean => {
@@ -190,9 +231,27 @@ export function SpendOnAdsView({
     [monthFilter, fromDate, toDate]
   );
 
-  // Build daily ledger rows matching screenshot structure
+  // Build daily ledger rows for every calendar date from earliest operating month till today
   const dailyRows = useMemo(() => {
     const allDates = new Set<string>();
+
+    const todayLocal = parseDateKeyLocal(todayKey) || new Date();
+    const cursor = new Date(
+      todayLocal.getFullYear(),
+      todayLocal.getMonth(),
+      todayLocal.getDate()
+    );
+    const rangeStart = new Date(
+      earliestMonthStart.getFullYear(),
+      earliestMonthStart.getMonth(),
+      1
+    );
+
+    while (cursor >= rangeStart) {
+      allDates.add(getLocalDateKey(cursor));
+      cursor.setDate(cursor.getDate() - 1);
+    }
+
     regionUsersByDate.forEach((_, dk) => allDates.add(dk));
     entries.forEach((e) => allDates.add(e.spend_date));
 
@@ -230,7 +289,15 @@ export function SpendOnAdsView({
         hasSavedRecord: Boolean(saved && saved.total_amount > 0),
       };
     });
-  }, [regionUsersByDate, entries, matchesActiveDateFilter, entryByDate, rowDrafts]);
+  }, [
+    todayKey,
+    earliestMonthStart,
+    regionUsersByDate,
+    entries,
+    matchesActiveDateFilter,
+    entryByDate,
+    rowDrafts,
+  ]);
 
   // Top 5 KPI card computations matching screenshot strip
   const summaryStats = useMemo(() => {
