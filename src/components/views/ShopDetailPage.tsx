@@ -129,7 +129,7 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
   onBack,
   onRefresh,
 }) => {
-  const { user } = useAuth();
+  const { user, isAdminOrSuperAdmin } = useAuth();
   const [services, setServices] = useState<SalonService[]>([]);
   const [servicesLoading, setServicesLoading] = useState(false);
 
@@ -881,6 +881,10 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
   // Manual Plan Upgrade Action
   const handleExecuteUpgradePlan = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isAdminOrSuperAdmin) {
+      alert('Only Super Admin and Admin accounts can perform manual plan upgrades.');
+      return;
+    }
     setIsUpgradingPlan(true);
     setUpgradeSuccessMsg('');
 
@@ -1414,7 +1418,8 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
         </div>
       </div>
 
-      {/* SUBSCRIPTION & MANUAL PLAN UPGRADE (ABOVE CALL RESPONSES) */}
+      {/* SUBSCRIPTION & MANUAL PLAN UPGRADE (SUPER ADMIN & ADMIN ONLY) */}
+      {isAdminOrSuperAdmin && (
       <div id="manual-plan-upgrade-section" className="bg-[#F8F3F0] rounded-2xl border border-[#D4621A]/20 p-5 shadow-2xs space-y-5 transition-all">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#D4621A]/15">
@@ -1711,6 +1716,7 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
           </div>
         </div>
       </div>
+      )}
 
       {/* SECTION 2: CALL RESPONSES & ADMIN NOTES */}
       <div className="bg-[#F8F3F0] rounded-2xl border border-[#D4621A]/20 p-5 shadow-2xs space-y-4">

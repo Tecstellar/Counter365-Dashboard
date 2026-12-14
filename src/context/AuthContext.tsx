@@ -21,6 +21,7 @@ interface LoginResult {
 interface AuthContextType {
   isAuthenticated: boolean;
   isMasterAdmin: boolean;
+  isAdminOrSuperAdmin: boolean;
   user: AdminUser | null;
   login: (email: string, pass: string, otp?: string) => Promise<LoginResult>;
   logout: () => void;
@@ -81,6 +82,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     typeof user === 'object' &&
     (user.role === 'Super Admin' ||
      Boolean(user.email && MASTER_EMAILS.includes(String(user.email).toLowerCase())));
+
+  const normalizedRole = String(user?.role || '').trim().toLowerCase();
+  const isAdminOrSuperAdmin =
+    !!user &&
+    typeof user === 'object' &&
+    (isMasterAdmin || normalizedRole === 'super admin' || normalizedRole === 'admin');
 
   const canAccessModule = (moduleId: string): boolean => {
     if (!user || typeof user !== 'object') return false;
@@ -177,6 +184,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       value={{
         isAuthenticated,
         isMasterAdmin,
+        isAdminOrSuperAdmin,
         user,
         login,
         logout,

@@ -19,6 +19,7 @@ import {
 import { ExportButton } from '../common/ExportButton';
 import { KPICard } from '../common/KPICard';
 import { useDateFilter } from '../../context/DateFilterContext';
+import { useAuth } from '../../context/AuthContext';
 import { filterByDateRange, formatDateTime, formatDate } from '../../utils/dateUtils';
 import { formatCurrency, formatNumber } from '../../utils/formatters';
 import { Payment, Shop } from '../../types/database';
@@ -73,6 +74,7 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
   onSelectSalon,
 }) => {
   const { dateRange } = useDateFilter();
+  const { isAdminOrSuperAdmin } = useAuth();
   const [salonFilter, setSalonFilter] = useState<string>('all');
   const [exactDate, setExactDate] = useState<string>('');
   const [datePreset, setDatePreset] = useState<'all' | 'today' | 'yesterday' | '7d' | '30d'>('all');
@@ -435,14 +437,16 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
-          {/* Record Pro Payment Button */}
-          <button
-            onClick={() => setIsRecordModalOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#D4621A] hover:bg-[#bf5312] text-white text-xs font-semibold shadow-2xs transition-colors cursor-pointer"
-          >
-            <PlusCircle className="w-3.5 h-3.5" />
-            <span>+ Record Pro Payment</span>
-          </button>
+          {/* Record Pro Payment Button (Super Admin & Admin only) */}
+          {isAdminOrSuperAdmin && (
+            <button
+              onClick={() => setIsRecordModalOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#D4621A] hover:bg-[#bf5312] text-white text-xs font-semibold shadow-2xs transition-colors cursor-pointer"
+            >
+              <PlusCircle className="w-3.5 h-3.5" />
+              <span>+ Record Pro Payment</span>
+            </button>
+          )}
 
           {/* Export CSV */}
           <ExportButton
@@ -740,8 +744,8 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
         </div>
       </div>
 
-      {/* RECORD PRO SUBSCRIPTION MODAL */}
-      {isRecordModalOpen && (
+      {/* RECORD PRO SUBSCRIPTION MODAL (Super Admin & Admin only) */}
+      {isAdminOrSuperAdmin && isRecordModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in duration-150">
           <div className="bg-[#F8F3F0] rounded-2xl max-w-md w-full p-6 shadow-2xl border border-[#D4621A]/20">
             <div className="flex items-center justify-between pb-3 border-b border-[#D4621A]/15 mb-4">
