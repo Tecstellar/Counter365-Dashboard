@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -18,9 +18,10 @@
   --color-accent-light: #FFEDD5;
 
   --font-sans: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-mono: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
+html,
 body {
   margin: 0;
   padding: 0;
@@ -33,12 +34,17 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Ensure DM Sans applies across 100% of the dashboard */
+/* Ensure DM Sans applies across 100% of the dashboard (including mono utilities) */
 button,
 input,
 select,
 textarea,
-optgroup {
+optgroup,
+code,
+kbd,
+pre,
+samp,
+.font-mono {
   font-family: var(--font-sans);
 }
 

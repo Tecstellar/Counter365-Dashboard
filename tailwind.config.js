@@ -44,7 +44,7 @@ module.exports = {
       fontFamily: {
         sans: ['"DM Sans"', 'sans-serif'],
         heading: ['"DM Sans"', 'sans-serif'],
-        mono: ['"JetBrains Mono"', 'monospace'],
+        mono: ['"DM Sans"', 'sans-serif'],
       },
       boxShadow: {
         '2xs': '0 1px 2px rgba(234, 88, 12, 0.04)',
