@@ -30,7 +30,10 @@ export interface Shop {
   printer_name?: string | null;
   is_active?: boolean;
   owner_profile_id?: string | null;
+  owner_name?: string | null;
   logo_path?: string | null;
+  logo_url?: string | null;
+  is_test_account?: boolean;
   pin_code?: string | null;
   accent_color?: string;
   invoice_prefix?: string;

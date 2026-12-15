@@ -759,8 +759,14 @@ function MainDashboardContent() {
                   bills={bills}
                   customers={customers}
                   profiles={profiles}
+                  shopMembers={shopMembers}
                   subscriptions={subscriptions}
+                  payments={payments}
+                  deletions={deletions}
+                  testAccountIds={testAccountIds}
+                  loading={loading || isRefreshing}
                   onOpenShopDrawer={handleSelectSalonDrilldown}
+                  onRefresh={handleManualRefresh}
                   onShowToast={showToast}
                 />
               )}
