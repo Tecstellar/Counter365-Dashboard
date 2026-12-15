@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Google+Sans:ital,opsz,wght@0,17..18,400..700;1,17..18,400..700&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -17,8 +17,8 @@
   --color-accent-hover: #C2410C;
   --color-accent-light: #FFEDD5;
 
-  --font-sans: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-sans: 'Google Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'Google Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
 html,
@@ -28,23 +28,29 @@ body {
   background-color: #F8F3F0;
   color: #1E293B;
   font-family: var(--font-sans);
-  font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11', 'tnum' 1;
+  font-feature-settings: 'tnum' 1;
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Ensure DM Sans applies across 100% of the dashboard (including mono utilities) */
+/* Ensure Google Sans applies across 100% of the dashboard */
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
 button,
 input,
 select,
 textarea,
 optgroup,
 code,
-kbd,
 pre,
-samp,
-.font-mono {
+.font-sans,
+.font-mono,
+.font-serif {
   font-family: var(--font-sans);
 }
 

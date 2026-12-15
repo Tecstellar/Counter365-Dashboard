@@ -42,9 +42,9 @@ module.exports = {
         },
       },
       fontFamily: {
-        sans: ['"DM Sans"', 'sans-serif'],
-        heading: ['"DM Sans"', 'sans-serif'],
-        mono: ['"DM Sans"', 'sans-serif'],
+        sans: ['"Google Sans"', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', 'sans-serif'],
+        heading: ['"Google Sans"', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', 'sans-serif'],
+        mono: ['"Google Sans"', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', 'sans-serif'],
       },
       boxShadow: {
         '2xs': '0 1px 2px rgba(234, 88, 12, 0.04)',
