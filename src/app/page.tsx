@@ -801,6 +801,11 @@ function MainDashboardContent() {
                   shops={shops}
                   profiles={profiles}
                   shopMembers={shopMembers}
+                  staff={staff}
+                  customers={customers}
+                  bills={bills}
+                  payments={payments}
+                  subscriptions={subscriptions}
                   accountDeletions={deletions}
                   onOpenShopDrawer={handleSelectSalonDrilldown}
                   onRefresh={handleManualRefresh}
@@ -852,6 +857,7 @@ function MainDashboardContent() {
                   subscriptions={subscriptions}
                   loading={loading}
                   onRefresh={handleManualRefresh}
+                  onShowToast={showToast}
                 />
               )}
 

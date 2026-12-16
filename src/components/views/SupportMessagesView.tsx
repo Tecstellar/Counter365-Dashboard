@@ -11,13 +11,16 @@ import {
   Clock,
   AlertCircle,
   Plus,
+  Search,
+  Bell,
 } from 'lucide-react';
 import { SupportMessage, Shop, Profile, SupportMessageAnswer } from '../../types/database';
 import {
+  createSupportQuery,
   updateSupportMessageStatus,
   submitSupportMessageAnswer,
 } from '../../services/supportService';
-import { supabase } from '../../services/supabase';
+import { useAuth } from '../../context/AuthContext';
 import { getShopSubscriptionState } from '../../utils/subscriptionStatus';
 import { SubscriptionStatusIcon } from '../common/SubscriptionStatusIcon';
 
@@ -28,6 +31,7 @@ interface SupportMessagesViewProps {
   subscriptions?: any[];
   loading?: boolean;
   onRefresh?: () => void;
+  onShowToast?: (msg: string) => void;
 }
 
 export interface EnrichedSupportMessage extends SupportMessage {
@@ -47,8 +51,11 @@ export const SupportMessagesView: React.FC<SupportMessagesViewProps> = ({
   subscriptions = [],
   loading = false,
   onRefresh,
+  onShowToast,
 }) => {
+  const { user } = useAuth();
   const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [searchQuery, setSearchQuery] = useState<string>('');
   const [selectedMessage, setSelectedMessage] = useState<EnrichedSupportMessage | null>(null);
   const [localStatuses, setLocalStatuses] = useState<Record<string, string>>({});
   const [localUpdates, setLocalUpdates] = useState<Record<string, string>>({});
@@ -63,6 +70,7 @@ export const SupportMessagesView: React.FC<SupportMessagesViewProps> = ({
   // Reply / Update State in View Modal
   const [updateText, setUpdateText] = useState('');
   const [updateStatus, setUpdateStatus] = useState<string>('resolved');
+  const [sendNotification, setSendNotification] = useState<boolean>(true);
   const [isSubmittingUpdate, setIsSubmittingUpdate] = useState(false);
 
   // Maps for quick lookup
@@ -186,19 +194,34 @@ export const SupportMessagesView: React.FC<SupportMessagesViewProps> = ({
 
   // Filtered messages
   const filteredMessages = useMemo(() => {
-    if (statusFilter === 'all') return enrichedMessages;
+    const q = searchQuery.trim().toLowerCase();
     return enrichedMessages.filter((m) => {
-      const st = m.effectiveStatus;
-      if (statusFilter === 'resolved') return st === 'resolved' || st === 'closed';
-      return st === statusFilter;
+      if (statusFilter !== 'all') {
+        const st = m.effectiveStatus;
+        if (statusFilter === 'resolved') {
+          if (st !== 'resolved' && st !== 'closed') return false;
+        } else if (st !== statusFilter) {
+          return false;
+        }
+      }
+      if (q) {
+        const hay = `${m.userName} ${m.shopName} ${m.formattedPhone} ${m.contact_info || ''} ${m.message}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
     });
-  }, [enrichedMessages, statusFilter]);
+  }, [enrichedMessages, statusFilter, searchQuery]);
 
   // Handle direct status change from table dropdown
   const handleStatusChange = async (messageId: string, newStatus: string) => {
     setLocalStatuses((prev) => ({ ...prev, [messageId]: newStatus }));
     try {
-      await updateSupportMessageStatus(messageId, newStatus as any);
+      await updateSupportMessageStatus(
+        messageId,
+        newStatus as any,
+        user?.name || user?.email || 'Counter365 Admin'
+      );
+      onShowToast?.(`Ticket marked as ${newStatus.replace('_', ' ')}`);
     } catch (err) {
       console.warn('Status update error:', err);
     }
@@ -211,21 +234,38 @@ export const SupportMessagesView: React.FC<SupportMessagesViewProps> = ({
 
     setIsSubmittingUpdate(true);
     try {
-      await submitSupportMessageAnswer({
+      const adminActor = user?.name || user?.email || 'Counter365 Admin';
+      const result = await submitSupportMessageAnswer({
         messageId: selectedMessage.id,
         shopId: selectedMessage.shop_id || '',
         answerText: updateText.trim(),
-        adminName: 'CounterPro Admin',
+        adminName: adminActor,
         newStatus: updateStatus as any,
+        sendNotification,
       });
 
       setLocalUpdates((prev) => ({ ...prev, [selectedMessage.id]: updateText.trim() }));
       setLocalStatuses((prev) => ({ ...prev, [selectedMessage.id]: updateStatus }));
       setUpdateText('');
       setSelectedMessage(null);
+
+      if (sendNotification && result.notificationResult) {
+        const nr = result.notificationResult;
+        if (nr.expoDeliveredCount > 0) {
+          onShowToast?.(`Reply saved & push notification sent (${nr.expoDeliveredCount} device${nr.expoDeliveredCount > 1 ? 's' : ''})`);
+        } else if (nr.broadcastCreated) {
+          onShowToast?.('Reply saved & in-app notification queued for merchant');
+        } else {
+          onShowToast?.('Reply saved (mobile app will fetch it on next sync)');
+        }
+      } else {
+        onShowToast?.('Support reply saved');
+      }
+
       if (onRefresh) onRefresh();
-    } catch (err) {
+    } catch (err: any) {
       console.error('Error submitting update:', err);
+      onShowToast?.(err?.message || 'Failed to send reply');
     } finally {
       setIsSubmittingUpdate(false);
     }
@@ -234,23 +274,26 @@ export const SupportMessagesView: React.FC<SupportMessagesViewProps> = ({
   // Handle creating a new ticket
   const handleCreateTicket = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newTicketMessage.trim()) return;
+    if (!newTicketMessage.trim() || !newTicketPhone.trim()) return;
 
     setIsSubmittingNew(true);
     try {
       const cleanPhone = newTicketPhone.replace(/\D/g, '').slice(-10);
-      const { error } = await supabase.from('support_messages').insert({
-        shop_id: newTicketShopId || null,
-        contact_info: cleanPhone || null,
+      const selectedShop = newTicketShopId ? shops.find((s) => s.id === newTicketShopId) : undefined;
+      await createSupportQuery({
+        phone: cleanPhone || newTicketPhone.trim(),
         message: newTicketMessage.trim(),
-        status: 'open',
+        shopId: newTicketShopId || undefined,
+        shopName: selectedShop?.name,
+        ownerName: selectedShop?.owner_name || undefined,
+        source: 'admin_console',
       });
-      if (error) throw error;
 
       setIsNewTicketOpen(false);
       setNewTicketMessage('');
       setNewTicketPhone('');
       setNewTicketShopId('');
+      onShowToast?.('Support ticket logged successfully');
       if (onRefresh) onRefresh();
     } catch (err) {
       console.error('Error creating ticket:', err);
@@ -273,7 +316,19 @@ export const SupportMessagesView: React.FC<SupportMessagesViewProps> = ({
           </p>
         </div>
 
-        <div className="flex items-center gap-2 self-start sm:self-auto">
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          {/* Search Input */}
+          <div className="relative">
+            <Search className="w-3.5 h-3.5 text-neutral-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search phone, shop, message..."
+              className="text-xs pl-8 pr-3 py-1.5 w-48 sm:w-56 rounded-lg border border-neutral-300 bg-white text-neutral-800 placeholder:text-neutral-400 focus:outline-none focus:border-[#D4621A] shadow-2xs"
+            />
+          </div>
+
           {/* Status Filter Dropdown (matching reference) */}
           <select
             value={statusFilter}
@@ -561,6 +616,17 @@ export const SupportMessagesView: React.FC<SupportMessagesViewProps> = ({
                 placeholder="Type resolution update note or agent feedback..."
                 className="w-full text-xs p-3 rounded-xl border border-[#D4621A]/30 focus:outline-none focus:ring-1 focus:ring-[#D4621A] bg-[#F8F3F0] text-black"
               />
+
+              <label className="flex items-center gap-2 text-xs text-neutral-700 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={sendNotification}
+                  onChange={(e) => setSendNotification(e.target.checked)}
+                  className="rounded border-[#D4621A]/40 text-[#D4621A] focus:ring-[#D4621A]"
+                />
+                <Bell className="w-3.5 h-3.5 text-[#D4621A]" />
+                <span>Send push &amp; in-app notification to merchant mobile app</span>
+              </label>
 
               <div className="flex items-center justify-end gap-2 pt-1">
                 <button
