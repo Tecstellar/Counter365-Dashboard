@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Sidebar } from '../components/Sidebar';
-import { Header, ExportFormat } from '../components/Header';
 import { LoginView } from '../components/auth/LoginView';
 import { ResetPasswordModal } from '../components/modals/ResetPasswordModal';
 import { AddUserAccountModal } from '../components/modals/AddUserAccountModal';
@@ -342,7 +341,7 @@ function MainDashboardContent() {
     setViewingShopDetail(shop);
   };
 
-  const handleExportCurrentView = (format: ExportFormat) => {
+  const handleExportCurrentView = (format: 'csv' | 'excel' | 'json' | 'print') => {
     let exportItems: Record<string, any>[] = [];
     let name = 'counterpro';
 
@@ -590,25 +589,14 @@ function MainDashboardContent() {
         onLogout={logout}
         onOpenPrivacy={openPrivacyPage}
         onOpenDeleteAccount={openDeleteAccountPage}
+        onAddUserAccount={() => setIsAddUserModalOpen(true)}
+        onOpenResetModal={() => setIsResetModalOpen(true)}
       />
 
       {/* Main Content Area */}
       <main className="flex-1 min-w-0 flex flex-col">
-        {/* Sticky Top Header Bar */}
-        <Header
-          title={viewingShopDetail ? viewingShopDetail.name : currentMeta[0]}
-          subtitle={viewingShopDetail ? `Shop ID: ${viewingShopDetail.id} • ${viewingShopDetail.city || 'Tamil Nadu'}` : currentMeta[1]}
-          onRefresh={handleManualRefresh}
-          onOpenResetModal={() => setIsResetModalOpen(true)}
-          onAddUserAccount={() => setIsAddUserModalOpen(true)}
-          onExportFormat={handleExportCurrentView}
-          isLoading={loading || isRefreshing}
-          adminUser={user ? { email: user.email, role: user.role, name: user.name } : null}
-          onLogout={logout}
-        />
-
         {/* Viewport */}
-        <div className="flex-1 p-[20px_24px_40px] flex flex-col gap-[20px]">
+        <div className="flex-1 p-[22px_24px_40px] flex flex-col gap-[20px]">
           {viewingShopDetail ? (
             <ShopDetailPage
               shop={viewingShopDetail}
