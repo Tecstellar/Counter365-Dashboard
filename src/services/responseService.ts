@@ -107,6 +107,76 @@ export function normalizeResponseCategory(
   return null;
 }
 
+export interface EffectiveCallResolution {
+  category: 'Positive' | 'Negative' | 'No Response' | null;
+  effectiveResponse: AdminResponse | null;
+  latestChronological: AdminResponse | null;
+  noResponseCount: number;
+  autoNegativeFromNoResponse: boolean;
+}
+
+/**
+ * Resolves the effective status across a shop's call history (newest-first):
+ * 1. If the merchant has ever answered (Positive or Negative), keep the latest answered
+ *    outcome even if subsequent calls went unanswered ("No Response").
+ * 2. If they have never answered and have 7+ unanswered calls, mark Negative automatically.
+ * 3. Otherwise (1..6 unanswered calls only), mark as "No Response".
+ */
+export function resolveEffectiveCallResponse(
+  responsesNewestFirst: AdminResponse[] = []
+): EffectiveCallResolution {
+  if (!Array.isArray(responsesNewestFirst) || responsesNewestFirst.length === 0) {
+    return {
+      category: null,
+      effectiveResponse: null,
+      latestChronological: null,
+      noResponseCount: 0,
+      autoNegativeFromNoResponse: false,
+    };
+  }
+
+  const sorted = [...responsesNewestFirst].sort(
+    (a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime()
+  );
+
+  const noResponseCount = sorted.filter(
+    (r) => normalizeResponseCategory(r) === 'No Response'
+  ).length;
+
+  const latestAnswered = sorted.find((r) => {
+    const cat = normalizeResponseCategory(r);
+    return cat === 'Positive' || cat === 'Negative';
+  });
+
+  if (latestAnswered) {
+    return {
+      category: normalizeResponseCategory(latestAnswered),
+      effectiveResponse: latestAnswered,
+      latestChronological: sorted[0],
+      noResponseCount,
+      autoNegativeFromNoResponse: false,
+    };
+  }
+
+  if (noResponseCount >= 7) {
+    return {
+      category: 'Negative',
+      effectiveResponse: sorted[0],
+      latestChronological: sorted[0],
+      noResponseCount,
+      autoNegativeFromNoResponse: true,
+    };
+  }
+
+  return {
+    category: normalizeResponseCategory(sorted[0]) || 'No Response',
+    effectiveResponse: sorted[0],
+    latestChronological: sorted[0],
+    noResponseCount,
+    autoNegativeFromNoResponse: false,
+  };
+}
+
 function cacheResponseLocally(record: AdminResponse) {
   if (typeof window === 'undefined') return;
   try {

@@ -293,13 +293,13 @@ export function Sidebar({
             </div>
           )}
 
-          {renderNavItem('dashboard', 'Founder Dashboard', LayoutDashboard)}
-          {renderNavItem('product_analytics', 'Product Analytics', Sparkles)}
+          {renderNavItem('overview', 'Overview', PieChart)}
           {renderNavItem('daily_user_metrics', 'Daily User Metrics', Users)}
           {renderNavItem('daily_bills', 'Daily Order Metrics', Receipt, billsCount)}
           {renderNavItem('revenue_trend', 'Revenue Trend', TrendingUp)}
           {renderNavItem('spend_on_ads', 'Spend on Ads', Megaphone)}
-          {renderNavItem('overview', 'Overview', PieChart)}
+          {renderNavItem('dashboard', 'Founder Dashboard', LayoutDashboard)}
+          {renderNavItem('product_analytics', 'Product Analytics', Sparkles)}
           {renderNavItem('customer_tracking', 'Customer Tracking', Users)}
           {renderNavItem('incomplete_signups', 'Incomplete signups', UserMinus)}
           {renderNavItem('account_deletions', 'Deleted users', UserX, deletionsCount)}
@@ -396,7 +396,6 @@ export function Sidebar({
           <div className="space-y-1">
             {renderNavItem('support_messages', 'Support', MessageSquare, undefined, true)}
             {renderNavItem('broadcasts', 'Broadcasts', Radio)}
-            {renderNavItem('promo_popups', 'Promo Popups', Layers)}
             {renderNavItem('scheduled_pushes', 'Scheduled Pushes', Clock)}
             {renderNavItem('push_notifications', 'Push Notifications', Bell)}
           </div>

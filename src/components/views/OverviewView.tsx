@@ -48,6 +48,7 @@ import {
   extractDealTier,
   extractWhatsappDemoSchedule,
   normalizeResponseCategory,
+  resolveEffectiveCallResponse,
 } from '../../services/responseService';
 import { getShopSubscriptionState, resolveShopOwnerName } from '../../utils/subscriptionStatus';
 import { SubscriptionStatusIcon, SubscriptionBadgeLegend } from '../common/SubscriptionStatusIcon';
@@ -86,6 +87,7 @@ export type OverviewFilterType =
   | 'follow_ups'
   | 'with_bills'
   | 'zero_bills'
+  | 'lt_10_bills'
   | 'high_orders'
   | 'near_limit'
   | 'with_customers'
@@ -401,12 +403,13 @@ export function OverviewView({
         activityLabel = diffDays === 0 ? 'Today' : diffDays === 1 ? '1 day ago' : `${diffDays} days ago`;
       }
 
-      // Latest customer response from database
+      // Effective customer response from database (Positive/Negative persists over later No Response; 7x No Response -> Negative)
       const shopResponses = [...(responsesByShop.get(shop.id) || [])].sort(
         (a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime()
       );
-      const latestResponse = shopResponses[0] || null;
-      const responseCategory = normalizeResponseCategory(latestResponse);
+      const resolution = resolveEffectiveCallResponse(shopResponses);
+      const latestResponse = resolution.effectiveResponse;
+      const responseCategory = resolution.category;
       const dealTier = extractDealTier(latestResponse);
       const isHotDeal = dealTier === 'Hot Deal';
       const whatsappDemoSchedule = extractWhatsappDemoSchedule(latestResponse);
@@ -469,6 +472,7 @@ export function OverviewView({
   const totalFollowUps = shopDataList.filter((s) => s.hasFollowUp).length;
   const shopsWithBills = shopDataList.filter((s) => s.orderCount > 0).length;
   const shopsZeroBills = shopDataList.filter((s) => s.orderCount === 0).length;
+  const shopsLt10Bills = shopDataList.filter((s) => s.orderCount < 10).length;
   const shopsHighOrders = shopDataList.filter((s) => s.orderCount >= 10).length;
   const shopsNearLimit = shopDataList.filter((s) => s.isNearLimit).length;
   const totalCustomersAdded = customers.length || shopDataList.reduce((acc, s) => acc + s.customerCount, 0);
@@ -524,6 +528,7 @@ export function OverviewView({
         if (activeFilter === 'follow_ups' && !item.hasFollowUp) return false;
         if (activeFilter === 'with_bills' && item.orderCount === 0) return false;
         if (activeFilter === 'zero_bills' && item.orderCount > 0) return false;
+        if (activeFilter === 'lt_10_bills' && item.orderCount >= 10) return false;
         if (activeFilter === 'high_orders' && item.orderCount < 10) return false;
         if (activeFilter === 'near_limit' && !item.isNearLimit) return false;
         if (activeFilter === 'with_customers' && item.customerCount === 0) return false;
@@ -812,6 +817,18 @@ export function OverviewView({
         </button>
 
         <button
+          onClick={() => handlePillClick('lt_10_bills')}
+          className={`px-3 py-1.5 rounded-full text-[12px] transition-all cursor-pointer border ${
+            activeFilter === 'lt_10_bills'
+              ? 'bg-[#EA580C] text-white border-[#EA580C] shadow-xs font-bold'
+              : 'bg-white border-[#EA580C]/30 text-black hover:bg-[#FFEDD5] hover:border-[#EA580C] font-bold shadow-2xs'
+          }`}
+          title="Filter shops with fewer than 10 bills"
+        >
+          &lt; 10 Bills <strong className={`ml-1 font-mono tabular-nums ${activeFilter === 'lt_10_bills' ? 'text-white' : 'text-black'}`}>{shopsLt10Bills.toLocaleString()}</strong>
+        </button>
+
+        <button
           onClick={() => handlePillClick('near_limit')}
           className={`px-3 py-1.5 rounded-full text-[12px] transition-all cursor-pointer border ${
             activeFilter === 'near_limit'
@@ -854,6 +871,7 @@ export function OverviewView({
               <option value="inactive">Inactive ({totalInactive})</option>
               <option value="pro_plan">Pro Plan ({totalProPlan})</option>
               <option value="free_plan">Free Plan ({totalFreePlan})</option>
+              <option value="lt_10_bills">&lt; 10 Bills ({shopsLt10Bills})</option>
               <option value="high_orders">10+ Bills ({shopsHighOrders})</option>
               <option value="with_bills">With Bills ({shopsWithBills})</option>
               <option value="zero_bills">Zero Bills ({shopsZeroBills})</option>
@@ -1075,20 +1093,24 @@ export function OverviewView({
                     className="hover:bg-slate-50/70 cursor-pointer transition-colors"
                   >
                     {/* 1. NAME */}
-                    <td className="py-2.5 px-3.5 font-medium text-slate-900 whitespace-nowrap">
+                    <td className="py-2.5 px-3.5 font-medium text-slate-900 whitespace-nowrap group">
                       <span className="inline-flex items-center gap-1.5">
-                        <span>{item.ownerName}</span>
+                        <span className="underline decoration-slate-300 underline-offset-2 group-hover:text-[#EA580C] group-hover:decoration-[#EA580C] transition-colors">
+                          {item.ownerName}
+                        </span>
                         <SubscriptionStatusIcon state={item.subState} size="sm" />
                       </span>
                     </td>
 
                     {/* 2. SHOP */}
                     <td
-                      className="py-2.5 px-3.5 font-normal text-slate-800 whitespace-nowrap max-w-[200px]"
+                      className="py-2.5 px-3.5 font-normal text-slate-800 whitespace-nowrap max-w-[200px] group"
                       title={item.shopName}
                     >
                       <div className="flex items-center gap-1.5">
-                        <span className="truncate">{item.shopName}</span>
+                        <span className="truncate underline decoration-slate-300 underline-offset-2 group-hover:text-[#EA580C] group-hover:decoration-[#EA580C] transition-colors">
+                          {item.shopName}
+                        </span>
                         <SubscriptionStatusIcon state={item.subState} size="xs" />
                       </div>
                     </td>

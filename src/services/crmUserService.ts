@@ -39,7 +39,6 @@ export const ALL_AVAILABLE_MODULES: { id: string; label: string; group: string }
   { id: 'test_accounts', label: 'Test Access Accounts', group: 'Workspace' },
   { id: 'support_messages', label: 'Support & Tickets', group: 'Engagement' },
   { id: 'broadcasts', label: 'Broadcasts', group: 'Engagement' },
-  { id: 'promo_popups', label: 'Promo Popups', group: 'Engagement' },
   { id: 'scheduled_pushes', label: 'Scheduled Pushes', group: 'Engagement' },
   { id: 'push_notifications', label: 'Push Notifications', group: 'Engagement' },
 ];

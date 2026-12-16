@@ -5,6 +5,7 @@ import {
   extractDealTier,
   extractWhatsappDemoSchedule,
   normalizeResponseCategory,
+  resolveEffectiveCallResponse,
 } from './responseService';
 import { isExcludedDemoShopName } from './shopsService';
 import { isShopTestAccount } from './testAccountsService';
@@ -137,13 +138,15 @@ function normalizeStateName(raw?: string | null): string {
   return s;
 }
 
-function deriveResponseStatusBadge(latest: AdminResponse | null): ResponseStatusBadge {
-  if (!latest) return 'Yet to call';
-  const cat = normalizeResponseCategory(latest);
-  const callType = (latest.response_type || '').trim().toLowerCase();
-  if (cat === 'Positive') return 'Positive';
-  if (cat === 'Negative') return 'Negative';
-  if (cat === 'No Response') {
+function deriveResponseStatusBadge(
+  effective: AdminResponse | null,
+  category: 'Positive' | 'Negative' | 'No Response' | null
+): ResponseStatusBadge {
+  if (!effective || !category) return 'Yet to call';
+  const callType = (effective.response_type || '').trim().toLowerCase();
+  if (category === 'Positive') return 'Positive';
+  if (category === 'Negative') return 'Negative';
+  if (category === 'No Response') {
     if (callType.includes('not reachable')) return 'Not reachable';
     if (callType.includes('no answer')) return 'No answer';
     return 'No response';
@@ -209,14 +212,21 @@ export function buildCustomerTrackingRoster(params: {
   // Production shops (exclude test accounts & demo seeds)
   const workingShops: Array<{ shop: Shop; deletionRecord: AccountDeletion | null }> = [];
   const matchedDeletionIds = new Set<string>();
+  const activeShopIds = new Set<string>();
+  const activeShopPhones = new Set<string>();
+  const linkedProfileIds = new Set<string>();
 
   shops.forEach((s) => {
     if (!s?.id || !s.name) return;
     if (isExcludedDemoShopName(s.name)) return;
+    activeShopIds.add(s.id);
+    if ((s as any).owner_id) linkedProfileIds.add((s as any).owner_id);
+    if (s.owner_profile_id) linkedProfileIds.add(s.owner_profile_id);
     const resolvedOwner = resolveShopOwnerName(s, profiles, shopMembers, bills);
     if (s.is_test_account || isShopTestAccount(s, testAccountIds, resolvedOwner)) return;
 
     const p10 = normalizePhone10(s.phone);
+    if (p10) activeShopPhones.add(p10);
     const idCandidates = [s.id, ...(s.duplicate_ids || [])];
     let matchedDel: AccountDeletion | null = null;
     for (const cid of idCandidates) {
@@ -233,6 +243,41 @@ export function buildCustomerTrackingRoster(params: {
     }
 
     workingShops.push({ shop: s, deletionRecord: matchedDel });
+  });
+
+  shopMembers.forEach((m) => {
+    if (!activeShopIds.has(m.shop_id)) return;
+    if (m.profile_id) linkedProfileIds.add(m.profile_id);
+    if (m.user_id) linkedProfileIds.add(m.user_id);
+  });
+
+  // Include incomplete-registration profiles (authenticated users who have not finished creating a shop yet)
+  profiles.forEach((p) => {
+    if (!p?.id || linkedProfileIds.has(p.id)) return;
+    const p10 = normalizePhone10(p.phone);
+    if (p10 && activeShopPhones.has(p10)) return;
+    const isDel =
+      deletedByShopId.has(p.id) ||
+      (Boolean(p10) && deletedByPhone.has(p10));
+    if (isDel) return;
+
+    const dt = new Date(p.created_at || Date.now());
+    const yyyy = !isNaN(dt.getTime()) ? dt.getFullYear() : 2026;
+    const mm = !isNaN(dt.getTime()) ? String(dt.getMonth() + 1).padStart(2, '0') : '01';
+    const shortUid = p.id.replace(/-/g, '').slice(0, 6).toUpperCase();
+    const synthIncompleteShop: Shop = {
+      id: p.id,
+      name: (p.full_name || (p as any).name || `CS${yyyy}${mm}${shortUid}`).trim(),
+      phone: p.phone || '',
+      owner_profile_id: p.id,
+      owner_name: (p.full_name || (p as any).name || '').trim() || undefined,
+      city: (p as any).city || '',
+      state: (p as any).state || 'Tamil Nadu',
+      is_active: true,
+      created_at: p.created_at || new Date().toISOString(),
+    };
+    if (isShopTestAccount(synthIncompleteShop, testAccountIds, synthIncompleteShop.owner_name || undefined)) return;
+    workingShops.push({ shop: synthIncompleteShop, deletionRecord: null });
   });
 
   // Include deleted accounts whose shop row was removed from `shops`
@@ -293,12 +338,15 @@ export function buildCustomerTrackingRoster(params: {
     const walkins = new Set(validBills.map((b) => b.customer_phone || b.customer_name).filter(Boolean)).size;
     const customersCount = Math.max(shopCustomers.length, walkins, shop.customer_count || 0);
 
-    // Profile Setup check: shop name is real (not blank or placeholder ID) & owner/location/activity exists
+    // Profile Setup check: shop belongs to `shops` with a real business name & owner/location/activity
+    const isRealShopRecord = activeShopIds.has(shop.id);
     const trimmedName = (shop.name || '').trim();
     const isPlaceholderName = /^(ts|cs)\d{6,}$/i.test(trimmedName) || trimmedName.length === 0;
     const hasOwnerInfo = ownerName && ownerName !== 'Shop Owner' && ownerName !== `${shop.name} Owner`;
     const profileSetup =
-      !isPlaceholderName && Boolean(hasOwnerInfo || shop.city || shop.address || ordersCount > 0);
+      isRealShopRecord &&
+      !isPlaceholderName &&
+      Boolean(hasOwnerInfo || shop.city || shop.address || ordersCount > 0);
 
     // Responses for this shop (newest first)
     const collectedResponses: AdminResponse[] = [];
@@ -314,15 +362,16 @@ export function buildCustomerTrackingRoster(params: {
       (a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime()
     );
 
-    const latestResponse = shopResponses[0] || null;
-    const responseCategory = normalizeResponseCategory(latestResponse);
-    const responseStatusBadge = deriveResponseStatusBadge(latestResponse);
+    const resolution = resolveEffectiveCallResponse(shopResponses);
+    const latestResponse = resolution.effectiveResponse;
+    const responseCategory = resolution.category;
+    const responseStatusBadge = deriveResponseStatusBadge(latestResponse, responseCategory);
     const dealTier = extractDealTier(latestResponse);
     const whatsappDemoSchedule = extractWhatsappDemoSchedule(latestResponse);
     const hasFollowUp = shopResponses.some(
       (r) => Boolean(r.follow_up_date) || Boolean(r.whatsapp_demo_date)
     );
-    const lastCalledAt = latestResponse?.created_at || null;
+    const lastCalledAt = resolution.latestChronological?.created_at || null;
     const lastCalledDateKey = getLocalDateKey(lastCalledAt);
 
     const isDeleted = Boolean(deletionRecord);
@@ -394,6 +443,7 @@ export function doesDateKeyMatchCallsWindow(
 
 export type CountBucketFilter =
   | 'all'
+  | 'lt_10'
   | '0'
   | '1'
   | '2'
@@ -408,6 +458,7 @@ export type CountBucketFilter =
 
 export function matchesCountBucket(count: number, bucket: CountBucketFilter): boolean {
   if (bucket === 'all') return true;
+  if (bucket === 'lt_10') return count < 10;
   if (bucket === '0') return count === 0;
   if (bucket === '1') return count === 1;
   if (bucket === '2') return count === 2;
@@ -461,8 +512,8 @@ export function computeCustomerTrackingSummary(
       return;
     }
 
-    const latestInWindow = matchingResponses[0];
-    const cat = normalizeResponseCategory(latestInWindow);
+    const resolution = resolveEffectiveCallResponse(matchingResponses);
+    const cat = resolution.category;
     responded += 1;
     if (
       matchingResponses.some((r) => Boolean(r.follow_up_date) || Boolean(r.whatsapp_demo_date))

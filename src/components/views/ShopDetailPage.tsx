@@ -2068,7 +2068,7 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
 
         return (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-3 animate-in fade-in duration-150">
-            <div className="bg-[#F8F3F0] rounded-2xl max-w-6xl w-full max-h-[92vh] shadow-2xl border border-[#D4621A]/30 overflow-hidden flex flex-col">
+            <div className="bg-[#F8F3F0] rounded-2xl w-[94vw] max-w-[600px] h-[600px] max-h-[90vh] shadow-2xl border border-[#D4621A]/30 overflow-hidden flex flex-col">
               {/* Compact Modal Header */}
               <div className="bg-[#D4621A] px-5 py-2.5 flex items-center justify-between shrink-0">
                 <div className="flex items-center gap-3 flex-wrap">
@@ -2108,14 +2108,14 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
                 </button>
               </div>
 
-              {/* Modal Body: Wide Two Columns (Preview Left + Compact Wide Form Right) */}
-              <div className="p-4 flex-1 min-h-0 overflow-y-auto flex flex-col lg:flex-row gap-4 bg-[#F8F3F0] text-xs">
-                {/* Left Column: Compact Preview */}
-                <div className="w-full lg:w-64 shrink-0 flex flex-col">
-                  <label className="text-[11px] font-bold text-black uppercase tracking-wider mb-1.5 block">
+              {/* Modal Body: Square-Proportioned Stacked Preview + Form */}
+              <div className="p-4 flex-1 min-h-0 overflow-y-auto flex flex-col gap-3 bg-[#F8F3F0] text-xs">
+                {/* Top Section: Compact Preview */}
+                <div className="w-full shrink-0 flex flex-col">
+                  <label className="text-[11px] font-bold text-black uppercase tracking-wider mb-1 block">
                     Preview ({callResponses.length})
                   </label>
-                  <div className="flex-1 bg-white/85 rounded-xl border border-[#D4621A]/20 p-2.5 min-h-[160px] max-h-[380px] overflow-y-auto flex flex-col justify-start space-y-2">
+                  <div className="bg-white/85 rounded-xl border border-[#D4621A]/20 p-2.5 max-h-[120px] overflow-y-auto flex flex-col justify-start space-y-2">
                     {callResponses.length === 0 ? (
                       <p className="text-xs text-black/50 text-center my-auto py-8">
                         No previous responses yet.

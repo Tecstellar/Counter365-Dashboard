@@ -36,6 +36,7 @@ import {
   fetchAllResponses,
   formatDealTierBadge,
   normalizeResponseCategory,
+  resolveEffectiveCallResponse,
 } from '../../services/responseService';
 import {
   buildCustomerTrackingRoster,
@@ -166,6 +167,7 @@ const QUICK_CLOSE_OPTIONS = [
 
 const COUNT_BUCKET_OPTIONS: Array<{ value: CountBucketFilter; label: string }> = [
   { value: 'all', label: 'All' },
+  { value: 'lt_10', label: 'Less than 10 (< 10)' },
   { value: '0', label: '0' },
   { value: '1', label: '1' },
   { value: '2', label: '2' },
@@ -575,8 +577,9 @@ export function CustomerTrackingView({
           todayKey
         )
       );
-      const latestInWindow = inWindowResponses[0] || null;
-      const categoryInWindow = normalizeResponseCategory(latestInWindow);
+      const resolution = resolveEffectiveCallResponse(inWindowResponses);
+      const latestInWindow = resolution.effectiveResponse;
+      const categoryInWindow = resolution.category;
       let statusBadgeInWindow: ResponseStatusBadge = 'Yet to call';
 
       if (inWindowResponses.length > 0 && latestInWindow) {
@@ -2500,7 +2503,7 @@ export function CustomerTrackingView({
           onClick={requestCloseAddResponse}
         >
           <div
-            className="bg-[#F8F3F0] rounded-2xl max-w-6xl w-full max-h-[92vh] shadow-2xl border border-[#EA580C]/30 overflow-hidden flex flex-col"
+            className="bg-[#F8F3F0] rounded-2xl w-[94vw] max-w-[600px] h-[600px] max-h-[90vh] shadow-2xl border border-[#EA580C]/30 overflow-hidden flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Modal Header */}
@@ -2550,14 +2553,14 @@ export function CustomerTrackingView({
               </button>
             </div>
 
-            {/* Modal Body: Preview Left + Conditional Form Right */}
-            <div className="p-4 flex-1 min-h-0 overflow-y-auto flex flex-col lg:flex-row gap-4 bg-[#F8F3F0] text-xs">
-              {/* Left Column: Previous Call Preview */}
-              <div className="w-full lg:w-72 shrink-0 flex flex-col">
-                <label className="text-[11px] font-bold text-black uppercase tracking-wider mb-1.5 block">
+            {/* Modal Body: Square-Proportioned Stacked Preview + Form */}
+            <div className="p-4 flex-1 min-h-0 overflow-y-auto flex flex-col gap-3 bg-[#F8F3F0] text-xs">
+              {/* Top Section: Previous Call Preview */}
+              <div className="w-full shrink-0 flex flex-col">
+                <label className="text-[11px] font-bold text-black uppercase tracking-wider mb-1 block">
                   Preview ({activeResponseRow.responses.length})
                 </label>
-                <div className="flex-1 bg-white/90 rounded-xl border border-[#EA580C]/20 p-2.5 min-h-[160px] max-h-[420px] overflow-y-auto flex flex-col gap-2">
+                <div className="bg-white/90 rounded-xl border border-[#EA580C]/20 p-2.5 max-h-[120px] overflow-y-auto flex flex-col gap-2">
                   {activeResponseRow.responses.length === 0 ? (
                     <p className="text-xs text-black/50 text-center my-auto py-8">
                       No previous responses yet.
