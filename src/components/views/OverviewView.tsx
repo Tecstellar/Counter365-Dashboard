@@ -68,6 +68,8 @@ interface OverviewViewProps {
 
 export type OverviewFilterType =
   | 'all'
+  | 'using_now'
+  | 'new_signups'
   | 'active'
   | 'inactive'
   | 'free_plan'
@@ -393,6 +395,8 @@ export function OverviewView({
     return shopDataList
       .filter((item) => {
         // Metric / Tab Filter
+        if (activeFilter === 'using_now' && item.activityLabel !== 'Live' && item.activityLabel !== 'Today') return false;
+        if (activeFilter === 'new_signups' && Date.now() - item.registeredDate.getTime() > 7 * 86400000) return false;
         if (activeFilter === 'active' && !item.isActive) return false;
         if (activeFilter === 'inactive' && item.isActive) return false;
         if (activeFilter === 'free_plan' && item.isPro) return false;
@@ -719,6 +723,36 @@ export function OverviewView({
       {/* 6. Action Filter Bar */}
       <div className="flex items-center justify-between flex-wrap gap-2 text-xs">
         <div className="flex items-center gap-2 flex-wrap">
+          {/* Shop View Presets Dropdown (IronDrobe Parity) */}
+          <div className="flex items-center gap-1.5 px-3 py-1 rounded-full border border-[#EA580C]/40 bg-white text-black shadow-2xs">
+            <span className="text-[11px] font-bold text-[#C2410C]">Shop view:</span>
+            <select
+              value={activeFilter}
+              onChange={(e) => handlePillClick(e.target.value as OverviewFilterType)}
+              className="text-xs font-bold text-black bg-transparent focus:outline-none cursor-pointer"
+            >
+              <option value="all">All shops ({totalRegistered})</option>
+              <option value="using_now">Using now (Live / Today)</option>
+              <option value="new_signups">New signups (Last 7 days)</option>
+              <option value="active">Active ({totalActive})</option>
+              <option value="inactive">Inactive ({totalInactive})</option>
+              <option value="pro_plan">Pro Plan ({totalProPlan})</option>
+              <option value="free_plan">Free Plan ({totalFreePlan})</option>
+              <option value="high_orders">10+ Bills ({shopsHighOrders})</option>
+              <option value="with_bills">With Bills ({shopsWithBills})</option>
+              <option value="zero_bills">Zero Bills ({shopsZeroBills})</option>
+              <option value="near_limit">Near Limit &gt;80 ({shopsNearLimit})</option>
+              <option value="positive">Positive ({totalPositive})</option>
+              <option value="hot_deal">Hot Deal ({totalHotDeal})</option>
+              <option value="negative">Negative ({totalNegative})</option>
+              <option value="no_response">No Response ({totalNoResponse})</option>
+              <option value="follow_ups">Follow-ups ({totalFollowUps})</option>
+              <option value="with_customers">Has Customers ({shopsWithCustomersCount})</option>
+              <option value="printer_enabled">Thermal Printer ({totalPrintersSetup})</option>
+              <option value="gst_enabled">GST Enabled ({totalGstEnabled})</option>
+            </select>
+          </div>
+
           <button
             onClick={() => {
               setActiveFilter('all');

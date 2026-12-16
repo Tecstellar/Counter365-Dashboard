@@ -62,7 +62,7 @@ export async function GET() {
       const { data: logs, error: logsErr } = await supabase
         .from('audit_logs')
         .select('*')
-        .in('action', ['crm_user.created', 'crm_user.deleted'])
+        .in('action', ['crm_user.created', 'crm_user.updated', 'crm_user.deleted'])
         .order('created_at', { ascending: true });
 
       if (!logsErr && logs) {
@@ -81,6 +81,15 @@ export async function GET() {
               allowed_modules: Array.isArray(meta.allowed_modules) ? meta.allowed_modules : [],
               created_by: meta.created_by || 'info@tecstellar.com',
               created_at: meta.created_at || log.created_at,
+            });
+          } else if (log.action === 'crm_user.updated') {
+            const existing = mergedMap.get(email) || {};
+            mergedMap.set(email, {
+              ...existing,
+              ...meta,
+              id: meta.id || existing.id || log.entity_id || log.id,
+              email,
+              password: meta.password || existing.password,
             });
           } else if (log.action === 'crm_user.deleted') {
             mergedMap.delete(email);
@@ -198,6 +207,74 @@ export async function POST(req: NextRequest) {
     writeLocalUsers([newAccount, ...current]);
 
     return NextResponse.json({ success: true, user: newAccount, syncedToSupabase });
+  } catch (err: any) {
+    return NextResponse.json({ success: false, error: err.message }, { status: 500 });
+  }
+}
+
+export async function PUT(req: NextRequest) {
+  try {
+    const body = await req.json();
+    const id = String(body.id || '').trim();
+    const email = String(body.email || '').trim().toLowerCase();
+    const name = String(body.name || '').trim();
+    const crm_role = body.crm_role === 'admin' ? 'admin' : 'staff';
+    const access_type = body.access_type === 'strict' ? 'strict' : 'full';
+    const allowed_modules = Array.isArray(body.allowed_modules) ? body.allowed_modules : [];
+    const password = typeof body.password === 'string' && body.password.trim().length >= 6 ? body.password.trim() : undefined;
+
+    if (!id && !email) {
+      return NextResponse.json({ success: false, error: 'id or email is required.' }, { status: 400 });
+    }
+    if (!name) {
+      return NextResponse.json({ success: false, error: 'Name is required.' }, { status: 400 });
+    }
+
+    const current = readLocalUsers();
+    const existing = current.find(
+      (u) => (id && u.id === id) || (email && String(u.email).toLowerCase() === email)
+    );
+    const updatedUser: any = {
+      ...(existing || {}),
+      id: id || existing?.id || `crm-usr-${Date.now()}`,
+      name,
+      email: email || existing?.email || '',
+      password: password || existing?.password,
+      crm_role,
+      access_type,
+      allowed_modules,
+      created_by: existing?.created_by || 'info@tecstellar.com',
+      created_at: existing?.created_at || new Date().toISOString(),
+    };
+
+    try {
+      const patchPayload: any = { name, crm_role, access_type, allowed_modules };
+      if (password) patchPayload.password = password;
+      if (id) await supabase.from('crm_user_accounts').update(patchPayload).eq('id', id);
+      else if (email) await supabase.from('crm_user_accounts').update(patchPayload).eq('email', email);
+    } catch {
+      // ignore if table unavailable
+    }
+
+    try {
+      await supabase.from('audit_logs').insert([
+        {
+          action: 'crm_user.updated',
+          entity_type: 'crm_user_account',
+          entity_id: updatedUser.id,
+          metadata: updatedUser,
+        },
+      ]);
+    } catch {
+      // ignore
+    }
+
+    const nextList = existing
+      ? current.map((u) => ((u.id === existing.id || String(u.email).toLowerCase() === updatedUser.email) ? updatedUser : u))
+      : [updatedUser, ...current];
+    writeLocalUsers(nextList);
+
+    return NextResponse.json({ success: true, user: updatedUser });
   } catch (err: any) {
     return NextResponse.json({ success: false, error: err.message }, { status: 500 });
   }

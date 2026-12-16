@@ -38,11 +38,13 @@ export type NavView =
   | 'reports_bi'
   | 'support_messages'
   | 'broadcasts'
+  | 'promo_popups'
   | 'push_notifications'
   | 'scheduled_pushes'
   | 'subscription_plans'
   | 'salons_360'
   | 'staff_access'
+  | 'crm_users'
   | 'geography'
   | 'privacy'
   | 'product_analytics';

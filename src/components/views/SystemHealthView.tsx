@@ -49,6 +49,7 @@ export interface ShopHealthMetric {
   billCount: number;
   customerCount: number;
   appointmentCount: number;
+  daysIdle: number;
   healthScore: number;
   status: 'thriving' | 'attention' | 'at_risk';
   healthLabel: string;
@@ -181,6 +182,14 @@ export const SystemHealthView: React.FC<SystemHealthViewProps> = ({
         insights = 'Zero staff and zero bills generated';
       }
 
+      const createdTs = shop.created_at ? new Date(shop.created_at).getTime() : Date.now();
+      const shopBills = bills.filter((b) => b.shop_id === shop.id);
+      const latestBillTs =
+        shopBills.length > 0
+          ? Math.max(...shopBills.map((b) => new Date(b.created_at || createdTs).getTime()))
+          : createdTs;
+      const daysIdle = Math.max(0, Math.floor((Date.now() - latestBillTs) / 86400000));
+
       return {
         shop,
         id: shop.id,
@@ -191,6 +200,7 @@ export const SystemHealthView: React.FC<SystemHealthViewProps> = ({
         billCount,
         customerCount,
         appointmentCount,
+        daysIdle,
         healthScore: score,
         status,
         healthLabel,
@@ -198,7 +208,7 @@ export const SystemHealthView: React.FC<SystemHealthViewProps> = ({
         created_at: shop.created_at,
       };
     });
-  }, [deduplicatedShops]);
+  }, [deduplicatedShops, bills]);
 
   // Handle Preset Click
   const handlePreset = (preset: 'all' | 'today' | 'yesterday' | '7d' | '30d') => {
@@ -344,9 +354,9 @@ export const SystemHealthView: React.FC<SystemHealthViewProps> = ({
     },
     {
       key: 'metrics',
-      header: 'Operational Metrics',
+      header: 'Operational Metrics & Idle',
       render: (item) => (
-        <div className="grid grid-cols-3 gap-2 text-center font-mono text-xs">
+        <div className="grid grid-cols-4 gap-1.5 text-center font-mono text-xs">
           <div className="p-1.5 rounded-lg bg-orange-50/70 border border-orange-200/60 shadow-2xs">
             <span className="text-[10px] text-slate-600 block font-sans font-semibold">Staff</span>
             <span className="font-black text-[#C2410C] text-xs">{item.staffCount}</span>
@@ -358,6 +368,10 @@ export const SystemHealthView: React.FC<SystemHealthViewProps> = ({
           <div className="p-1.5 rounded-lg bg-orange-50/70 border border-orange-200/60 shadow-2xs">
             <span className="text-[10px] text-slate-600 block font-sans font-semibold">Clients</span>
             <span className="font-black text-[#C2410C] text-xs">{item.customerCount}</span>
+          </div>
+          <div className="p-1.5 rounded-lg bg-slate-50 border border-slate-200 shadow-2xs">
+            <span className="text-[10px] text-slate-600 block font-sans font-semibold">Days idle</span>
+            <span className="font-black text-slate-900 text-xs">{item.daysIdle}d</span>
           </div>
         </div>
       ),
@@ -552,35 +566,39 @@ export const SystemHealthView: React.FC<SystemHealthViewProps> = ({
         </div>
       </div>
 
-      {/* Primary KPI Cards for Shops Health */}
+      {/* Primary Clickable KPI Cards for Shops Health (IronDrobe Parity) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <KPICard
           title="Total Shops"
           value={totalShops}
-          subtitle="Active connected locations"
+          subtitle="Click to show all locations"
           icon={Building2}
           tone="brand"
+          onClick={() => setHealthStatusFilter('all')}
         />
         <KPICard
           title="Thriving & Active"
           value={thrivingCount}
-          subtitle="Staff & billing cadence active"
+          subtitle="Click to filter thriving shops"
           icon={CheckCircle2}
           tone="signup"
+          onClick={() => setHealthStatusFilter('thriving')}
         />
         <KPICard
           title="Needs Attention"
           value={attentionCount}
-          subtitle="Missing staff or low bills"
+          subtitle="Click to filter needs attention"
           icon={AlertTriangle}
           tone="order-warn"
+          onClick={() => setHealthStatusFilter('attention')}
         />
         <KPICard
-          title="Avg Health Score"
-          value={`${avgHealthScore}%`}
-          subtitle="Network vitality index"
+          title="At Risk / Dormant"
+          value={atRiskCount}
+          subtitle={`Avg score ${avgHealthScore}% — click to filter`}
           icon={TrendingUp}
-          tone="revenue"
+          tone="order-risk"
+          onClick={() => setHealthStatusFilter('at_risk')}
         />
       </div>
 

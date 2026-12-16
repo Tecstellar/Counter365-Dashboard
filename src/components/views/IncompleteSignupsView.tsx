@@ -51,13 +51,26 @@ export function IncompleteSignupsView({
   profiles = [],
   shopMembers = [],
   accountDeletions = [],
+  onOpenShopDrawer,
   onRefresh,
   onShowToast,
 }: IncompleteSignupsViewProps) {
+  const [sectionView, setSectionView] = useState<'otp_dropoffs' | 'incomplete_profiles'>('otp_dropoffs');
   const [activeTab, setActiveTab] = useState<'7days' | '30days' | '90days' | 'all'>('30days');
   const [statusFilter, setStatusFilter] = useState<'all' | 'expired' | 'pending' | 'wrong' | 'blocked'>('all');
   const [deleteTargetSession, setDeleteTargetSession] = useState<IncompleteSession | null>(null);
   const [deletedSessionIds, setDeletedSessionIds] = useState<string[]>([]);
+
+  // Incomplete Profiles (IronDrobe Parity: registered shops missing full owner/location/setup)
+  const incompleteProfileShops = useMemo(() => {
+    return shops.filter((s) => {
+      const n = (s.name || '').trim();
+      const isPlaceholder = !n || /^(ts|cs)\d{6,}$/i.test(n);
+      const missingCity = !(s.city || '').trim();
+      const missingOwner = !(s.owner_name || '').trim() && !s.owner_profile?.full_name;
+      return isPlaceholder || (missingCity && missingOwner);
+    });
+  }, [shops]);
 
   // Derive real incomplete signups purely from real Supabase profiles
   const baseSessions: IncompleteSession[] = useMemo(() => {
@@ -214,16 +227,100 @@ export function IncompleteSignupsView({
           </p>
         </div>
 
-        {onRefresh && (
+        <div className="flex items-center gap-2">
           <button
-            onClick={onRefresh}
-            className="px-3.5 py-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700 transition-colors shadow-2xs flex items-center gap-1.5 cursor-pointer"
+            type="button"
+            onClick={() => setSectionView('otp_dropoffs')}
+            className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
+              sectionView === 'otp_dropoffs'
+                ? 'bg-[#EA580C] text-white'
+                : 'bg-white border border-gray-200 text-gray-700 hover:bg-gray-50'
+            }`}
           >
-            <RotateCw className="w-3.5 h-3.5 text-gray-500" />
-            <span>Refresh</span>
+            OTP Drop-offs ({baseSessions.length})
           </button>
-        )}
+          <button
+            type="button"
+            onClick={() => setSectionView('incomplete_profiles')}
+            className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
+              sectionView === 'incomplete_profiles'
+                ? 'bg-[#EA580C] text-white'
+                : 'bg-white border border-gray-200 text-gray-700 hover:bg-gray-50'
+            }`}
+          >
+            Incomplete Profiles ({incompleteProfileShops.length})
+          </button>
+          {onRefresh && (
+            <button
+              onClick={onRefresh}
+              className="px-3.5 py-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700 transition-colors shadow-2xs flex items-center gap-1.5 cursor-pointer"
+            >
+              <RotateCw className="w-3.5 h-3.5 text-gray-500" />
+              <span>Refresh</span>
+            </button>
+          )}
+        </div>
       </div>
+
+      {sectionView === 'incomplete_profiles' && (
+        <div className="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
+          <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+            <div>
+              <h3 className="text-sm font-bold text-slate-900 m-0">Incomplete Shop Profiles</h3>
+              <p className="text-[11px] text-slate-500 m-0">
+                Registered shops missing complete business profile or owner details.
+              </p>
+            </div>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr className="border-b border-slate-200 bg-slate-50 text-[10.5px] font-bold uppercase text-slate-500">
+                  <th className="py-2.5 px-4">SHOP NAME</th>
+                  <th className="py-2.5 px-4">PHONE</th>
+                  <th className="py-2.5 px-4">CITY / STATE</th>
+                  <th className="py-2.5 px-4">REGISTERED</th>
+                  <th className="py-2.5 px-4 text-right">ACTION</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {incompleteProfileShops.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="py-10 text-center text-slate-400">
+                      All registered shops have complete basic profile information.
+                    </td>
+                  </tr>
+                ) : (
+                  incompleteProfileShops.map((shop) => (
+                    <tr key={shop.id} className="hover:bg-slate-50/70">
+                      <td className="py-2.5 px-4 font-bold text-slate-900">{shop.name || 'Unnamed Shop'}</td>
+                      <td className="py-2.5 px-4 text-slate-700">{shop.phone || '—'}</td>
+                      <td className="py-2.5 px-4 text-slate-500">
+                        {[shop.city, shop.state].filter(Boolean).join(', ') || 'Missing location'}
+                      </td>
+                      <td className="py-2.5 px-4 text-slate-500">{formatDateTime(shop.created_at)}</td>
+                      <td className="py-2.5 px-4 text-right">
+                        {onOpenShopDrawer && (
+                          <button
+                            type="button"
+                            onClick={() => onOpenShopDrawer(shop)}
+                            className="px-3 py-1 rounded-md bg-[#EA580C] hover:bg-[#C2410C] text-white text-[11px] font-bold cursor-pointer"
+                          >
+                            Open profile
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {sectionView === 'otp_dropoffs' && (
+      <>
 
       {/* 2. DROP-OFF SUMMARY - Strict Single Theme (#EA580C) */}
       <div className="bg-[#F8F3F0] rounded-2xl p-5 border border-[#EA580C]/20 shadow-2xs">
@@ -457,6 +554,8 @@ export function IncompleteSignupsView({
           </table>
         </div>
       </div>
+      </>
+      )}
 
       {/* Delete Confirmation Modal */}
       {deleteTargetSession && (

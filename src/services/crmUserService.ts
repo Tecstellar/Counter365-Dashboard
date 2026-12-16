@@ -16,6 +16,7 @@ const CRM_USERS_STORAGE_KEY = 'counterpro_crm_user_accounts';
 
 export const ALL_AVAILABLE_MODULES: { id: string; label: string; group: string }[] = [
   { id: 'dashboard', label: 'Founder Dashboard', group: 'Workspace' },
+  { id: 'product_analytics', label: 'Product Analytics', group: 'Workspace' },
   { id: 'daily_user_metrics', label: 'Daily User Metrics', group: 'Workspace' },
   { id: 'daily_bills', label: 'Daily Order Metrics', group: 'Workspace' },
   { id: 'revenue_trend', label: 'Revenue Trend', group: 'Workspace' },
@@ -24,7 +25,6 @@ export const ALL_AVAILABLE_MODULES: { id: string; label: string; group: string }
   { id: 'customer_tracking', label: 'Customer Tracking', group: 'Workspace' },
   { id: 'incomplete_signups', label: 'Incomplete Signups', group: 'Workspace' },
   { id: 'account_deletions', label: 'Deleted Users', group: 'Workspace' },
-  { id: 'test_accounts', label: 'Test Accounts', group: 'Workspace' },
   { id: 'app_telemetry', label: 'Touch Heatmap (App Activity)', group: 'App Activity' },
   { id: 'diagnostic_logs', label: 'App Bugs (App Activity)', group: 'App Activity' },
   { id: 'salons_360', label: 'Shop Directory', group: 'Shop Analytics' },
@@ -35,10 +35,13 @@ export const ALL_AVAILABLE_MODULES: { id: string; label: string; group: string }
   { id: 'purchases', label: 'Payment History', group: 'Shop Analytics' },
   { id: 'system_health', label: 'Shop Health', group: 'Shop Analytics' },
   { id: 'reports_bi', label: 'Analytics', group: 'Shop Analytics' },
-  { id: 'broadcasts', label: 'Broadcasts & Pop-ups', group: 'Engagement' },
-  { id: 'push_notifications', label: 'Push Notifications', group: 'Engagement' },
-  { id: 'scheduled_pushes', label: 'Scheduled Pushes', group: 'Engagement' },
+  { id: 'crm_users', label: 'CRM Added Users', group: 'Workspace' },
+  { id: 'test_accounts', label: 'Test Access Accounts', group: 'Workspace' },
   { id: 'support_messages', label: 'Support & Tickets', group: 'Engagement' },
+  { id: 'broadcasts', label: 'Broadcasts', group: 'Engagement' },
+  { id: 'promo_popups', label: 'Promo Popups', group: 'Engagement' },
+  { id: 'scheduled_pushes', label: 'Scheduled Pushes', group: 'Engagement' },
+  { id: 'push_notifications', label: 'Push Notifications', group: 'Engagement' },
 ];
 
 export const SUPER_ADMIN_ACCOUNT: CrmUserAccount = {
@@ -220,6 +223,34 @@ export async function createCrmUserAccount(
   }
 
   return { success: true, user: newAccount };
+}
+
+export async function updateCrmUserAccount(
+  account: Pick<CrmUserAccount, 'id' | 'email' | 'name' | 'crm_role' | 'access_type' | 'allowed_modules'> & {
+    password?: string;
+  }
+): Promise<{ success: boolean; user?: CrmUserAccount; error?: string }> {
+  try {
+    if (typeof window !== 'undefined') {
+      const res = await fetch('/api/admin/crm-users', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(account),
+      });
+      const payload = await res.json();
+      if (res.ok && payload?.success && payload.user) {
+        const current = getLocalCrmUserAccounts();
+        const next = current.map((u) => (u.id === account.id || u.email.toLowerCase() === account.email.toLowerCase() ? payload.user : u));
+        saveLocalCrmUserAccounts(next);
+        window.dispatchEvent(new CustomEvent('counterpro_crm_users_updated'));
+        return { success: true, user: payload.user };
+      }
+      return { success: false, error: payload?.error || 'Failed to update user account.' };
+    }
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Failed to update user account.' };
+  }
+  return { success: false, error: 'Unsupported environment.' };
 }
 
 export async function deleteCrmUserAccount(id: string): Promise<boolean> {

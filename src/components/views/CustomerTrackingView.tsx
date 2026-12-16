@@ -7,18 +7,16 @@ import {
   Printer,
   RefreshCw,
   Search,
-  Calendar,
   User,
   Clock,
   Check,
   X,
   MessageCircle,
-  Play,
-  Pause,
   RotateCcw,
-  Plus,
   Image as ImageIcon,
-  ArrowDownUp,
+  AlertTriangle,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import {
   AccountDeletion,
@@ -28,6 +26,7 @@ import {
   Profile,
   Shop,
   ShopMember,
+  Staff,
 } from '../../types/database';
 import { fetchCrmUserAccounts, CrmUserAccount } from '../../services/crmUserService';
 import {
@@ -35,24 +34,30 @@ import {
   extractDealTier,
   extractWhatsappDemoSchedule,
   fetchAllResponses,
+  formatDealTierBadge,
   normalizeResponseCategory,
 } from '../../services/responseService';
 import {
   buildCustomerTrackingRoster,
   computeCustomerTrackingSummary,
+  CountBucketFilter,
   CustomerTrackingRow,
   doesDateKeyMatchCallsWindow,
   fetchCustomerTrackingSnapshot,
   getLocalDateKey,
+  matchesCountBucket,
+  ResponseStatusBadge,
   submitCustomerTrackingResponse,
 } from '../../services/customerTrackingService';
 import { getShopSubscriptionState } from '../../utils/subscriptionStatus';
 import { SubscriptionStatusIcon } from '../common/SubscriptionStatusIcon';
+import { ShopDetailDrawer } from '../modals/ShopDetailDrawer';
 import { useAuth } from '../../context/AuthContext';
 
 interface CustomerTrackingViewProps {
   customers?: Customer[];
   shops?: Shop[];
+  staff?: Staff[];
   bills?: Bill[];
   profiles?: Profile[];
   shopMembers?: ShopMember[];
@@ -77,6 +82,17 @@ type RosterTabKey =
   | 'negative'
   | 'daily_report';
 
+type CallDetailsSubTab =
+  | 'all'
+  | 'followups'
+  | 'responded'
+  | 'no_response'
+  | 'positive'
+  | 'negative'
+  | 'hot_lead'
+  | 'wa_followup'
+  | 'yet_to_call';
+
 export interface CallLog {
   id: string;
   shopId?: string;
@@ -90,6 +106,7 @@ export interface CallLog {
   callStatus: string;
   response: 'Positive' | 'Negative' | 'No Response' | '—';
   dealTier?: string;
+  positiveLevelBadge: string;
   demo: string;
   whatsappDemoSchedule?: string;
   source: string;
@@ -97,6 +114,9 @@ export interface CallLog {
   durationSeconds: number;
   feedback: string;
   notes: string;
+  reporter: string;
+  hasFollowUp: boolean;
+  quickCloseStatus?: string;
   rawDate: string;
 }
 
@@ -112,7 +132,52 @@ export interface EmployeeStat {
   notReachable: number;
   totalDurationSeconds: number;
   avgDuration: string;
+  totalDurationFormatted: string;
 }
+
+const ROWS_PER_PAGE = 50;
+
+const SOURCE_OPTIONS = [
+  'WhatsApp',
+  'Google Search',
+  'Instagram / Social Media',
+  'Friend / Referral',
+  'Cold Call / Direct Outreach',
+  'Walk-in / Flyer',
+  'Other',
+];
+
+const BUSINESS_TYPES = [
+  'Tea Shop',
+  'Bakery',
+  'Cafe',
+  'Fast Food',
+  'Restaurant',
+  'Retail / Grocery',
+  'Other',
+];
+
+const QUICK_CLOSE_OPTIONS = [
+  'Demo completed',
+  'Demo completed, moving to Hot Lead',
+  'Not interested',
+  'No response on WhatsApp',
+];
+
+const COUNT_BUCKET_OPTIONS: Array<{ value: CountBucketFilter; label: string }> = [
+  { value: 'all', label: 'All' },
+  { value: '0', label: '0' },
+  { value: '1', label: '1' },
+  { value: '2', label: '2' },
+  { value: '3', label: '3' },
+  { value: '4', label: '4' },
+  { value: '5', label: '5' },
+  { value: '6-10', label: '6-10' },
+  { value: '11-15', label: '11-15' },
+  { value: '16-20', label: '16-20' },
+  { value: '21-100', label: '21-100' },
+  { value: 'gt_100', label: 'Above 100' },
+];
 
 function formatLocalDateTimeInput(d: Date = new Date()): string {
   const yyyy = d.getFullYear();
@@ -164,6 +229,7 @@ function formatAvgDuration(totalSeconds: number, count: number): string {
 
 export function CustomerTrackingView({
   shops = [],
+  staff = [],
   bills = [],
   customers = [],
   profiles = [],
@@ -173,8 +239,6 @@ export function CustomerTrackingView({
   deletions = [],
   testAccountIds = new Set<string>(),
   loading: externalLoading = false,
-  onOpenShopDrawer,
-  onSelectSalon,
   onRefresh,
   onShowToast,
 }: CustomerTrackingViewProps) {
@@ -187,7 +251,7 @@ export function CustomerTrackingView({
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [refreshKey, setRefreshKey] = useState<number>(0);
 
-  // Roster View Filters (matching reference screenshot)
+  // Roster View Filters (matching IronDrobe)
   const [activeTab, setActiveTab] = useState<RosterTabKey>('all');
   const [callsWindow, setCallsWindow] = useState<string>('all'); // 'all' | 'today' | 'YYYY-MM' | 'custom'
   const [customFromDate, setCustomFromDate] = useState<string>('');
@@ -196,17 +260,24 @@ export function CustomerTrackingView({
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [stateFilter, setStateFilter] = useState<string>('all');
   const [cityFilter, setCityFilter] = useState<string>('all');
-  const [activeFilter, setActiveFilter] = useState<'all' | 'active' | 'inactive'>('all');
+  const [activeFilter, setActiveFilter] = useState<'all' | 'active' | 'inactive' | 'paid' | 'free'>('all');
   const [premiumFilter, setPremiumFilter] = useState<'all' | 'premium' | 'free'>('all');
   const [profileSetupFilter, setProfileSetupFilter] = useState<'all' | 'complete' | 'incomplete'>('all');
   const [deletedFilter, setDeletedFilter] = useState<'not_deleted' | 'all' | 'deleted'>('not_deleted');
-  const [ordersFilter, setOrdersFilter] = useState<'all' | 'has_orders' | 'zero_orders'>('all');
-  const [customersFilter, setCustomersFilter] = useState<'all' | 'has_customers' | 'zero_customers'>('all');
+  const [ordersFilter, setOrdersFilter] = useState<CountBucketFilter>('all');
+  const [customersFilter, setCustomersFilter] = useState<CountBucketFilter>('all');
   const [dateJoinedSort, setDateJoinedSort] = useState<'desc' | 'asc'>('desc');
+  const [rosterPage, setRosterPage] = useState<number>(1);
 
-  // Daily Call Report subview filters
+  // Daily Call Report Filters & Pagination
   const [reportDateFilter, setReportDateFilter] = useState<string>('');
   const [reportEmployeeFilter, setReportEmployeeFilter] = useState<string>('all');
+  const [reportSubTab, setReportSubTab] = useState<CallDetailsSubTab>('all');
+  const [reportPage, setReportPage] = useState<number>(1);
+  const [closingCallId, setClosingCallId] = useState<string | null>(null);
+
+  // In-Page Shop Detail Drawer (preserves Customer Tracking filters & pagination)
+  const [drawerShop, setDrawerShop] = useState<Shop | null>(null);
 
   // Photo Lightbox Modal
   const [previewPhoto, setPreviewPhoto] = useState<{ name: string; url: string } | null>(null);
@@ -214,11 +285,11 @@ export function CustomerTrackingView({
   // Inline Add Response Modal State
   const [activeResponseRow, setActiveResponseRow] = useState<CustomerTrackingRow | null>(null);
   const [callStatus, setCallStatus] = useState<'Answered' | 'No Answer' | 'Not Reachable'>('Answered');
-  const [responseSentiment, setResponseSentiment] = useState<'Positive' | 'Negative' | 'No Response'>('Positive');
+  const [responseSentiment, setResponseSentiment] = useState<'Positive' | 'Negative' | 'No Response' | ''>('');
   const [dealTier, setDealTier] = useState<'Hot Deal' | 'Average' | 'Okay' | ''>('');
   const [responseFormError, setResponseFormError] = useState<string>('');
   const [leadSource, setLeadSource] = useState<string>('');
-  const [demoStatus, setDemoStatus] = useState<'No Demo' | 'Call Demo' | 'WhatsApp Demo'>('No Demo');
+  const [demoStatus, setDemoStatus] = useState<'WhatsApp Demo' | 'Call Demo' | 'No Demo'>('No Demo');
   const [whatsappDemoDate, setWhatsappDemoDate] = useState<string>(() => {
     const t = new Date();
     t.setDate(t.getDate() + 1);
@@ -226,6 +297,8 @@ export function CustomerTrackingView({
   });
   const [whatsappDemoHour, setWhatsappDemoHour] = useState<string>('10 AM');
   const [whatsappDemoMin, setWhatsappDemoMin] = useState<string>('00');
+  const [businessType, setBusinessType] = useState<string>('');
+  const [customerReason, setCustomerReason] = useState<string>('');
   const [customerFeedback, setCustomerFeedback] = useState<string>('');
   const [responseNotes, setResponseNotes] = useState<string>('');
   const [responseDate, setResponseDate] = useState<string>(() => formatLocalDateTimeInput(new Date()));
@@ -236,8 +309,9 @@ export function CustomerTrackingView({
   const [followUpMin, setFollowUpMin] = useState<string>('');
   const [followUpPriority, setFollowUpPriority] = useState<string>('Medium');
   const [timerSeconds, setTimerSeconds] = useState<number>(0);
-  const [isTimerRunning, setIsTimerRunning] = useState<boolean>(false);
   const [isSavingResponse, setIsSavingResponse] = useState<boolean>(false);
+  const [isDirty, setIsDirty] = useState<boolean>(false);
+  const [showUnsavedPrompt, setShowUnsavedPrompt] = useState<boolean>(false);
 
   const loggedInEmployeeName = useMemo(() => {
     if (user?.name && user.name.trim()) return user.name.trim();
@@ -251,25 +325,43 @@ export function CustomerTrackingView({
 
   const loggedInEmployeeEmail = user?.email || 'support@tecstellar.com';
 
-  const handleSelectShop = (shop: Shop) => {
-    if (onSelectSalon) onSelectSalon(shop);
-    else if (onOpenShopDrawer) onOpenShopDrawer(shop);
-  };
-
-  // Timer tick when modal open
+  // Auto-ticking Response Timer while Add Response modal is open
   useEffect(() => {
-    if (!activeResponseRow || !isTimerRunning) return;
+    if (!activeResponseRow) return;
     const id = setInterval(() => {
       setTimerSeconds((s) => s + 1);
     }, 1000);
     return () => clearInterval(id);
-  }, [activeResponseRow, isTimerRunning]);
+  }, [activeResponseRow]);
+
+  // Reset pagination whenever roster filters change
+  useEffect(() => {
+    setRosterPage(1);
+  }, [
+    activeTab,
+    callsWindow,
+    customFromDate,
+    customToDate,
+    searchQuery,
+    stateFilter,
+    cityFilter,
+    activeFilter,
+    premiumFilter,
+    profileSetupFilter,
+    deletedFilter,
+    ordersFilter,
+    customersFilter,
+  ]);
+
+  useEffect(() => {
+    setReportPage(1);
+  }, [callsWindow, customFromDate, customToDate, reportDateFilter, reportEmployeeFilter, reportSubTab]);
 
   const openAddResponseModal = (row: CustomerTrackingRow) => {
     const now = new Date();
     setActiveResponseRow(row);
     setCallStatus('Answered');
-    setResponseSentiment('Positive');
+    setResponseSentiment('');
     setDealTier('');
     setResponseFormError('');
     setLeadSource('');
@@ -279,6 +371,8 @@ export function CustomerTrackingView({
     setWhatsappDemoDate(tomorrow.toISOString().slice(0, 10));
     setWhatsappDemoHour('10 AM');
     setWhatsappDemoMin('00');
+    setBusinessType(row.shop.shop_type || '');
+    setCustomerReason('');
     setCustomerFeedback('');
     setResponseNotes('');
     setAddResponseOpenedAt(now);
@@ -289,15 +383,26 @@ export function CustomerTrackingView({
     setFollowUpMin('');
     setFollowUpPriority('Medium');
     setTimerSeconds(0);
-    setIsTimerRunning(true);
+    setIsDirty(false);
+    setShowUnsavedPrompt(false);
+  };
+
+  const requestCloseAddResponse = () => {
+    if (isDirty) {
+      setShowUnsavedPrompt(true);
+    } else {
+      setActiveResponseRow(null);
+      setShowUnsavedPrompt(false);
+    }
   };
 
   const handleSelectCallStatus = (status: 'Answered' | 'No Answer' | 'Not Reachable') => {
     setCallStatus(status);
+    setIsDirty(true);
     setResponseFormError('');
     if (status === 'Answered') {
       if (responseSentiment === 'No Response') {
-        setResponseSentiment('Positive');
+        setResponseSentiment('');
       }
     } else {
       setResponseSentiment('No Response');
@@ -344,7 +449,6 @@ export function CustomerTrackingView({
         fetchAllResponses().catch(() => [] as AdminResponse[]),
       ]);
 
-      // Merge responses cleanly (client cache + backend snapshot + Supabase)
       const byId = new Map<string, AdminResponse>();
       if (snapshotRes?.success && Array.isArray(snapshotRes.responses)) {
         snapshotRes.responses.forEach((r) => {
@@ -371,7 +475,7 @@ export function CustomerTrackingView({
     loadBackendData();
   }, [refreshKey, loadBackendData]);
 
-  // Build unified live roster: prefers freshly fetched props when available, merged with latest responses & backend deletions
+  // Unified live roster
   const roster = useMemo(() => {
     if (shops.length > 0) {
       return buildCustomerTrackingRoster({
@@ -388,7 +492,6 @@ export function CustomerTrackingView({
       });
     }
     if (serverRoster && serverRoster.length > 0) {
-      // Overlay latest client responses onto serverRoster
       const byShop = new Map<string, AdminResponse[]>();
       responses.forEach((r) => {
         if (!r?.shop_id) return;
@@ -398,18 +501,20 @@ export function CustomerTrackingView({
       return serverRoster.map((row) => {
         const latestList = byShop.get(row.shopId);
         if (!latestList || latestList.length === 0) return row;
-        return buildCustomerTrackingRoster({
-          shops: [row.shop],
-          profiles,
-          shopMembers,
-          bills,
-          customers,
-          subscriptions,
-          payments,
-          deletions,
-          responses: latestList,
-          testAccountIds,
-        })[0] || row;
+        return (
+          buildCustomerTrackingRoster({
+            shops: [row.shop],
+            profiles,
+            shopMembers,
+            bills,
+            customers,
+            subscriptions,
+            payments,
+            deletions,
+            responses: latestList,
+            testAccountIds,
+          })[0] || row
+        );
       });
     }
     return [];
@@ -427,7 +532,13 @@ export function CustomerTrackingView({
     serverRoster,
   ]);
 
-  // Month quick pills for "Calls made:" row (current month + last 3 months)
+  const rosterByShopId = useMemo(() => {
+    const map = new Map<string, CustomerTrackingRow>();
+    roster.forEach((r) => map.set(r.shopId, r));
+    return map;
+  }, [roster]);
+
+  // Month quick pills (current month + last 3 months)
   const callMonthPills = useMemo(() => {
     const now = new Date();
     const list: Array<{ key: string; label: string }> = [];
@@ -442,7 +553,7 @@ export function CustomerTrackingView({
 
   const todayKey = useMemo(() => getLocalDateKey(new Date()), []);
 
-  // Helper: latest call response for a row inside the active "Calls made:" window
+  // Compute each shop's status inside the active "Calls made:" window (IronDrobe logic)
   const getRowWindowMetrics = useCallback(
     (row: CustomerTrackingRow) => {
       if (callsWindow === 'all') {
@@ -466,11 +577,10 @@ export function CustomerTrackingView({
       );
       const latestInWindow = inWindowResponses[0] || null;
       const categoryInWindow = normalizeResponseCategory(latestInWindow);
-      let statusBadgeInWindow = row.responseStatusBadge;
-      if (inWindowResponses.length === 0) {
-        statusBadgeInWindow = row.responses.length === 0 ? 'Yet to call' : 'Yet to call';
-      } else {
-        const callType = (latestInWindow?.response_type || '').toLowerCase();
+      let statusBadgeInWindow: ResponseStatusBadge = 'Yet to call';
+
+      if (inWindowResponses.length > 0 && latestInWindow) {
+        const callType = (latestInWindow.response_type || '').toLowerCase();
         if (categoryInWindow === 'Positive') statusBadgeInWindow = 'Positive';
         else if (categoryInWindow === 'Negative') statusBadgeInWindow = 'Negative';
         else if (categoryInWindow === 'No Response') {
@@ -481,6 +591,7 @@ export function CustomerTrackingView({
             : 'No response';
         }
       }
+
       return {
         inWindowResponses,
         latestInWindow,
@@ -519,7 +630,7 @@ export function CustomerTrackingView({
     return Array.from(set).sort();
   }, [roster, stateFilter]);
 
-  // Apply non-tab attribute filters first so tab pill counts stay intuitive with Deleted / Geography filters
+  // Apply attribute filters (Deleted, State, City, Active, Premium, Profile setup, Orders, Customers, Search)
   const attributeFilteredRoster = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return roster.filter((row) => {
@@ -531,6 +642,8 @@ export function CustomerTrackingView({
 
       if (activeFilter === 'active' && !row.isActive) return false;
       if (activeFilter === 'inactive' && row.isActive) return false;
+      if (activeFilter === 'paid' && !row.isPremium) return false;
+      if (activeFilter === 'free' && row.isPremium) return false;
 
       if (premiumFilter === 'premium' && !row.isPremium) return false;
       if (premiumFilter === 'free' && row.isPremium) return false;
@@ -538,11 +651,8 @@ export function CustomerTrackingView({
       if (profileSetupFilter === 'complete' && !row.profileSetup) return false;
       if (profileSetupFilter === 'incomplete' && row.profileSetup) return false;
 
-      if (ordersFilter === 'has_orders' && row.ordersCount <= 0) return false;
-      if (ordersFilter === 'zero_orders' && row.ordersCount > 0) return false;
-
-      if (customersFilter === 'has_customers' && row.customersCount <= 0) return false;
-      if (customersFilter === 'zero_customers' && row.customersCount > 0) return false;
+      if (!matchesCountBucket(row.ordersCount, ordersFilter)) return false;
+      if (!matchesCountBucket(row.customersCount, customersFilter)) return false;
 
       if (q) {
         const hay = `${row.customerCode} ${row.shopId} ${row.shopName} ${row.ownerName} ${row.phone} ${row.city} ${row.state}`.toLowerCase();
@@ -564,9 +674,9 @@ export function CustomerTrackingView({
     searchQuery,
   ]);
 
-  // Counts for Status Filter Pills
+  // Counts for Status Filter Tabs (matches IronDrobe: `All` stays full roster count; call statuses recompute in window)
   const tabCounts = useMemo(() => {
-    let all = 0;
+    const all = attributeFilteredRoster.length;
     let followups = 0;
     let responded = 0;
     let noResponse = 0;
@@ -576,16 +686,11 @@ export function CustomerTrackingView({
 
     attributeFilteredRoster.forEach((row) => {
       const wm = getRowWindowMetrics(row);
-      const hasCallsInWindow =
-        callsWindow === 'all' ? row.responses.length > 0 : wm.inWindowResponses.length > 0;
+      const hasCallsInWindow = wm.inWindowResponses.length > 0;
 
-      if (callsWindow === 'all' || hasCallsInWindow) {
-        all += 1;
-      }
-      if (row.responses.length === 0) {
+      if (!hasCallsInWindow) {
         yetToCall += 1;
-      }
-      if (hasCallsInWindow) {
+      } else {
         responded += 1;
         if (wm.hasFollowUpInWindow) followups += 1;
         if (wm.categoryInWindow === 'Positive') positive += 1;
@@ -603,36 +708,39 @@ export function CustomerTrackingView({
       positive,
       negative,
     };
-  }, [attributeFilteredRoster, callsWindow, getRowWindowMetrics]);
+  }, [attributeFilteredRoster, getRowWindowMetrics]);
 
-  // Final filtered & sorted rows displayed in the 13-column table
+  // Final filtered & sorted rows displayed in the 13-column roster table
   const visibleRosterRows = useMemo(() => {
     const filtered = attributeFilteredRoster.filter((row) => {
       const wm = getRowWindowMetrics(row);
-      const hasCallsInWindow =
-        callsWindow === 'all' ? row.responses.length > 0 : wm.inWindowResponses.length > 0;
+      const hasCallsInWindow = wm.inWindowResponses.length > 0;
 
-      if (activeTab === 'all') {
-        return callsWindow === 'all' ? true : hasCallsInWindow;
-      }
-      if (activeTab === 'followups') return hasCallsInWindow && wm.hasFollowUpInWindow;
-      if (activeTab === 'responded') return hasCallsInWindow;
-      if (activeTab === 'no_response')
-        return hasCallsInWindow && wm.categoryInWindow === 'No Response';
-      if (activeTab === 'yet_to_call') return row.responses.length === 0;
-      if (activeTab === 'positive') return hasCallsInWindow && wm.categoryInWindow === 'Positive';
-      if (activeTab === 'negative') return hasCallsInWindow && wm.categoryInWindow === 'Negative';
+      // IronDrobe behavior: `All` keeps the global roster regardless of `Calls made` window!
+      if (activeTab === 'all') return true;
+      if (activeTab === 'yet_to_call') return !hasCallsInWindow;
+      if (!hasCallsInWindow) return false;
+      if (activeTab === 'followups') return wm.hasFollowUpInWindow;
+      if (activeTab === 'responded') return true;
+      if (activeTab === 'no_response') return wm.categoryInWindow === 'No Response';
+      if (activeTab === 'positive') return wm.categoryInWindow === 'Positive';
+      if (activeTab === 'negative') return wm.categoryInWindow === 'Negative';
       return true;
     });
 
-    const sorted = [...filtered].sort((a, b) =>
+    return [...filtered].sort((a, b) =>
       dateJoinedSort === 'desc'
         ? b.dateJoinedTimestamp - a.dateJoinedTimestamp
         : a.dateJoinedTimestamp - b.dateJoinedTimestamp
     );
+  }, [attributeFilteredRoster, activeTab, dateJoinedSort, getRowWindowMetrics]);
 
-    return sorted;
-  }, [attributeFilteredRoster, activeTab, callsWindow, dateJoinedSort, getRowWindowMetrics]);
+  const totalRosterPages = Math.max(1, Math.ceil(visibleRosterRows.length / ROWS_PER_PAGE));
+  const safeRosterPage = Math.min(rosterPage, totalRosterPages);
+  const paginatedRosterRows = useMemo(() => {
+    const start = (safeRosterPage - 1) * ROWS_PER_PAGE;
+    return visibleRosterRows.slice(start, start + ROWS_PER_PAGE);
+  }, [visibleRosterRows, safeRosterPage]);
 
   const hasCustomFilters =
     searchQuery.trim() !== '' ||
@@ -662,7 +770,7 @@ export function CustomerTrackingView({
     setActiveTab('all');
   };
 
-  // --- DAILY CALL REPORT DATA (Employee Performance + Call Logs) ---
+  // --- DAILY CALL REPORT DATA (Employee Performance + Call Details) ---
   const shopMap = useMemo(() => {
     const map = new Map<string, Shop>();
     shops.forEach((s) => map.set(s.id, s));
@@ -722,6 +830,7 @@ export function CustomerTrackingView({
       const fbMatch = notesStr.match(/Feedback:\s*"([^"]+)"/i);
       const notesMatch = notesStr.match(/Notes:\s*([^|]+)/i);
       const duration = row.timer_duration || (timerMatch ? timerMatch[1].trim() : '—');
+      const extractedTier = extractDealTier(row);
 
       return {
         id: row.id,
@@ -735,7 +844,8 @@ export function CustomerTrackingView({
         phone: (shop?.phone || '').replace(/\D/g, '').slice(-10),
         callStatus: row.response_type || 'Answered',
         response: normalizeResponseCategory(row) || '—',
-        dealTier: extractDealTier(row) || undefined,
+        dealTier: extractedTier || undefined,
+        positiveLevelBadge: formatDealTierBadge(extractedTier) || '—',
         demo: row.demo_status || (demoMatch ? demoMatch[1].trim() : '—'),
         whatsappDemoSchedule: extractWhatsappDemoSchedule(row) || undefined,
         source: row.lead_source || (srcMatch ? srcMatch[1].trim() : '—'),
@@ -743,6 +853,9 @@ export function CustomerTrackingView({
         durationSeconds: parseDurationToSeconds(duration),
         feedback: row.customer_feedback || (fbMatch ? fbMatch[1].trim() : '—'),
         notes: notesMatch ? notesMatch[1].trim() : notesStr || '—',
+        reporter: employeeName,
+        hasFollowUp: Boolean(row.follow_up_date) || Boolean(row.whatsapp_demo_date),
+        quickCloseStatus: row.quick_close_status || undefined,
         rawDate,
       };
     });
@@ -759,7 +872,8 @@ export function CustomerTrackingView({
     return Array.from(set).sort();
   }, [callLogs, crmUsers]);
 
-  const filteredCalls = useMemo(() => {
+  // Base filtered calls by Calls Made window + Report Date + Report Employee
+  const baseReportCalls = useMemo(() => {
     return callLogs.filter((c) => {
       if (callsWindow !== 'all') {
         if (!doesDateKeyMatchCallsWindow(c.dateStr, callsWindow, customFromDate, customToDate, todayKey)) {
@@ -794,7 +908,7 @@ export function CustomerTrackingView({
     let notReachable = 0;
     let totalDurationSeconds = 0;
 
-    filteredCalls.forEach((c) => {
+    baseReportCalls.forEach((c) => {
       if (c.response === 'Positive') positive += 1;
       if (c.response === 'Negative') negative += 1;
       if (c.response === 'No Response') noResponse += 1;
@@ -806,7 +920,7 @@ export function CustomerTrackingView({
     });
 
     return {
-      totalCalls: filteredCalls.length,
+      totalCalls: baseReportCalls.length,
       positive,
       negative,
       noResponse,
@@ -815,11 +929,70 @@ export function CustomerTrackingView({
       notReachable,
       totalDuration: formatDurationSeconds(totalDurationSeconds),
     };
-  }, [filteredCalls]);
+  }, [baseReportCalls]);
+
+  const callReportSubTabCounts = useMemo(() => {
+    let followups = 0;
+    let responded = 0;
+    let noResponse = 0;
+    let positive = 0;
+    let negative = 0;
+    let hotLead = 0;
+    let waFollowup = 0;
+    let yetToCall = 0;
+
+    baseReportCalls.forEach((c) => {
+      if (c.hasFollowUp) followups += 1;
+      if (c.response === 'Positive' || c.response === 'Negative') {
+        responded += 1;
+      } else {
+        noResponse += 1;
+      }
+      if (c.response === 'Positive') positive += 1;
+      if (c.response === 'Negative') negative += 1;
+      if (c.positiveLevelBadge === 'Hot Lead') hotLead += 1;
+      if (c.demo === 'WhatsApp Demo' || c.whatsappDemoSchedule) waFollowup += 1;
+      if (c.response === 'No Response' || c.response === '—') yetToCall += 1;
+    });
+
+    return {
+      all: baseReportCalls.length,
+      followups,
+      responded,
+      noResponse,
+      positive,
+      negative,
+      hotLead,
+      waFollowup,
+      yetToCall,
+    };
+  }, [baseReportCalls]);
+
+  const filteredCallDetails = useMemo(() => {
+    if (reportSubTab === 'all') return baseReportCalls;
+    return baseReportCalls.filter((c) => {
+      if (reportSubTab === 'followups') return c.hasFollowUp;
+      if (reportSubTab === 'responded') return c.response === 'Positive' || c.response === 'Negative';
+      if (reportSubTab === 'no_response') return c.response === 'No Response' || c.response === '—';
+      if (reportSubTab === 'positive') return c.response === 'Positive';
+      if (reportSubTab === 'negative') return c.response === 'Negative';
+      if (reportSubTab === 'hot_lead') return c.positiveLevelBadge === 'Hot Lead';
+      if (reportSubTab === 'wa_followup') return c.demo === 'WhatsApp Demo' || Boolean(c.whatsappDemoSchedule);
+      if (reportSubTab === 'yet_to_call') return c.response === 'No Response' || c.response === '—';
+      return true;
+    });
+  }, [baseReportCalls, reportSubTab]);
+
+  const totalReportPages = Math.max(1, Math.ceil(filteredCallDetails.length / ROWS_PER_PAGE));
+  const safeReportPage = Math.min(reportPage, totalReportPages);
+  const paginatedCallDetails = useMemo(() => {
+    const start = (safeReportPage - 1) * ROWS_PER_PAGE;
+    return filteredCallDetails.slice(start, start + ROWS_PER_PAGE);
+  }, [filteredCallDetails, safeReportPage]);
 
   const employeePerformance = useMemo<EmployeeStat[]>(() => {
     const map = new Map<string, EmployeeStat>();
-    filteredCalls.forEach((c) => {
+    baseReportCalls.forEach((c) => {
       const key = c.employee || 'Support';
       const existing = map.get(key) || {
         name: key,
@@ -833,6 +1006,7 @@ export function CustomerTrackingView({
         notReachable: 0,
         totalDurationSeconds: 0,
         avgDuration: '—',
+        totalDurationFormatted: '00m 00s',
       };
       existing.totalCalls += 1;
       if (c.response === 'Positive') existing.positive += 1;
@@ -848,9 +1022,10 @@ export function CustomerTrackingView({
     const list = Array.from(map.values());
     list.forEach((e) => {
       e.avgDuration = formatAvgDuration(e.totalDurationSeconds, e.answered);
+      e.totalDurationFormatted = formatDurationSeconds(e.totalDurationSeconds);
     });
     return list.sort((a, b) => b.totalCalls - a.totalCalls);
-  }, [filteredCalls]);
+  }, [baseReportCalls]);
 
   const employeeTotals = useMemo(() => {
     const totalCalls = employeePerformance.reduce((s, e) => s + e.totalCalls, 0);
@@ -873,31 +1048,43 @@ export function CustomerTrackingView({
       noAnswer,
       notReachable,
       avgDuration: formatAvgDuration(totalDurationSeconds, answered),
+      totalDurationFormatted: formatDurationSeconds(totalDurationSeconds),
     };
   }, [employeePerformance]);
 
-  // Save inline Add Response Modal
-  const handleSaveInlineResponse = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!activeResponseRow) return;
+  // Core save helper used by normal Save, Incomplete Registration button, and Unsaved Changes "Save Changes"
+  const persistModalResponse = async (markIncompleteOnly = false) => {
+    if (!activeResponseRow) return false;
 
-    const activeOutcome: 'Positive' | 'Negative' | 'No Response' =
-      callStatus !== 'Answered' ? 'No Response' : responseSentiment;
+    let activeOutcome: 'Positive' | 'Negative' | 'No Response' =
+      callStatus !== 'Answered'
+        ? 'No Response'
+        : responseSentiment === 'Negative'
+        ? 'Negative'
+        : responseSentiment === 'No Response'
+        ? 'No Response'
+        : 'Positive';
 
-    if (activeOutcome === 'Positive' && !dealTier) {
-      setResponseFormError('Please select Hot Deal, Average, or Okay for Positive responses.');
-      return;
+    if (markIncompleteOnly) {
+      activeOutcome = 'No Response';
+    } else if (callStatus === 'Answered' && !responseSentiment) {
+      setResponseFormError('Select Positive or Negative for Answered calls.');
+      return false;
     }
 
-    const isWhatsappDemo = demoStatus === 'WhatsApp Demo';
-    if (isWhatsappDemo && !whatsappDemoDate) {
+    if (!markIncompleteOnly && activeOutcome === 'Positive' && !dealTier) {
+      setResponseFormError('Please select Hot Deal, Avg, or Ok for Positive responses.');
+      return false;
+    }
+
+    const isWhatsappDemo = callStatus === 'Answered' && demoStatus === 'WhatsApp Demo';
+    if (!markIncompleteOnly && isWhatsappDemo && !whatsappDemoDate) {
       setResponseFormError('Please select a WhatsApp demo follow-up date.');
-      return;
+      return false;
     }
 
     setResponseFormError('');
     setIsSavingResponse(true);
-    setIsTimerRunning(false);
 
     try {
       const durationStr =
@@ -908,7 +1095,9 @@ export function CustomerTrackingView({
           : '';
 
       const notesParts: string[] = [];
-      if (callStatus === 'Answered') {
+      if (markIncompleteOnly) {
+        notesParts.push('[Incomplete Registration]');
+      } else if (callStatus === 'Answered') {
         notesParts.push(`[${activeOutcome}]`);
         if (activeOutcome === 'Positive' && dealTier) {
           notesParts.push(`[Deal: ${dealTier}]`);
@@ -917,16 +1106,21 @@ export function CustomerTrackingView({
         notesParts.push(`[No Response - ${callStatus}]`);
       }
 
-      if (demoStatus && demoStatus !== 'No Demo') {
-        notesParts.push(`Demo: ${demoStatus}`);
-        if (isWhatsappDemo && whatsappDemoDate) {
-          notesParts.push(
-            `WA Demo Follow-up: ${whatsappDemoDate} ${whatsappDemoHour}:${whatsappDemoMin}`
-          );
+      if (!markIncompleteOnly && callStatus === 'Answered') {
+        if (demoStatus && demoStatus !== 'No Demo') {
+          notesParts.push(`Demo: ${demoStatus}`);
+          if (isWhatsappDemo && whatsappDemoDate) {
+            notesParts.push(
+              `WA Demo Follow-up: ${whatsappDemoDate} ${whatsappDemoHour}:${whatsappDemoMin}`
+            );
+          }
         }
+        if (leadSource) notesParts.push(`Source: ${leadSource}`);
+        if (businessType) notesParts.push(`Business: ${businessType}`);
+        if (customerReason.trim()) notesParts.push(`Why: ${customerReason.trim()}`);
+        if (customerFeedback.trim()) notesParts.push(`Feedback: "${customerFeedback.trim()}"`);
       }
-      if (leadSource) notesParts.push(`Source: ${leadSource}`);
-      if (customerFeedback.trim()) notesParts.push(`Feedback: "${customerFeedback.trim()}"`);
+
       if (responseNotes.trim()) notesParts.push(`Notes: ${responseNotes.trim()}`);
       notesParts.push(`Employee: ${loggedInEmployeeName} (${loggedInEmployeeEmail})`);
       if (durationStr) notesParts.push(`Timer: ${durationStr}`);
@@ -956,14 +1150,17 @@ export function CustomerTrackingView({
         shop_name: activeResponseRow.shopName,
         employee_name: loggedInEmployeeName,
         employee_email: loggedInEmployeeEmail,
-        response_type: callStatus,
+        response_type: markIncompleteOnly ? 'No Answer' : callStatus,
         outcome: activeOutcome,
         sentiment: activeOutcome,
         deal_tier: activeOutcome === 'Positive' ? dealTier : undefined,
         notes: notesParts.join(' | '),
-        customer_feedback: customerFeedback.trim() || undefined,
-        lead_source: leadSource || undefined,
-        demo_status: demoStatus || undefined,
+        customer_feedback: callStatus === 'Answered' ? customerFeedback.trim() || undefined : undefined,
+        customer_reason: callStatus === 'Answered' ? customerReason.trim() || undefined : undefined,
+        business_type: callStatus === 'Answered' ? businessType || undefined : undefined,
+        incomplete_registration: markIncompleteOnly,
+        lead_source: callStatus === 'Answered' ? leadSource || undefined : undefined,
+        demo_status: callStatus === 'Answered' ? demoStatus || undefined : undefined,
         whatsapp_demo_date: isWhatsappDemo ? whatsappDemoDate : undefined,
         whatsapp_demo_hour: isWhatsappDemo ? whatsappDemoHour : undefined,
         whatsapp_demo_min: isWhatsappDemo ? whatsappDemoMin : undefined,
@@ -986,13 +1183,61 @@ export function CustomerTrackingView({
       }
 
       onShowToast?.(
-        `Saved ${activeOutcome} response for ${activeResponseRow.shopName} (${loggedInEmployeeName})`
+        markIncompleteOnly
+          ? `Flagged ${activeResponseRow.shopName} as Incomplete Registration`
+          : `Saved ${activeOutcome} response for ${activeResponseRow.shopName} (${loggedInEmployeeName})`
       );
       setActiveResponseRow(null);
+      setShowUnsavedPrompt(false);
+      setIsDirty(false);
       setRefreshKey((k) => k + 1);
       onRefresh?.();
+      return true;
     } finally {
       setIsSavingResponse(false);
+    }
+  };
+
+  const handleSaveInlineResponse = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await persistModalResponse(false);
+  };
+
+  // Daily Call Report inline Quick-Close dropdown (`Close…`)
+  const handleQuickCloseCall = async (call: CallLog, quickOption: string) => {
+    if (!quickOption || !call.shopId) return;
+    setClosingCallId(call.id);
+    try {
+      const outcome: 'Positive' | 'Negative' | 'No Response' =
+        quickOption === 'Demo completed, moving to Hot Lead'
+          ? 'Positive'
+          : quickOption === 'Demo completed'
+          ? 'Positive'
+          : quickOption === 'Not interested'
+          ? 'Negative'
+          : 'No Response';
+
+      const tier = quickOption === 'Demo completed, moving to Hot Lead' ? 'Hot Deal' : undefined;
+
+      const saved = await submitCustomerTrackingResponse({
+        shop_id: call.shopId,
+        shop_name: call.customer,
+        employee_name: loggedInEmployeeName,
+        employee_email: loggedInEmployeeEmail,
+        response_type: outcome === 'No Response' ? 'No Answer' : 'Answered',
+        outcome,
+        sentiment: outcome,
+        deal_tier: tier,
+        quick_close_status: quickOption,
+        notes: `[${outcome}]${tier ? ` | [Deal: ${tier}]` : ''} | Quick Close: ${quickOption} | Employee: ${loggedInEmployeeName} (${loggedInEmployeeEmail})`,
+        created_at: new Date().toISOString(),
+      });
+
+      setResponses((prev) => [saved, ...prev.filter((r) => r.id !== saved.id)]);
+      onShowToast?.(`Updated ${call.customer}: ${quickOption}`);
+      setRefreshKey((k) => k + 1);
+    } finally {
+      setClosingCallId(null);
     }
   };
 
@@ -1003,33 +1248,35 @@ export function CustomerTrackingView({
         'DATE',
         'TIME',
         'EMPLOYEE',
-        'EMPLOYEE_EMAIL',
         'CUSTOMER',
         'PHONE',
         'CALL_STATUS',
         'RESPONSE',
+        'POSITIVE_LEVEL',
         'DEMO',
         'SOURCE',
         'DURATION',
         'FEEDBACK',
         'NOTES',
+        'REPORTER',
       ];
-      const rows = filteredCalls.map((c) => [
+      const rows = filteredCallDetails.map((c) => [
         `"${c.dateDisplay}"`,
         `"${c.timeDisplay}"`,
         `"${c.employee.replace(/"/g, '""')}"`,
-        `"${c.employeeEmail.replace(/"/g, '""')}"`,
         `"${c.customer.replace(/"/g, '""')}"`,
         `"${c.phone}"`,
         `"${c.callStatus}"`,
         `"${c.response}"`,
+        `"${c.positiveLevelBadge}"`,
         `"${c.demo}"`,
         `"${c.source.replace(/"/g, '""')}"`,
         `"${c.duration}"`,
         `"${c.feedback.replace(/"/g, '""')}"`,
         `"${c.notes.replace(/"/g, '""')}"`,
+        `"${c.reporter.replace(/"/g, '""')}"`,
       ]);
-      const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
+      const csv = '\uFEFF' + [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -1038,7 +1285,7 @@ export function CustomerTrackingView({
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
-      onShowToast?.('Exported Daily Call Report to CSV');
+      onShowToast?.('Exported Daily Call Report to Excel/CSV');
       return;
     }
 
@@ -1052,7 +1299,7 @@ export function CustomerTrackingView({
       'CITY',
       'DATE JOINED',
       'RESPONSE',
-      'DEAL TIER',
+      'POSITIVE LEVEL',
       'PROFILE SETUP',
       'ORDERS',
       'CUSTOMERS',
@@ -1060,25 +1307,28 @@ export function CustomerTrackingView({
       'PREMIUM',
       'DELETED',
     ];
-    const rows = visibleRosterRows.map((row, idx) => [
-      idx + 1,
-      `"${row.customerCode}"`,
-      `"${row.shopName.replace(/"/g, '""')}"`,
-      `"${row.ownerName.replace(/"/g, '""')}"`,
-      `"${row.phone}"`,
-      `"${row.state}"`,
-      `"${row.city}"`,
-      `"${row.dateJoinedFormatted}"`,
-      `"${row.responseStatusBadge}"`,
-      `"${row.dealTier || ''}"`,
-      `"${row.profileSetup ? 'Yes' : 'No'}"`,
-      row.ordersCount,
-      row.customersCount,
-      `"${row.isActive ? 'Yes' : 'No'}"`,
-      `"${row.isPremium ? 'Yes' : 'No'}"`,
-      `"${row.isDeleted ? 'Yes' : 'No'}"`,
-    ]);
-    const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
+    const rows = visibleRosterRows.map((row, idx) => {
+      const wm = getRowWindowMetrics(row);
+      return [
+        idx + 1,
+        `"${row.customerCode}"`,
+        `"${row.shopName.replace(/"/g, '""')}"`,
+        `"${row.ownerName.replace(/"/g, '""')}"`,
+        `"${row.phone}"`,
+        `"${row.state}"`,
+        `"${row.city}"`,
+        `"${row.dateJoinedFormatted}"`,
+        `"${wm.statusBadgeInWindow}"`,
+        `"${formatDealTierBadge(wm.dealTierInWindow)}"`,
+        `"${row.profileSetup ? 'Yes' : 'No'}"`,
+        row.ordersCount,
+        row.customersCount,
+        `"${row.isActive ? 'Yes' : 'No'}"`,
+        `"${row.isPremium ? 'Yes' : 'No'}"`,
+        `"${row.isDeleted ? 'Yes' : 'No'}"`,
+      ];
+    });
+    const csv = '\uFEFF' + [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -1089,6 +1339,15 @@ export function CustomerTrackingView({
     document.body.removeChild(a);
     onShowToast?.('Exported Customer Tracking roster to CSV');
   };
+
+  const callsWindowLabel =
+    callsWindow === 'all'
+      ? 'All time'
+      : callsWindow === 'today'
+      ? 'Today'
+      : callsWindow === 'custom'
+      ? `${customFromDate || 'Start'} to ${customToDate || 'Today'}`
+      : callsWindow;
 
   return (
     <div className="space-y-4 font-sans text-slate-900 pb-16">
@@ -1131,92 +1390,58 @@ export function CustomerTrackingView({
         </div>
       </div>
 
-      {/* 2. Top 9 KPI Summary Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 xl:grid-cols-9 gap-2.5">
-        <button
-          type="button"
-          onClick={() => {
-            setActiveTab('all');
-            setDeletedFilter('not_deleted');
-          }}
-          className="text-left bg-white rounded-xl border border-slate-200/90 px-3.5 py-2.5 shadow-2xs hover:border-[#EA580C]/40 transition-colors cursor-pointer"
-        >
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block font-mono">
+      {/* 2. Top 9 Summary KPI Strip (Unified Strip Matching IronDrobe) */}
+      <div className="bg-white rounded-xl border border-slate-200/90 shadow-2xs grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 xl:grid-cols-9 divide-y sm:divide-y-0 sm:divide-x divide-slate-100 overflow-hidden">
+        <div className="px-3.5 py-2.5">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
             TOTAL SHOPS
           </span>
-          <div className="text-lg font-extrabold text-slate-900 mt-0.5 font-mono">
+          <div className="text-lg font-extrabold text-slate-900 mt-0.5 tabular-nums">
             {summary.totalShops.toLocaleString('en-IN')}
           </div>
-        </button>
+        </div>
 
-        <button
-          type="button"
-          onClick={() => setActiveTab('followups')}
-          className="text-left bg-white rounded-xl border border-slate-200/90 px-3.5 py-2.5 shadow-2xs hover:border-[#EA580C]/40 transition-colors cursor-pointer"
-        >
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block font-mono">
+        <div className="px-3.5 py-2.5">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
             FOLLOWUPS
           </span>
-          <div className="text-lg font-extrabold text-slate-900 mt-0.5 font-mono">
+          <div className="text-lg font-extrabold text-slate-900 mt-0.5 tabular-nums">
             {summary.followups.toLocaleString('en-IN')}
           </div>
-        </button>
+        </div>
 
-        <button
-          type="button"
-          onClick={() => {
-            setActiveTab('all');
-            setActiveFilter('active');
-            setDeletedFilter('not_deleted');
-          }}
-          className="text-left bg-white rounded-xl border border-slate-200/90 px-3.5 py-2.5 shadow-2xs hover:border-[#EA580C]/40 transition-colors cursor-pointer"
-        >
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block font-mono">
+        <div className="px-3.5 py-2.5">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
             ACTIVE
           </span>
-          <div className="text-lg font-extrabold text-slate-900 mt-0.5 font-mono">
+          <div className="text-lg font-extrabold text-slate-900 mt-0.5 tabular-nums">
             {summary.active.toLocaleString('en-IN')}
           </div>
-        </button>
+        </div>
 
-        <button
-          type="button"
-          onClick={() => {
-            setActiveTab('all');
-            setDeletedFilter('deleted');
-          }}
-          className="text-left bg-white rounded-xl border border-slate-200/90 px-3.5 py-2.5 shadow-2xs hover:border-[#EA580C]/40 transition-colors cursor-pointer"
-        >
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block font-mono">
+        <div className="px-3.5 py-2.5">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
             DELETED
           </span>
-          <div className="text-lg font-extrabold text-slate-900 mt-0.5 font-mono">
+          <div className="text-lg font-extrabold text-slate-900 mt-0.5 tabular-nums">
             {summary.deleted.toLocaleString('en-IN')}
           </div>
-        </button>
+        </div>
 
-        <button
-          type="button"
-          onClick={() => setActiveTab('responded')}
-          className="text-left bg-white rounded-xl border border-slate-200/90 px-3.5 py-2.5 shadow-2xs hover:border-[#EA580C]/40 transition-colors cursor-pointer"
-        >
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block font-mono">
+        <div className="px-3.5 py-2.5">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
             RESPONDED
           </span>
-          <div className="text-lg font-extrabold text-slate-900 mt-0.5 font-mono">
+          <div className="text-lg font-extrabold text-slate-900 mt-0.5 tabular-nums">
             {summary.responded.toLocaleString('en-IN')}
           </div>
-        </button>
+        </div>
 
-        <button
-          type="button"
-          onClick={() => setActiveTab('positive')}
-          className="text-left bg-white rounded-xl border border-slate-200/90 px-3.5 py-2.5 shadow-2xs hover:border-emerald-400/50 transition-colors cursor-pointer"
-        >
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block font-mono">
+        <div className="px-3.5 py-2.5">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
             POSITIVE
           </span>
-          <div className="flex items-baseline gap-1 mt-0.5 font-mono">
+          <div className="flex items-baseline gap-1 mt-0.5 tabular-nums">
             <span className="text-lg font-extrabold text-emerald-600">
               {summary.positive.toLocaleString('en-IN')}
             </span>
@@ -1224,17 +1449,13 @@ export function CustomerTrackingView({
               ({summary.positivePct}%)
             </span>
           </div>
-        </button>
+        </div>
 
-        <button
-          type="button"
-          onClick={() => setActiveTab('negative')}
-          className="text-left bg-white rounded-xl border border-slate-200/90 px-3.5 py-2.5 shadow-2xs hover:border-rose-400/50 transition-colors cursor-pointer"
-        >
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block font-mono">
+        <div className="px-3.5 py-2.5">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
             NEGATIVE
           </span>
-          <div className="flex items-baseline gap-1 mt-0.5 font-mono">
+          <div className="flex items-baseline gap-1 mt-0.5 tabular-nums">
             <span className="text-lg font-extrabold text-rose-600">
               {summary.negative.toLocaleString('en-IN')}
             </span>
@@ -1242,33 +1463,25 @@ export function CustomerTrackingView({
               ({summary.negativePct}%)
             </span>
           </div>
-        </button>
+        </div>
 
-        <button
-          type="button"
-          onClick={() => setActiveTab('no_response')}
-          className="text-left bg-white rounded-xl border border-slate-200/90 px-3.5 py-2.5 shadow-2xs hover:border-[#EA580C]/40 transition-colors cursor-pointer"
-        >
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block font-mono">
+        <div className="px-3.5 py-2.5">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
             NO RESPONSE
           </span>
-          <div className="text-lg font-extrabold text-slate-900 mt-0.5 font-mono">
+          <div className="text-lg font-extrabold text-slate-900 mt-0.5 tabular-nums">
             {summary.noResponse.toLocaleString('en-IN')}
           </div>
-        </button>
+        </div>
 
-        <button
-          type="button"
-          onClick={() => setActiveTab('yet_to_call')}
-          className="text-left bg-white rounded-xl border border-slate-200/90 px-3.5 py-2.5 shadow-2xs hover:border-[#EA580C]/40 transition-colors cursor-pointer"
-        >
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block font-mono">
+        <div className="px-3.5 py-2.5">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
             YET TO CALL
           </span>
-          <div className="text-lg font-extrabold text-slate-900 mt-0.5 font-mono">
+          <div className="text-lg font-extrabold text-slate-900 mt-0.5 tabular-nums">
             {summary.yetToCall.toLocaleString('en-IN')}
           </div>
-        </button>
+        </div>
       </div>
 
       {/* 3. Calls Made Date Pills */}
@@ -1324,20 +1537,20 @@ export function CustomerTrackingView({
 
         {callsWindow === 'custom' && (
           <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs">
-            <span className="text-[10px] font-mono font-bold text-slate-400">FROM</span>
             <input
               type="date"
+              aria-label="From date"
               value={customFromDate}
               onChange={(e) => setCustomFromDate(e.target.value)}
-              className="text-xs font-mono text-slate-800 bg-transparent focus:outline-none cursor-pointer"
+              className="text-xs text-slate-800 bg-transparent focus:outline-none cursor-pointer"
             />
-            <span className="text-slate-300">-</span>
-            <span className="text-[10px] font-mono font-bold text-slate-400">TO</span>
+            <span className="text-slate-400 text-[11px]">to</span>
             <input
               type="date"
+              aria-label="To date"
               value={customToDate}
               onChange={(e) => setCustomToDate(e.target.value)}
-              className="text-xs font-mono text-slate-800 bg-transparent focus:outline-none cursor-pointer"
+              className="text-xs text-slate-800 bg-transparent focus:outline-none cursor-pointer"
             />
           </div>
         )}
@@ -1388,30 +1601,35 @@ export function CustomerTrackingView({
           <div className="flex flex-col lg:flex-row items-start lg:items-end justify-between gap-3 bg-white rounded-xl border border-slate-200/80 p-4 shadow-2xs">
             <div className="flex items-center gap-4 flex-wrap">
               <div className="space-y-1">
-                <label className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500 block font-mono">
+                <label className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500 block">
                   DATE
                 </label>
-                <div className="relative">
-                  <input
-                    type="date"
-                    value={reportDateFilter}
-                    onChange={(e) => setReportDateFilter(e.target.value)}
-                    className="w-44 py-1.5 px-3 text-xs bg-white text-slate-900 border border-slate-200 rounded-lg focus:outline-none focus:border-[#EA580C] font-mono cursor-pointer"
-                  />
-                  {reportDateFilter && (
-                    <button
-                      type="button"
-                      onClick={() => setReportDateFilter('')}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-900 text-xs font-bold cursor-pointer"
-                    >
-                      ✕
-                    </button>
-                  )}
+                <div className="flex items-center gap-2">
+                  <span className="px-2.5 py-1.5 rounded-lg bg-[#FFEDD5] text-[#C2410C] text-xs font-bold">
+                    {callsWindowLabel}
+                  </span>
+                  <div className="relative">
+                    <input
+                      type="date"
+                      value={reportDateFilter}
+                      onChange={(e) => setReportDateFilter(e.target.value)}
+                      className="w-40 py-1 px-2.5 text-xs bg-white text-slate-900 border border-slate-200 rounded-lg focus:outline-none focus:border-[#EA580C] cursor-pointer"
+                    />
+                    {reportDateFilter && (
+                      <button
+                        type="button"
+                        onClick={() => setReportDateFilter('')}
+                        className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-900 text-xs font-bold cursor-pointer"
+                      >
+                        ✕
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
 
               <div className="space-y-1">
-                <label className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500 block font-mono">
+                <label className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500 block">
                   EMPLOYEE
                 </label>
                 <select
@@ -1432,6 +1650,14 @@ export function CustomerTrackingView({
             <div className="flex items-center gap-2 flex-wrap">
               <button
                 type="button"
+                onClick={() => setRefreshKey((k) => k + 1)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 bg-white text-slate-900 hover:bg-slate-50 cursor-pointer"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 text-[#EA580C] ${isLoading ? 'animate-spin' : ''}`} />
+                <span>View Report</span>
+              </button>
+              <button
+                type="button"
                 onClick={handleExportCSV}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 bg-white text-slate-900 hover:bg-slate-50 cursor-pointer"
               >
@@ -1449,13 +1675,12 @@ export function CustomerTrackingView({
             </div>
           </div>
 
-          {/* Daily Call Metrics Strip */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
+          {/* 7 Daily Call Summary KPI Cards (IronDrobe Parity) */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
             {[
               { label: 'TOTAL CALLS', val: callMetrics.totalCalls, accent: 'text-slate-900' },
               { label: 'POSITIVE', val: callMetrics.positive, accent: 'text-emerald-600' },
               { label: 'NEGATIVE', val: callMetrics.negative, accent: 'text-rose-600' },
-              { label: 'NO RESPONSE', val: callMetrics.noResponse, accent: 'text-slate-700' },
               { label: 'ANSWERED', val: callMetrics.answered, accent: 'text-slate-900' },
               { label: 'NO ANSWER', val: callMetrics.noAnswer, accent: 'text-slate-900' },
               { label: 'NOT REACHABLE', val: callMetrics.notReachable, accent: 'text-slate-900' },
@@ -1465,15 +1690,15 @@ export function CustomerTrackingView({
                 key={m.label}
                 className="bg-white rounded-xl border border-slate-200 p-3 shadow-2xs"
               >
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block font-mono">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
                   {m.label}
                 </span>
-                <div className={`text-lg font-extrabold mt-1 font-mono ${m.accent}`}>{m.val}</div>
+                <div className={`text-lg font-extrabold mt-1 tabular-nums ${m.accent}`}>{m.val}</div>
               </div>
             ))}
           </div>
 
-          {/* Employee Performance Table */}
+          {/* Employee Performance Table (with TOTAL DURATION column + TOTAL footer) */}
           <div className="space-y-2">
             <h2 className="text-sm font-bold text-slate-900 tracking-tight">Employee Performance</h2>
             <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
@@ -1486,11 +1711,11 @@ export function CustomerTrackingView({
                       <th className="px-4 py-2.5 text-center">TOTAL CALLS</th>
                       <th className="px-4 py-2.5 text-center">POSITIVE</th>
                       <th className="px-4 py-2.5 text-center">NEGATIVE</th>
-                      <th className="px-4 py-2.5 text-center">NO RESPONSE</th>
                       <th className="px-4 py-2.5 text-center">ANSWERED</th>
                       <th className="px-4 py-2.5 text-center">NO ANSWER</th>
                       <th className="px-4 py-2.5 text-center">NOT REACHABLE</th>
                       <th className="px-4 py-2.5 text-right">AVG DURATION</th>
+                      <th className="px-4 py-2.5 text-right">TOTAL DURATION</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -1506,32 +1731,32 @@ export function CustomerTrackingView({
                           <td className="px-4 py-2.5 font-semibold text-slate-900 whitespace-nowrap">
                             {emp.name}
                           </td>
-                          <td className="px-4 py-2.5 text-slate-600 font-mono whitespace-nowrap">
+                          <td className="px-4 py-2.5 text-slate-600 whitespace-nowrap">
                             {emp.email}
                           </td>
-                          <td className="px-4 py-2.5 text-center font-mono font-medium">
+                          <td className="px-4 py-2.5 text-center font-medium tabular-nums">
                             {emp.totalCalls}
                           </td>
-                          <td className="px-4 py-2.5 text-center font-mono font-medium">
+                          <td className="px-4 py-2.5 text-center font-semibold text-emerald-700 tabular-nums">
                             {emp.positive}
                           </td>
-                          <td className="px-4 py-2.5 text-center font-mono font-medium">
+                          <td className="px-4 py-2.5 text-center font-semibold text-rose-700 tabular-nums">
                             {emp.negative}
                           </td>
-                          <td className="px-4 py-2.5 text-center font-mono font-medium text-slate-700">
-                            {emp.noResponse}
-                          </td>
-                          <td className="px-4 py-2.5 text-center font-mono font-medium">
+                          <td className="px-4 py-2.5 text-center font-medium tabular-nums">
                             {emp.answered}
                           </td>
-                          <td className="px-4 py-2.5 text-center font-mono font-medium">
+                          <td className="px-4 py-2.5 text-center font-medium tabular-nums">
                             {emp.noAnswer}
                           </td>
-                          <td className="px-4 py-2.5 text-center font-mono font-medium">
+                          <td className="px-4 py-2.5 text-center font-medium tabular-nums">
                             {emp.notReachable}
                           </td>
-                          <td className="px-4 py-2.5 text-right font-mono font-medium whitespace-nowrap">
+                          <td className="px-4 py-2.5 text-right font-medium whitespace-nowrap tabular-nums">
                             {emp.avgDuration}
+                          </td>
+                          <td className="px-4 py-2.5 text-right font-semibold text-[#EA580C] whitespace-nowrap tabular-nums">
+                            {emp.totalDurationFormatted}
                           </td>
                         </tr>
                       ))
@@ -1541,30 +1766,30 @@ export function CustomerTrackingView({
                     <tfoot className="bg-slate-50/80 border-t border-slate-200 font-bold text-slate-900 text-xs">
                       <tr>
                         <td className="px-4 py-2.5">TOTAL</td>
-                        <td className="px-4 py-2.5 text-slate-400 font-mono">—</td>
-                        <td className="px-4 py-2.5 text-center font-mono">
+                        <td className="px-4 py-2.5 text-slate-400">—</td>
+                        <td className="px-4 py-2.5 text-center tabular-nums">
                           {employeeTotals.totalCalls}
                         </td>
-                        <td className="px-4 py-2.5 text-center font-mono">
+                        <td className="px-4 py-2.5 text-center tabular-nums">
                           {employeeTotals.positive}
                         </td>
-                        <td className="px-4 py-2.5 text-center font-mono">
+                        <td className="px-4 py-2.5 text-center tabular-nums">
                           {employeeTotals.negative}
                         </td>
-                        <td className="px-4 py-2.5 text-center font-mono">
-                          {employeeTotals.noResponse}
-                        </td>
-                        <td className="px-4 py-2.5 text-center font-mono">
+                        <td className="px-4 py-2.5 text-center tabular-nums">
                           {employeeTotals.answered}
                         </td>
-                        <td className="px-4 py-2.5 text-center font-mono">
+                        <td className="px-4 py-2.5 text-center tabular-nums">
                           {employeeTotals.noAnswer}
                         </td>
-                        <td className="px-4 py-2.5 text-center font-mono">
+                        <td className="px-4 py-2.5 text-center tabular-nums">
                           {employeeTotals.notReachable}
                         </td>
-                        <td className="px-4 py-2.5 text-right font-mono whitespace-nowrap">
+                        <td className="px-4 py-2.5 text-right whitespace-nowrap tabular-nums">
                           {employeeTotals.avgDuration}
+                        </td>
+                        <td className="px-4 py-2.5 text-right text-[#EA580C] whitespace-nowrap tabular-nums">
+                          {employeeTotals.totalDurationFormatted}
                         </td>
                       </tr>
                     </tfoot>
@@ -1574,55 +1799,93 @@ export function CustomerTrackingView({
             </div>
           </div>
 
-          {/* Call Details Table */}
-          <div className="space-y-2">
-            <h2 className="text-sm font-bold text-slate-900 tracking-tight">Call Details</h2>
+          {/* Call Details Section with 9 Sub-Tabs + 15 Columns + 50/page Pagination */}
+          <div className="space-y-2.5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <h2 className="text-sm font-bold text-slate-900 tracking-tight m-0">Call Details</h2>
+              <div className="flex items-center gap-1.5 flex-wrap">
+                {(
+                  [
+                    { key: 'all', label: `All (${callReportSubTabCounts.all})` },
+                    { key: 'followups', label: `Followups (${callReportSubTabCounts.followups})` },
+                    { key: 'responded', label: `Responded (${callReportSubTabCounts.responded})` },
+                    {
+                      key: 'no_response',
+                      label: `No response from calls (${callReportSubTabCounts.noResponse})`,
+                    },
+                    { key: 'positive', label: `Positive (${callReportSubTabCounts.positive})` },
+                    { key: 'negative', label: `Negative (${callReportSubTabCounts.negative})` },
+                    { key: 'hot_lead', label: `Hot Lead (${callReportSubTabCounts.hotLead})` },
+                    { key: 'wa_followup', label: `WA Followup (${callReportSubTabCounts.waFollowup})` },
+                    { key: 'yet_to_call', label: `Yet to call (${callReportSubTabCounts.yetToCall})` },
+                  ] as Array<{ key: CallDetailsSubTab; label: string }>
+                ).map((st) => (
+                  <button
+                    key={st.key}
+                    type="button"
+                    onClick={() => setReportSubTab(st.key)}
+                    className={`px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer transition-colors ${
+                      reportSubTab === st.key
+                        ? 'bg-[#EA580C] text-white shadow-2xs'
+                        : 'bg-white border border-slate-200 text-slate-700 hover:border-[#EA580C]/40'
+                    }`}
+                  >
+                    {st.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead className="bg-slate-50/80 border-b border-slate-200 text-slate-600 font-bold uppercase tracking-wider text-[10.5px]">
                     <tr>
-                      <th className="px-3.5 py-2.5 whitespace-nowrap">DATE</th>
-                      <th className="px-3.5 py-2.5 whitespace-nowrap">TIME</th>
-                      <th className="px-3.5 py-2.5 whitespace-nowrap">EMPLOYEE</th>
-                      <th className="px-3.5 py-2.5 whitespace-nowrap">SHOP / CONTACT</th>
-                      <th className="px-3.5 py-2.5 whitespace-nowrap">PHONE</th>
-                      <th className="px-3.5 py-2.5 whitespace-nowrap">CALL STATUS</th>
-                      <th className="px-3.5 py-2.5 whitespace-nowrap text-center">RESPONSE</th>
-                      <th className="px-3.5 py-2.5 whitespace-nowrap">DEMO</th>
-                      <th className="px-3.5 py-2.5 whitespace-nowrap">SOURCE</th>
-                      <th className="px-3.5 py-2.5 whitespace-nowrap">DURATION</th>
-                      <th className="px-3.5 py-2.5">FEEDBACK</th>
-                      <th className="px-3.5 py-2.5">NOTES</th>
+                      <th className="px-3 py-2.5 whitespace-nowrap">DATE</th>
+                      <th className="px-3 py-2.5 whitespace-nowrap">TIME</th>
+                      <th className="px-3 py-2.5 whitespace-nowrap">EMPLOYEE</th>
+                      <th className="px-3 py-2.5 whitespace-nowrap">CUSTOMER</th>
+                      <th className="px-3 py-2.5 whitespace-nowrap">PHONE</th>
+                      <th className="px-3 py-2.5 whitespace-nowrap">CALL STATUS</th>
+                      <th className="px-3 py-2.5 whitespace-nowrap text-center">RESPONSE</th>
+                      <th className="px-3 py-2.5 whitespace-nowrap text-center">POSITIVE LEVEL</th>
+                      <th className="px-3 py-2.5 whitespace-nowrap">DEMO</th>
+                      <th className="px-3 py-2.5 whitespace-nowrap">SOURCE</th>
+                      <th className="px-3 py-2.5 whitespace-nowrap">DURATION</th>
+                      <th className="px-3 py-2.5">FEEDBACK</th>
+                      <th className="px-3 py-2.5">NOTES</th>
+                      <th className="px-3 py-2.5 whitespace-nowrap">REPORTER</th>
+                      <th className="px-3 py-2.5 whitespace-nowrap">ADD RESPONSE</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {filteredCalls.length === 0 ? (
+                    {paginatedCallDetails.length === 0 ? (
                       <tr>
-                        <td colSpan={12} className="px-4 py-8 text-center text-slate-400">
-                          No call details logged yet.
+                        <td colSpan={15} className="px-4 py-8 text-center text-slate-400">
+                          No call details matching filters.
                         </td>
                       </tr>
                     ) : (
-                      filteredCalls.map((c) => {
+                      paginatedCallDetails.map((c) => {
                         const shop = c.shopId ? shopMap.get(c.shopId) : undefined;
+                        const targetRow = c.shopId ? rosterByShopId.get(c.shopId) : undefined;
                         return (
                           <tr key={c.id} className="hover:bg-[#F8F3F0]/40 transition-colors">
-                            <td className="px-3.5 py-2.5 font-mono whitespace-nowrap text-slate-800">
+                            <td className="px-3 py-2.5 whitespace-nowrap text-slate-800 tabular-nums">
                               {c.dateDisplay}
                             </td>
-                            <td className="px-3.5 py-2.5 font-mono whitespace-nowrap text-slate-600">
+                            <td className="px-3 py-2.5 whitespace-nowrap text-slate-600 tabular-nums">
                               {c.timeDisplay}
                             </td>
-                            <td className="px-3.5 py-2.5 whitespace-nowrap font-medium text-slate-900">
+                            <td className="px-3 py-2.5 whitespace-nowrap font-medium text-slate-900">
                               {c.employee}
                             </td>
-                            <td className="px-3.5 py-2.5 whitespace-nowrap">
+                            <td className="px-3 py-2.5 whitespace-nowrap">
                               {shop ? (
                                 <button
                                   type="button"
-                                  onClick={() => handleSelectShop(shop)}
-                                  className="text-left font-semibold text-slate-900 hover:text-[#EA580C] hover:underline cursor-pointer inline-flex items-center gap-1.5"
+                                  onClick={() => setDrawerShop(shop)}
+                                  className="text-left font-semibold text-[#EA580C] hover:text-[#C2410C] hover:underline cursor-pointer inline-flex items-center gap-1.5"
                                 >
                                   <span>{c.customer}</span>
                                   <SubscriptionStatusIcon
@@ -1634,76 +1897,109 @@ export function CustomerTrackingView({
                                 <span className="font-semibold text-slate-900">{c.customer}</span>
                               )}
                             </td>
-                            <td className="px-3.5 py-2.5 whitespace-nowrap font-mono">
+                            <td className="px-3 py-2.5 whitespace-nowrap tabular-nums">
                               {c.phone ? (
-                                <span className="inline-flex items-center gap-1 text-slate-900 font-semibold">
+                                <a
+                                  href={`tel:${c.phone}`}
+                                  className="inline-flex items-center gap-1 text-slate-900 font-semibold hover:text-[#EA580C]"
+                                >
                                   <Phone className="w-3 h-3 text-[#EA580C]" />
                                   <span>{c.phone}</span>
+                                </a>
+                              ) : (
+                                <span className="text-slate-400">—</span>
+                              )}
+                            </td>
+                            <td className="px-3 py-2.5 whitespace-nowrap text-slate-900 font-medium">
+                              {c.callStatus}
+                            </td>
+                            <td className="px-3 py-2.5 whitespace-nowrap text-center">
+                              {c.response === 'Positive' ? (
+                                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                  Positive
+                                </span>
+                              ) : c.response === 'Negative' ? (
+                                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                                  Negative
                                 </span>
                               ) : (
                                 <span className="text-slate-400">—</span>
                               )}
                             </td>
-                            <td className="px-3.5 py-2.5 whitespace-nowrap text-slate-900 font-medium">
-                              {c.callStatus}
-                            </td>
-                            <td className="px-3.5 py-2.5 whitespace-nowrap text-center">
-                              {c.response === 'Positive' ? (
-                                <div className="inline-flex flex-col items-center gap-0.5">
-                                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#EA580C] text-white font-mono">
-                                    Positive
-                                  </span>
-                                  {c.dealTier && (
-                                    <span
-                                      className={`inline-flex items-center px-1.5 py-0.5 rounded text-[9.5px] font-bold ${
-                                        c.dealTier === 'Hot Deal'
-                                          ? 'bg-rose-600 text-white'
-                                          : c.dealTier === 'Average'
-                                          ? 'bg-amber-100 text-amber-900'
-                                          : 'bg-slate-200 text-slate-700'
-                                      }`}
-                                    >
-                                      {c.dealTier}
-                                    </span>
-                                  )}
-                                </div>
-                              ) : c.response === 'Negative' ? (
-                                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200 font-mono">
-                                  Negative
-                                </span>
-                              ) : c.response === 'No Response' ? (
-                                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-700 text-white font-mono">
-                                  No Response
+                            <td className="px-3 py-2.5 whitespace-nowrap text-center">
+                              {c.positiveLevelBadge !== '—' ? (
+                                <span
+                                  className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold ${
+                                    c.positiveLevelBadge === 'Hot Lead'
+                                      ? 'bg-rose-600 text-white'
+                                      : c.positiveLevelBadge === 'Avg'
+                                      ? 'bg-amber-100 text-amber-900'
+                                      : 'bg-slate-200 text-slate-800'
+                                  }`}
+                                >
+                                  {c.positiveLevelBadge}
                                 </span>
                               ) : (
-                                <span className="text-slate-400 font-mono">—</span>
+                                <span className="text-slate-400">—</span>
                               )}
                             </td>
-                            <td className="px-3.5 py-2.5 whitespace-nowrap text-slate-700">
+                            <td className="px-3 py-2.5 whitespace-nowrap text-slate-700">
                               <div>{c.demo}</div>
                               {c.whatsappDemoSchedule && (
-                                <div className="text-[10px] font-mono text-emerald-700 font-semibold">
+                                <div className="text-[10px] text-emerald-700 font-semibold">
                                   {c.whatsappDemoSchedule}
                                 </div>
                               )}
                             </td>
-                            <td className="px-3.5 py-2.5 whitespace-nowrap text-slate-700">
+                            <td className="px-3 py-2.5 whitespace-nowrap text-slate-700">
                               {c.source}
                             </td>
-                            <td className="px-3.5 py-2.5 whitespace-nowrap font-mono font-medium text-slate-800">
+                            <td className="px-3 py-2.5 whitespace-nowrap font-medium text-slate-800 tabular-nums">
                               {c.duration}
                             </td>
                             <td
-                              className="px-3.5 py-2.5 max-w-xs truncate text-slate-700"
+                              className="px-3 py-2.5 max-w-[160px] truncate text-slate-700"
                               title={c.feedback !== '—' ? c.feedback : undefined}
                             >
                               {c.feedback}
                             </td>
                             <td
-                              className="px-3.5 py-2.5 max-w-xs truncate text-slate-600"
+                              className="px-3 py-2.5 max-w-[180px] truncate text-slate-600"
                               title={c.notes !== '—' ? c.notes : undefined}
                             >
                               {c.notes}
+                            </td>
+                            <td className="px-3 py-2.5 whitespace-nowrap text-slate-700">
+                              {c.reporter}
+                            </td>
+                            <td className="px-3 py-2.5 whitespace-nowrap">
+                              <div className="inline-flex items-center gap-1.5">
+                                {targetRow && (
+                                  <button
+                                    type="button"
+                                    onClick={() => openAddResponseModal(targetRow)}
+                                    className="px-2 py-1 rounded border border-slate-300 bg-white hover:bg-[#FFEDD5] hover:border-[#EA580C]/50 text-slate-800 text-[10.5px] font-semibold cursor-pointer"
+                                  >
+                                    Add response
+                                  </button>
+                                )}
+                                <select
+                                  aria-label="Quick close"
+                                  value=""
+                                  disabled={closingCallId === c.id || !c.shopId}
+                                  onChange={(e) => handleQuickCloseCall(c, e.target.value)}
+                                  className="px-1.5 py-1 rounded border border-slate-200 bg-white text-[10.5px] text-slate-700 cursor-pointer focus:outline-none focus:border-[#EA580C]"
+                                >
+                                  <option value="">
+                                    {closingCallId === c.id ? 'Saving...' : c.quickCloseStatus || 'Close…'}
+                                  </option>
+                                  {QUICK_CLOSE_OPTIONS.map((opt) => (
+                                    <option key={opt} value={opt}>
+                                      {opt}
+                                    </option>
+                                  ))}
+                                </select>
+                              </div>
                             </td>
                           </tr>
                         );
@@ -1712,12 +2008,47 @@ export function CustomerTrackingView({
                   </tbody>
                 </table>
               </div>
+
+              {/* Call Details Pagination (50/page) */}
+              <div className="px-4 py-2.5 bg-slate-50/70 border-t border-slate-200/80 flex items-center justify-between text-xs text-slate-600 flex-wrap gap-2">
+                <div>
+                  Showing{' '}
+                  <strong className="text-slate-900">
+                    {filteredCallDetails.length === 0 ? 0 : (safeReportPage - 1) * ROWS_PER_PAGE + 1}–
+                    {Math.min(safeReportPage * ROWS_PER_PAGE, filteredCallDetails.length)}
+                  </strong>{' '}
+                  of <strong className="text-slate-900">{filteredCallDetails.length}</strong> calls
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={safeReportPage <= 1}
+                    onClick={() => setReportPage((p) => Math.max(1, p - 1))}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
+                  >
+                    <ChevronLeft className="w-3.5 h-3.5" />
+                    <span>Previous</span>
+                  </button>
+                  <span className="text-xs font-semibold text-slate-700">
+                    Page {safeReportPage} of {totalReportPages}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={safeReportPage >= totalReportPages}
+                    onClick={() => setReportPage((p) => Math.min(totalReportPages, p + 1))}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
+                  >
+                    <span>Next</span>
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
         </div>
       ) : (
         <div className="bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden">
-          {/* Inline Filter Bar matching screenshot */}
+          {/* Inline Filter Bar matching IronDrobe */}
           <div className="px-4 py-3 border-b border-slate-100 flex items-center gap-2.5 flex-wrap bg-white">
             {/* Search */}
             <div className="flex items-center gap-1.5">
@@ -1771,7 +2102,7 @@ export function CustomerTrackingView({
               </select>
             </div>
 
-            {/* Active */}
+            {/* Active (All / Active / Inactive / Paid / Free plan) */}
             <div className="flex items-center gap-1.5">
               <span className="text-[11px] font-medium text-slate-500">Active</span>
               <select
@@ -1782,10 +2113,12 @@ export function CustomerTrackingView({
                 <option value="all">All</option>
                 <option value="active">Active</option>
                 <option value="inactive">Inactive</option>
+                <option value="paid">Paid</option>
+                <option value="free">Free plan</option>
               </select>
             </div>
 
-            {/* Premium */}
+            {/* Premium (All / Premium / Not premium) */}
             <div className="flex items-center gap-1.5">
               <span className="text-[11px] font-medium text-slate-500">Premium</span>
               <select
@@ -1795,7 +2128,7 @@ export function CustomerTrackingView({
               >
                 <option value="all">All</option>
                 <option value="premium">Premium</option>
-                <option value="free">Free</option>
+                <option value="free">Not premium</option>
               </select>
             </div>
 
@@ -1827,35 +2160,39 @@ export function CustomerTrackingView({
               >
                 <option value="not_deleted">Not deleted</option>
                 <option value="all">All</option>
-                <option value="deleted">Deleted only</option>
+                <option value="deleted">Deleted</option>
               </select>
             </div>
 
-            {/* Orders */}
+            {/* Orders (0..5, 6-10, 11-15, 16-20, 21-100, Above 100) */}
             <div className="flex items-center gap-1.5">
               <span className="text-[11px] font-medium text-slate-500">Orders</span>
               <select
                 value={ordersFilter}
-                onChange={(e) => setOrdersFilter(e.target.value as any)}
+                onChange={(e) => setOrdersFilter(e.target.value as CountBucketFilter)}
                 className="px-2 py-1 text-xs rounded-md border border-slate-200 bg-white text-slate-800 focus:outline-none focus:border-[#EA580C] cursor-pointer"
               >
-                <option value="all">All</option>
-                <option value="has_orders">Has orders</option>
-                <option value="zero_orders">Zero orders</option>
+                {COUNT_BUCKET_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
               </select>
             </div>
 
-            {/* Customers */}
+            {/* Customers (0..5, 6-10, 11-15, 16-20, 21-100, Above 100) */}
             <div className="flex items-center gap-1.5">
               <span className="text-[11px] font-medium text-slate-500">Customers</span>
               <select
                 value={customersFilter}
-                onChange={(e) => setCustomersFilter(e.target.value as any)}
+                onChange={(e) => setCustomersFilter(e.target.value as CountBucketFilter)}
                 className="px-2 py-1 text-xs rounded-md border border-slate-200 bg-white text-slate-800 focus:outline-none focus:border-[#EA580C] cursor-pointer"
               >
-                <option value="all">All</option>
-                <option value="has_customers">Has customers</option>
-                <option value="zero_customers">Zero customers</option>
+                {COUNT_BUCKET_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
               </select>
             </div>
 
@@ -1875,7 +2212,7 @@ export function CustomerTrackingView({
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="border-b border-slate-200 bg-slate-50/70 text-[10.5px] font-mono font-bold uppercase tracking-wider text-slate-500">
+                <tr className="border-b border-slate-200 bg-slate-50/70 text-[10.5px] font-bold uppercase tracking-wider text-slate-500">
                   <th className="py-3 px-3 text-center w-10">#</th>
                   <th className="py-3 px-3 whitespace-nowrap">CUSTOMER ID</th>
                   <th className="py-3 px-3 whitespace-nowrap">NAME</th>
@@ -1902,7 +2239,7 @@ export function CustomerTrackingView({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {visibleRosterRows.length === 0 ? (
+                {paginatedRosterRows.length === 0 ? (
                   <tr>
                     <td colSpan={13} className="py-12 text-center text-slate-400">
                       {isLoading && roster.length === 0
@@ -1911,10 +2248,11 @@ export function CustomerTrackingView({
                     </td>
                   </tr>
                 ) : (
-                  visibleRosterRows.map((row, idx) => {
+                  paginatedRosterRows.map((row, idx) => {
                     const wm = getRowWindowMetrics(row);
                     const badge = wm.statusBadgeInWindow;
-                    const deal = wm.dealTierInWindow;
+                    const dealBadge = formatDealTierBadge(wm.dealTierInWindow);
+                    const rowIndex = (safeRosterPage - 1) * ROWS_PER_PAGE + idx + 1;
 
                     return (
                       <tr
@@ -1922,21 +2260,21 @@ export function CustomerTrackingView({
                         className="hover:bg-[#F8F3F0]/40 transition-colors align-middle"
                       >
                         {/* # */}
-                        <td className="py-3 px-3 text-center font-mono text-slate-500">
-                          {idx + 1}
+                        <td className="py-3 px-3 text-center text-slate-500 tabular-nums">
+                          {rowIndex}
                         </td>
 
                         {/* CUSTOMER ID */}
-                        <td className="py-3 px-3 font-mono text-[11.5px] font-semibold text-slate-800 whitespace-nowrap">
+                        <td className="py-3 px-3 text-[11.5px] font-semibold text-slate-800 whitespace-nowrap tabular-nums">
                           {row.customerCode}
                         </td>
 
-                        {/* NAME + OWNER SUBLINE */}
+                        {/* NAME + OWNER SUBLINE (Opens In-Page Drawer) */}
                         <td className="py-3 px-3 min-w-[180px]">
                           <div className="flex flex-col">
                             <button
                               type="button"
-                              onClick={() => handleSelectShop(row.shop)}
+                              onClick={() => setDrawerShop(row.shop)}
                               className="text-left font-bold text-[#EA580C] hover:text-[#C2410C] hover:underline cursor-pointer inline-flex items-center gap-1.5"
                             >
                               <span>{row.shopName}</span>
@@ -1952,7 +2290,7 @@ export function CustomerTrackingView({
                         </td>
 
                         {/* PHONE */}
-                        <td className="py-3 px-3 whitespace-nowrap font-mono text-slate-800">
+                        <td className="py-3 px-3 whitespace-nowrap text-slate-800 tabular-nums">
                           {row.phone ? (
                             <div className="inline-flex items-center gap-1.5">
                               <span>{row.phone}</span>
@@ -1995,17 +2333,17 @@ export function CustomerTrackingView({
                                 {badge}
                               </span>
 
-                              {badge === 'Positive' && deal && (
+                              {badge === 'Positive' && dealBadge && (
                                 <span
                                   className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold ${
-                                    deal === 'Hot Deal'
+                                    dealBadge === 'Hot Lead'
                                       ? 'bg-rose-600 text-white'
-                                      : deal === 'Average'
+                                      : dealBadge === 'Avg'
                                       ? 'bg-amber-100 text-amber-900'
                                       : 'bg-slate-200 text-slate-800'
                                   }`}
                                 >
-                                  {deal === 'Okay' ? 'Ok' : deal}
+                                  {dealBadge}
                                 </span>
                               )}
                             </div>
@@ -2062,12 +2400,12 @@ export function CustomerTrackingView({
                         </td>
 
                         {/* ORDERS */}
-                        <td className="py-3 px-3 text-center font-mono font-bold text-slate-900">
+                        <td className="py-3 px-3 text-center font-bold text-slate-900 tabular-nums">
                           {row.ordersCount}
                         </td>
 
                         {/* CUSTOMERS */}
-                        <td className="py-3 px-3 text-center font-mono font-bold text-slate-900">
+                        <td className="py-3 px-3 text-center font-bold text-slate-900 tabular-nums">
                           {row.customersCount}
                         </td>
 
@@ -2117,24 +2455,49 @@ export function CustomerTrackingView({
             </table>
           </div>
 
-          {/* Footer Summary Strip */}
-          <div className="px-4 py-2.5 bg-slate-50/70 border-t border-slate-200/80 flex items-center justify-between text-xs text-slate-500">
+          {/* 50 Rows/Page Pagination Bar Matching IronDrobe */}
+          <div className="px-4 py-2.5 bg-slate-50/70 border-t border-slate-200/80 flex items-center justify-between text-xs text-slate-600 flex-wrap gap-2">
             <div>
-              Showing <strong className="text-slate-900 font-mono">{visibleRosterRows.length}</strong>{' '}
-              of <strong className="text-slate-900 font-mono">{roster.length}</strong> shops
+              Showing{' '}
+              <strong className="text-slate-900 tabular-nums">
+                {visibleRosterRows.length === 0 ? 0 : (safeRosterPage - 1) * ROWS_PER_PAGE + 1}–
+                {Math.min(safeRosterPage * ROWS_PER_PAGE, visibleRosterRows.length)}
+              </strong>{' '}
+              of <strong className="text-slate-900 tabular-nums">{visibleRosterRows.length}</strong>{' '}
+              shops
             </div>
-            <div className="text-[11px] font-mono text-slate-400">
-              Calls window: <span className="text-slate-700 font-semibold">{callsWindow}</span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={safeRosterPage <= 1}
+                onClick={() => setRosterPage((p) => Math.max(1, p - 1))}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-40 cursor-pointer font-semibold"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+                <span>Previous</span>
+              </button>
+              <span className="text-xs font-semibold text-slate-700">
+                Page {safeRosterPage} of {totalRosterPages}
+              </span>
+              <button
+                type="button"
+                disabled={safeRosterPage >= totalRosterPages}
+                onClick={() => setRosterPage((p) => Math.min(totalRosterPages, p + 1))}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-40 cursor-pointer font-semibold"
+              >
+                <span>Next</span>
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* INLINE ADD RESPONSE MODAL */}
+      {/* INLINE ADD RESPONSE MODAL (IronDrobe Parity) */}
       {activeResponseRow && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-3"
-          onClick={() => setActiveResponseRow(null)}
+          onClick={requestCloseAddResponse}
         >
           <div
             className="bg-[#F8F3F0] rounded-2xl max-w-6xl w-full max-h-[92vh] shadow-2xl border border-[#EA580C]/30 overflow-hidden flex flex-col"
@@ -2146,11 +2509,22 @@ export function CustomerTrackingView({
                 <h3 className="text-sm sm:text-base font-bold tracking-tight m-0">
                   Add response
                 </h3>
-                <div className="flex items-center gap-2 text-white/90 text-[11px] font-semibold flex-wrap">
+                <div className="flex items-center gap-2 text-white/95 text-[11px] font-semibold flex-wrap">
                   <span className="opacity-60">•</span>
                   <span>{activeResponseRow.shopName.toUpperCase()}</span>
                   <span className="opacity-60">•</span>
-                  <span>{activeResponseRow.phone || 'No phone'}</span>
+                  {activeResponseRow.phone ? (
+                    <a
+                      href={`tel:${activeResponseRow.phone}`}
+                      title={`Click to dial ${activeResponseRow.phone}`}
+                      className="underline hover:text-white inline-flex items-center gap-1"
+                    >
+                      <Phone className="w-3 h-3" />
+                      <span>{activeResponseRow.phone}</span>
+                    </a>
+                  ) : (
+                    <span>No phone</span>
+                  )}
                   {activeResponseRow.phone && (
                     <a
                       href={`https://wa.me/91${activeResponseRow.phone.replace(/\D/g, '').slice(-10)}`}
@@ -2163,29 +2537,27 @@ export function CustomerTrackingView({
                     </a>
                   )}
                   <span className="opacity-60">•</span>
-                  <span className="font-mono text-[10.5px] opacity-90">
-                    {activeResponseRow.customerCode}
-                  </span>
+                  <span className="text-[10.5px] opacity-90">{activeResponseRow.customerCode}</span>
                 </div>
               </div>
 
               <button
                 type="button"
-                onClick={() => setActiveResponseRow(null)}
+                onClick={requestCloseAddResponse}
                 className="w-7 h-7 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            {/* Modal Body: Preview Left + Compact Form Right */}
+            {/* Modal Body: Preview Left + Conditional Form Right */}
             <div className="p-4 flex-1 min-h-0 overflow-y-auto flex flex-col lg:flex-row gap-4 bg-[#F8F3F0] text-xs">
               {/* Left Column: Previous Call Preview */}
-              <div className="w-full lg:w-64 shrink-0 flex flex-col">
+              <div className="w-full lg:w-72 shrink-0 flex flex-col">
                 <label className="text-[11px] font-bold text-black uppercase tracking-wider mb-1.5 block">
                   Preview ({activeResponseRow.responses.length})
                 </label>
-                <div className="flex-1 bg-white/90 rounded-xl border border-[#EA580C]/20 p-2.5 min-h-[160px] max-h-[380px] overflow-y-auto flex flex-col gap-2">
+                <div className="flex-1 bg-white/90 rounded-xl border border-[#EA580C]/20 p-2.5 min-h-[160px] max-h-[420px] overflow-y-auto flex flex-col gap-2">
                   {activeResponseRow.responses.length === 0 ? (
                     <p className="text-xs text-black/50 text-center my-auto py-8">
                       No previous responses yet.
@@ -2193,24 +2565,32 @@ export function CustomerTrackingView({
                   ) : (
                     activeResponseRow.responses.map((cr) => {
                       const cat = normalizeResponseCategory(cr) || cr.outcome;
+                      const tier = formatDealTierBadge(extractDealTier(cr));
                       return (
                         <div
                           key={cr.id}
-                          className="p-2 rounded-lg border border-[#EA580C]/15 bg-[#F8F3F0] text-xs space-y-1 shadow-2xs"
+                          className="p-2.5 rounded-lg border border-[#EA580C]/15 bg-[#F8F3F0] text-xs space-y-1 shadow-2xs"
                         >
-                          <div className="flex items-center justify-between gap-1">
-                            <span
-                              className={`px-2 py-0.5 rounded-full text-[9.5px] font-bold uppercase tracking-wider ${
-                                cat === 'Positive'
-                                  ? 'bg-[#EA580C] text-white'
-                                  : cat === 'No Response'
-                                  ? 'bg-slate-200 text-slate-800'
-                                  : 'bg-rose-100 text-rose-800'
-                              }`}
-                            >
-                              {cat}
-                            </span>
-                            <span className="text-[9.5px] text-black/60 font-mono">
+                          <div className="flex items-center justify-between gap-1 flex-wrap">
+                            <div className="flex items-center gap-1 flex-wrap">
+                              <span
+                                className={`px-2 py-0.5 rounded-full text-[9.5px] font-bold uppercase tracking-wider ${
+                                  cat === 'Positive'
+                                    ? 'bg-[#EA580C] text-white'
+                                    : cat === 'No Response'
+                                    ? 'bg-slate-200 text-slate-800'
+                                    : 'bg-rose-100 text-rose-800'
+                                }`}
+                              >
+                                {cat}
+                              </span>
+                              {tier && (
+                                <span className="px-1.5 py-0.5 rounded text-[9.5px] font-bold bg-rose-600 text-white">
+                                  {tier}
+                                </span>
+                              )}
+                            </div>
+                            <span className="text-[9.5px] text-black/60">
                               {formatLocalDisplayDateTime(cr.created_at)}
                             </span>
                           </div>
@@ -2221,10 +2601,10 @@ export function CustomerTrackingView({
                           </p>
                           <div className="text-[9.5px] text-black/60 flex items-center justify-between pt-1 border-t border-black/5">
                             <span>
-                              {cr.response_type} • {cr.employee_name || 'Support'}
+                              Call {cr.response_type} • {cr.employee_name || 'Support'}
                             </span>
                             {cr.timer_duration && (
-                              <span className="font-mono text-[#EA580C] font-semibold">
+                              <span className="text-[#EA580C] font-semibold">
                                 ⏱ {cr.timer_duration}
                               </span>
                             )}
@@ -2236,17 +2616,17 @@ export function CustomerTrackingView({
                 </div>
               </div>
 
-              {/* Right Column: Form */}
+              {/* Right Column: Conditional Form */}
               <form
                 id="ct-add-response-form"
                 onSubmit={handleSaveInlineResponse}
                 className="flex-1 min-w-0 space-y-2.5"
               >
-                {/* Row 1: CALL STATUS + RESPONSE + TIMER */}
+                {/* Row 1: CALL STATUS + RESPONSE / POSITIVE LEVEL + LIVE TIMER */}
                 <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-start">
                   <div className="md:col-span-5 space-y-1">
                     <label className="text-[10.5px] font-bold text-black uppercase tracking-wider flex items-center gap-1">
-                      <span>CALL STATUS</span>
+                      <span>Call Status</span>
                       <span className="text-[#EA580C] font-black">*</span>
                     </label>
                     <div className="flex items-center gap-1.5 flex-wrap">
@@ -2270,22 +2650,23 @@ export function CustomerTrackingView({
                   {callStatus === 'Answered' ? (
                     <div className="md:col-span-5 space-y-1">
                       <label className="text-[10.5px] font-bold text-black uppercase tracking-wider block">
-                        RESPONSE
+                        Response
                       </label>
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        {(['Positive', 'Negative', 'No Response'] as const).map((sent) => (
+                        {(['Positive', 'Negative'] as const).map((sent) => (
                           <button
                             key={sent}
                             type="button"
                             onClick={() => {
                               setResponseSentiment(sent);
+                              setIsDirty(true);
                               if (sent !== 'Positive') setDealTier('');
                               setResponseFormError('');
                             }}
                             className={`px-3 py-1 rounded-full text-[11px] font-semibold transition-all cursor-pointer ${
                               responseSentiment === sent
-                                ? sent === 'No Response'
-                                  ? 'bg-slate-700 text-white border border-slate-700'
+                                ? sent === 'Negative'
+                                  ? 'bg-rose-600 text-white border border-rose-600'
                                   : 'bg-[#EA580C] text-white border border-[#EA580C]'
                                 : 'bg-white text-black border border-[#EA580C]/30 hover:border-[#EA580C]'
                             }`}
@@ -2294,31 +2675,43 @@ export function CustomerTrackingView({
                           </button>
                         ))}
                       </div>
+                      {!responseSentiment && (
+                        <p className="text-[10px] text-slate-500 m-0 pt-0.5">
+                          Select Positive or Negative.
+                        </p>
+                      )}
 
                       {responseSentiment === 'Positive' && (
                         <div className="pt-1.5 flex items-center gap-1.5 flex-wrap">
                           <span className="text-[10px] font-bold uppercase text-[#EA580C]">
-                            DEAL TIER *:
+                            Positive Level *:
                           </span>
-                          {(['Hot Deal', 'Average', 'Okay'] as const).map((tier) => (
+                          {(
+                            [
+                              { value: 'Hot Deal', label: 'Hot Deal' },
+                              { value: 'Average', label: 'Avg' },
+                              { value: 'Okay', label: 'Ok' },
+                            ] as const
+                          ).map((tier) => (
                             <button
-                              key={tier}
+                              key={tier.value}
                               type="button"
                               onClick={() => {
-                                setDealTier(tier);
+                                setDealTier(tier.value);
+                                setIsDirty(true);
                                 setResponseFormError('');
                               }}
                               className={`px-2.5 py-0.5 rounded-full text-[10.5px] font-bold transition-all cursor-pointer ${
-                                dealTier === tier
-                                  ? tier === 'Hot Deal'
+                                dealTier === tier.value
+                                  ? tier.value === 'Hot Deal'
                                     ? 'bg-rose-600 text-white'
-                                    : tier === 'Average'
+                                    : tier.value === 'Average'
                                     ? 'bg-amber-600 text-white'
                                     : 'bg-slate-800 text-white'
                                   : 'bg-white text-slate-700 border border-slate-300 hover:border-[#EA580C]'
                               }`}
                             >
-                              {tier}
+                              {tier.label}
                             </button>
                           ))}
                         </div>
@@ -2327,181 +2720,246 @@ export function CustomerTrackingView({
                   ) : (
                     <div className="md:col-span-5 space-y-1">
                       <label className="text-[10.5px] font-bold text-black uppercase tracking-wider block">
-                        RESPONSE CATEGORY
+                        Response Category
                       </label>
                       <div className="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-bold bg-slate-700 text-white">
-                        No Response (Auto)
+                        No Response ({callStatus})
                       </div>
                     </div>
                   )}
 
-                  {/* Call Timer */}
+                  {/* Auto-running Response Timer */}
                   <div className="md:col-span-2 space-y-1">
                     <label className="text-[10.5px] font-bold text-black uppercase tracking-wider block">
-                      TIMER
+                      Response Timer
                     </label>
-                    <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[#EA580C]/30 bg-white font-mono text-xs font-bold">
-                      <Clock className="w-3 h-3 text-[#EA580C]" />
+                    <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg border border-[#EA580C]/30 bg-white text-xs font-bold tabular-nums">
+                      <Clock className="w-3.5 h-3.5 text-[#EA580C]" />
                       <span>
                         {String(Math.floor(timerSeconds / 60)).padStart(2, '0')}:
                         {String(timerSeconds % 60).padStart(2, '0')}
                       </span>
-                      <button
-                        type="button"
-                        onClick={() => setIsTimerRunning((r) => !r)}
-                        className="text-slate-600 hover:text-[#EA580C] cursor-pointer"
-                        title={isTimerRunning ? 'Pause' : 'Resume'}
-                      >
-                        {isTimerRunning ? (
-                          <Pause className="w-3 h-3" />
-                        ) : (
-                          <Play className="w-3 h-3" />
-                        )}
-                      </button>
                     </div>
                   </div>
                 </div>
 
-                {/* Row 2: DEMO STATUS + LEAD SOURCE */}
-                <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-start">
-                  <div className="md:col-span-7 space-y-1">
-                    <label className="text-[10.5px] font-bold text-black uppercase tracking-wider block">
-                      DEMO STATUS
-                    </label>
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      {(['No Demo', 'Call Demo', 'WhatsApp Demo'] as const).map((dm) => (
-                        <button
-                          key={dm}
-                          type="button"
-                          onClick={() => setDemoStatus(dm)}
-                          className={`px-3 py-1 rounded-full text-[11px] font-semibold transition-all cursor-pointer ${
-                            demoStatus === dm
-                              ? 'bg-[#EA580C] text-white'
-                              : 'bg-white text-black border border-[#EA580C]/30 hover:border-[#EA580C]'
-                          }`}
-                        >
-                          {dm}
-                        </button>
-                      ))}
-                    </div>
-
-                    {demoStatus === 'WhatsApp Demo' && (
-                      <div className="grid grid-cols-3 gap-2 pt-1.5">
-                        <input
-                          type="date"
-                          value={whatsappDemoDate}
-                          onChange={(e) => setWhatsappDemoDate(e.target.value)}
-                          className="px-2 py-1 text-[11px] rounded-md border border-[#EA580C]/30 bg-white font-mono cursor-pointer"
-                        />
+                {/* Answered-Only Rich Context Fields */}
+                {callStatus === 'Answered' && (
+                  <>
+                    <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-start">
+                      {/* Source */}
+                      <div className="md:col-span-5 space-y-1">
+                        <label className="text-[10.5px] font-bold text-black uppercase tracking-wider block">
+                          How did you hear about Counter365?
+                        </label>
                         <select
-                          value={whatsappDemoHour}
-                          onChange={(e) => setWhatsappDemoHour(e.target.value)}
-                          className="px-2 py-1 text-[11px] rounded-md border border-[#EA580C]/30 bg-white cursor-pointer"
+                          value={leadSource}
+                          onChange={(e) => {
+                            setLeadSource(e.target.value);
+                            setIsDirty(true);
+                          }}
+                          className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[#EA580C]/30 bg-white text-black focus:outline-none focus:border-[#EA580C] cursor-pointer"
                         >
-                          {[
-                            '09 AM',
-                            '10 AM',
-                            '11 AM',
-                            '12 PM',
-                            '01 PM',
-                            '02 PM',
-                            '03 PM',
-                            '04 PM',
-                            '05 PM',
-                            '06 PM',
-                            '07 PM',
-                            '08 PM',
-                          ].map((h) => (
-                            <option key={h} value={h}>
-                              {h}
-                            </option>
-                          ))}
-                        </select>
-                        <select
-                          value={whatsappDemoMin}
-                          onChange={(e) => setWhatsappDemoMin(e.target.value)}
-                          className="px-2 py-1 text-[11px] rounded-md border border-[#EA580C]/30 bg-white cursor-pointer"
-                        >
-                          {['00', '15', '30', '45'].map((m) => (
-                            <option key={m} value={m}>
-                              {m}
+                          <option value="">Select source</option>
+                          {SOURCE_OPTIONS.map((opt) => (
+                            <option key={opt} value={opt}>
+                              {opt}
                             </option>
                           ))}
                         </select>
                       </div>
-                    )}
-                  </div>
 
-                  <div className="md:col-span-5 space-y-1">
-                    <label className="text-[10.5px] font-bold text-black uppercase tracking-wider block">
-                      LEAD SOURCE
-                    </label>
-                    <select
-                      value={leadSource}
-                      onChange={(e) => setLeadSource(e.target.value)}
-                      className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[#EA580C]/30 bg-white text-black focus:outline-none focus:border-[#EA580C] cursor-pointer"
-                    >
-                      <option value="">Select lead source...</option>
-                      <option value="Organic Signup">Organic Signup</option>
-                      <option value="Instagram Ads">Instagram Ads</option>
-                      <option value="Facebook Ads">Facebook Ads</option>
-                      <option value="Google Ads">Google Ads</option>
-                      <option value="Referral">Referral</option>
-                      <option value="Direct Call">Direct Call</option>
-                    </select>
-                  </div>
-                </div>
+                      {/* Demo Status */}
+                      <div className="md:col-span-7 space-y-1">
+                        <label className="text-[10.5px] font-bold text-black uppercase tracking-wider block">
+                          Demo Status
+                        </label>
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          {(['WhatsApp Demo', 'Call Demo', 'No Demo'] as const).map((dm) => (
+                            <button
+                              key={dm}
+                              type="button"
+                              onClick={() => {
+                                setDemoStatus(dm);
+                                setIsDirty(true);
+                              }}
+                              className={`px-3 py-1 rounded-full text-[11px] font-semibold transition-all cursor-pointer ${
+                                demoStatus === dm
+                                  ? 'bg-[#EA580C] text-white'
+                                  : 'bg-white text-black border border-[#EA580C]/30 hover:border-[#EA580C]'
+                              }`}
+                            >
+                              {dm}
+                            </button>
+                          ))}
+                        </div>
 
-                {/* Row 3: CUSTOMER FEEDBACK + ADMIN NOTES */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        {demoStatus === 'WhatsApp Demo' && (
+                          <div className="grid grid-cols-3 gap-2 pt-1.5">
+                            <input
+                              type="date"
+                              value={whatsappDemoDate}
+                              onChange={(e) => {
+                                setWhatsappDemoDate(e.target.value);
+                                setIsDirty(true);
+                              }}
+                              className="px-2 py-1 text-[11px] rounded-md border border-[#EA580C]/30 bg-white cursor-pointer"
+                            />
+                            <select
+                              value={whatsappDemoHour}
+                              onChange={(e) => {
+                                setWhatsappDemoHour(e.target.value);
+                                setIsDirty(true);
+                              }}
+                              className="px-2 py-1 text-[11px] rounded-md border border-[#EA580C]/30 bg-white cursor-pointer"
+                            >
+                              {[
+                                '09 AM',
+                                '10 AM',
+                                '11 AM',
+                                '12 PM',
+                                '01 PM',
+                                '02 PM',
+                                '03 PM',
+                                '04 PM',
+                                '05 PM',
+                                '06 PM',
+                                '07 PM',
+                                '08 PM',
+                                '09 PM',
+                              ].map((h) => (
+                                <option key={h} value={h}>
+                                  {h}
+                                </option>
+                              ))}
+                            </select>
+                            <select
+                              value={whatsappDemoMin}
+                              onChange={(e) => {
+                                setWhatsappDemoMin(e.target.value);
+                                setIsDirty(true);
+                              }}
+                              className="px-2 py-1 text-[11px] rounded-md border border-[#EA580C]/30 bg-white cursor-pointer"
+                            >
+                              {['00', '15', '30', '45'].map((m) => (
+                                <option key={m} value={m}>
+                                  :{m}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Counter365 Business Type + Why using Counter365 */}
+                    <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-start">
+                      <div className="md:col-span-5 space-y-1">
+                        <label className="text-[10.5px] font-bold text-black uppercase tracking-wider block">
+                          Business / Shop Type
+                        </label>
+                        <select
+                          value={businessType}
+                          onChange={(e) => {
+                            setBusinessType(e.target.value);
+                            setIsDirty(true);
+                          }}
+                          className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[#EA580C]/30 bg-white text-black focus:outline-none focus:border-[#EA580C] cursor-pointer"
+                        >
+                          <option value="">Select shop category...</option>
+                          {BUSINESS_TYPES.map((bt) => (
+                            <option key={bt} value={bt}>
+                              {bt}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div className="md:col-span-7 space-y-1">
+                        <label className="text-[10.5px] font-bold text-black uppercase tracking-wider block">
+                          Why is the customer using Counter365?
+                        </label>
+                        <input
+                          type="text"
+                          placeholder="e.g. Fast POS billing, thermal receipt, daily sales tracking..."
+                          value={customerReason}
+                          onChange={(e) => {
+                            setCustomerReason(e.target.value);
+                            setIsDirty(true);
+                          }}
+                          className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[#EA580C]/30 bg-white text-black focus:outline-none focus:border-[#EA580C]"
+                        />
+                      </div>
+                    </div>
+                  </>
+                )}
+
+                {/* Customer Feedback (Answered) + Notes (Always visible) */}
+                <div className={`grid grid-cols-1 ${callStatus === 'Answered' ? 'md:grid-cols-2' : ''} gap-3`}>
+                  {callStatus === 'Answered' && (
+                    <div className="space-y-1">
+                      <label className="text-[10.5px] font-bold text-black uppercase tracking-wider block">
+                        Customer Feedback
+                      </label>
+                      <textarea
+                        rows={2}
+                        placeholder="Short quote or merchant reaction..."
+                        value={customerFeedback}
+                        onChange={(e) => {
+                          setCustomerFeedback(e.target.value);
+                          setIsDirty(true);
+                        }}
+                        className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[#EA580C]/30 bg-white text-black focus:outline-none focus:border-[#EA580C] resize-none"
+                      />
+                    </div>
+                  )}
+
                   <div className="space-y-1">
                     <label className="text-[10.5px] font-bold text-black uppercase tracking-wider block">
-                      CUSTOMER FEEDBACK
+                      Notes
                     </label>
-                    <input
-                      type="text"
-                      placeholder="Short quote or merchant reaction..."
-                      value={customerFeedback}
-                      onChange={(e) => setCustomerFeedback(e.target.value)}
-                      className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[#EA580C]/30 bg-white text-black focus:outline-none focus:border-[#EA580C]"
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <label className="text-[10.5px] font-bold text-black uppercase tracking-wider block">
-                      ADMIN NOTES
-                    </label>
-                    <input
-                      type="text"
+                    <textarea
+                      rows={2}
                       placeholder="Internal call summary / next action..."
                       value={responseNotes}
-                      onChange={(e) => setResponseNotes(e.target.value)}
-                      className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[#EA580C]/30 bg-white text-black focus:outline-none focus:border-[#EA580C]"
+                      onChange={(e) => {
+                        setResponseNotes(e.target.value);
+                        setIsDirty(true);
+                      }}
+                      className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[#EA580C]/30 bg-white text-black focus:outline-none focus:border-[#EA580C] resize-none"
                     />
                   </div>
                 </div>
 
-                {/* Row 4: RESPONSE DATE + EMPLOYEE + FOLLOW-UP */}
+                {/* Response Date, Locked Reported By, Schedule Follow-up */}
                 <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-start">
                   <div className="md:col-span-3 space-y-1">
                     <label className="text-[10.5px] font-bold text-black uppercase tracking-wider block">
-                      RESPONSE DATE
+                      Response Date
                     </label>
                     <input
                       type="datetime-local"
+                      required
                       value={responseDate}
-                      onChange={(e) => setResponseDate(e.target.value)}
+                      onChange={(e) => {
+                        setResponseDate(e.target.value);
+                        setIsDirty(true);
+                      }}
                       className="w-full px-2 py-1.5 text-[11px] rounded-lg border border-[#EA580C]/30 bg-white text-black font-medium focus:outline-none focus:border-[#EA580C]"
                     />
                   </div>
 
                   <div className="md:col-span-3 space-y-1">
                     <label className="text-[10.5px] font-bold text-black uppercase tracking-wider block">
-                      EMPLOYEE (AUTO-LOGIN)
+                      Reported By
                     </label>
-                    <div className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[#EA580C]/30 bg-amber-50/70 text-black font-semibold flex items-center gap-1.5 truncate">
-                      <User className="w-3.5 h-3.5 text-[#EA580C] shrink-0" />
-                      <span className="truncate">{loggedInEmployeeName}</span>
-                    </div>
+                    <select
+                      disabled
+                      value={loggedInEmployeeName}
+                      className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[#EA580C]/30 bg-amber-50/70 text-black font-semibold cursor-not-allowed opacity-90"
+                    >
+                      <option value={loggedInEmployeeName}>{loggedInEmployeeName}</option>
+                    </select>
                   </div>
 
                   <div className="md:col-span-6 rounded-xl border border-[#EA580C]/20 bg-white/85 px-3 py-2 space-y-1.5">
@@ -2509,7 +2967,10 @@ export function CustomerTrackingView({
                       <input
                         type="checkbox"
                         checked={scheduleFollowUp}
-                        onChange={(e) => setScheduleFollowUp(e.target.checked)}
+                        onChange={(e) => {
+                          setScheduleFollowUp(e.target.checked);
+                          setIsDirty(true);
+                        }}
                         className="w-3.5 h-3.5 rounded accent-[#EA580C] cursor-pointer"
                       />
                       <span className="text-[11px] font-bold text-black">
@@ -2521,16 +2982,23 @@ export function CustomerTrackingView({
                       <div className="grid grid-cols-12 gap-1.5">
                         <input
                           type="date"
+                          required
                           value={followUpDate}
-                          onChange={(e) => setFollowUpDate(e.target.value)}
+                          onChange={(e) => {
+                            setFollowUpDate(e.target.value);
+                            setIsDirty(true);
+                          }}
                           className="col-span-4 px-1.5 py-1 text-[11px] rounded-md border border-[#EA580C]/30 bg-white cursor-pointer"
                         />
                         <select
                           value={followUpHour}
-                          onChange={(e) => setFollowUpHour(e.target.value)}
+                          onChange={(e) => {
+                            setFollowUpHour(e.target.value);
+                            setIsDirty(true);
+                          }}
                           className="col-span-3 px-1.5 py-1 text-[11px] rounded-md border border-[#EA580C]/30 bg-white cursor-pointer"
                         >
-                          <option value="">Hr</option>
+                          <option value="">Hour</option>
                           {[
                             '09 AM',
                             '10 AM',
@@ -2544,6 +3012,7 @@ export function CustomerTrackingView({
                             '06 PM',
                             '07 PM',
                             '08 PM',
+                            '09 PM',
                           ].map((h) => (
                             <option key={h} value={h}>
                               {h}
@@ -2552,25 +3021,30 @@ export function CustomerTrackingView({
                         </select>
                         <select
                           value={followUpMin}
-                          onChange={(e) => setFollowUpMin(e.target.value)}
+                          onChange={(e) => {
+                            setFollowUpMin(e.target.value);
+                            setIsDirty(true);
+                          }}
                           className="col-span-2 px-1.5 py-1 text-[11px] rounded-md border border-[#EA580C]/30 bg-white cursor-pointer"
                         >
                           <option value="">Min</option>
                           {['00', '15', '30', '45'].map((m) => (
                             <option key={m} value={m}>
-                              {m}
+                              :{m}
                             </option>
                           ))}
                         </select>
                         <select
                           value={followUpPriority}
-                          onChange={(e) => setFollowUpPriority(e.target.value)}
+                          onChange={(e) => {
+                            setFollowUpPriority(e.target.value);
+                            setIsDirty(true);
+                          }}
                           className="col-span-3 px-1.5 py-1 text-[11px] rounded-md border border-[#EA580C]/30 bg-white cursor-pointer"
                         >
-                          <option value="Low">Low</option>
-                          <option value="Medium">Medium</option>
                           <option value="High">High</option>
-                          <option value="Urgent">Urgent</option>
+                          <option value="Medium">Medium</option>
+                          <option value="Low">Low</option>
                         </select>
                       </div>
                     )}
@@ -2585,15 +3059,28 @@ export function CustomerTrackingView({
               </form>
             </div>
 
-            {/* Footer Actions */}
-            <div className="px-5 py-2.5 bg-white border-t border-[#EA580C]/20 flex items-center justify-between gap-2.5 shrink-0">
-              <span className="text-[11px] text-black/60 font-medium hidden sm:inline">
-                Recording as <strong className="text-black">{loggedInEmployeeName}</strong>
-              </span>
+            {/* Footer Actions (Includes Conditional Incomplete Registration Button) */}
+            <div className="px-5 py-2.5 bg-white border-t border-[#EA580C]/20 flex items-center justify-between gap-2.5 shrink-0 flex-wrap">
+              <div className="flex items-center gap-2">
+                {!activeResponseRow.profileSetup && (
+                  <button
+                    type="button"
+                    disabled={isSavingResponse}
+                    onClick={() => persistModalResponse(true)}
+                    className="px-3.5 py-1.5 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-bold cursor-pointer transition-colors disabled:opacity-50"
+                  >
+                    Incomplete Registration
+                  </button>
+                )}
+                <span className="text-[11px] text-black/60 font-medium hidden sm:inline">
+                  Recording as <strong className="text-black">{loggedInEmployeeName}</strong>
+                </span>
+              </div>
+
               <div className="flex items-center gap-2.5 ml-auto">
                 <button
                   type="button"
-                  onClick={() => setActiveResponseRow(null)}
+                  onClick={requestCloseAddResponse}
                   className="px-5 py-1.5 rounded-lg text-xs font-semibold text-black/75 bg-[#F8F3F0] border border-[#EA580C]/30 hover:bg-[#EA580C]/10 cursor-pointer"
                 >
                   Cancel
@@ -2611,6 +3098,76 @@ export function CustomerTrackingView({
           </div>
         </div>
       )}
+
+      {/* UNSAVED CHANGES GUARD MODAL */}
+      {showUnsavedPrompt && (
+        <div
+          className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setShowUnsavedPrompt(false)}
+        >
+          <div
+            className="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border border-slate-200 space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start gap-3">
+              <div className="p-2 rounded-xl bg-amber-100 text-amber-700 shrink-0">
+                <AlertTriangle className="w-5 h-5" />
+              </div>
+              <div>
+                <h4 className="text-sm font-bold text-slate-900 m-0">Unsaved Changes</h4>
+                <p className="text-xs text-slate-600 mt-1 m-0">
+                  You have unsaved changes in this call response form. Would you like to save them before closing?
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setShowUnsavedPrompt(false)}
+                className="px-3.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 text-xs font-semibold cursor-pointer"
+              >
+                Keep Editing
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowUnsavedPrompt(false);
+                  setIsDirty(false);
+                  setActiveResponseRow(null);
+                }}
+                className="px-3.5 py-1.5 rounded-lg border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 text-xs font-semibold cursor-pointer"
+              >
+                Discard Changes
+              </button>
+              <button
+                type="button"
+                disabled={isSavingResponse}
+                onClick={() => persistModalResponse(false)}
+                className="px-4 py-1.5 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+              >
+                Save Changes
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* IN-PAGE SHOP DETAIL DRAWER (Preserves Customer Tracking Filters & Page) */}
+      <ShopDetailDrawer
+        shop={drawerShop}
+        profiles={profiles}
+        staff={staff}
+        customers={customers}
+        bills={bills}
+        payments={payments}
+        subscriptions={subscriptions}
+        onClose={() => setDrawerShop(null)}
+        onRefresh={() => {
+          setRefreshKey((k) => k + 1);
+          onRefresh?.();
+        }}
+      />
 
       {/* PHOTO LIGHTBOX MODAL */}
       {previewPhoto && (

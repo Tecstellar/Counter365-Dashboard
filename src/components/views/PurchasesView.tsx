@@ -79,8 +79,10 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
   const [exactDate, setExactDate] = useState<string>('');
   const [datePreset, setDatePreset] = useState<'all' | 'today' | 'yesterday' | '7d' | '30d'>('all');
   const [tierFilter, setTierFilter] = useState<string>('all');
+  const [cityFilter, setCityFilter] = useState<string>('all');
   const [methodFilter, setMethodFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [invoiceRecord, setInvoiceRecord] = useState<SubscriptionPaymentRecord | null>(null);
 
   // Record Payment Modal State
   const [isRecordModalOpen, setIsRecordModalOpen] = useState(false);
@@ -320,6 +322,11 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
         return false;
       }
 
+      // 5b. City filter
+      if (cityFilter !== 'all' && (p.city || '').toLowerCase() !== cityFilter.toLowerCase()) {
+        return false;
+      }
+
       // 6. Omni Search
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
@@ -333,7 +340,7 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
 
       return true;
     });
-  }, [baseFiltered, salonFilter, exactDate, datePreset, tierFilter, methodFilter, searchQuery, shops]);
+  }, [baseFiltered, salonFilter, exactDate, datePreset, tierFilter, methodFilter, cityFilter, searchQuery, shops]);
 
   // Aggregate Metrics for KPI Cards
   const totalAmountINR = filteredPayments.reduce((acc, p) => acc + (p.amountINR || 0), 0);
@@ -345,11 +352,20 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
   }, [filteredPayments]);
   const averageARPU = completedCount > 0 ? Math.round(totalAmountINR / completedCount) : 0;
 
+  const uniquePaymentCities = useMemo(() => {
+    const s = new Set<string>();
+    allSubscriptionPayments.forEach((p) => {
+      if (p.city && p.city !== '—') s.add(p.city);
+    });
+    return Array.from(s).sort();
+  }, [allSubscriptionPayments]);
+
   const resetAllFilters = () => {
     setSalonFilter('all');
     setExactDate('');
     setDatePreset('all');
     setTierFilter('all');
+    setCityFilter('all');
     setMethodFilter('all');
     setSearchQuery('');
   };
@@ -518,7 +534,7 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
         </div>
 
         {/* Inputs Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
           {/* 1. Omni Search */}
           <div className="relative">
             <label className="block text-[11px] font-bold text-neutral-500 uppercase mb-1">
@@ -573,6 +589,26 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
               <option value="6m">6 Months Pro (₹2,799)</option>
               <option value="1y">1 Year Pro (₹4,999)</option>
               <option value="custom">Custom Pro Plan</option>
+            </select>
+          </div>
+
+          {/* 3b. City Filter */}
+          <div>
+            <label className="block text-[11px] font-bold text-neutral-500 uppercase mb-1 flex items-center gap-1">
+              <MapPin className="w-3 h-3 text-neutral-400" />
+              <span>City</span>
+            </label>
+            <select
+              value={cityFilter}
+              onChange={(e) => setCityFilter(e.target.value)}
+              className="w-full px-3 py-1.5 text-xs rounded-xl border border-neutral-200 bg-neutral-50 text-neutral-900 focus:outline-none focus:border-neutral-400 cursor-pointer"
+            >
+              <option value="all">All Cities</option>
+              {uniquePaymentCities.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
             </select>
           </div>
 
@@ -725,15 +761,24 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
 
                       {/* Action */}
                       <td className="py-3 px-3 text-right whitespace-nowrap">
-                        {shop && onSelectSalon && (
+                        <div className="inline-flex items-center gap-1.5">
                           <button
-                            onClick={() => onSelectSalon(shop)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-semibold bg-neutral-100 hover:bg-neutral-200 text-neutral-800 transition-colors cursor-pointer"
+                            type="button"
+                            onClick={() => setInvoiceRecord(p)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-semibold bg-[#FFEDD5] hover:bg-[#FED7AA] text-[#C2410C] transition-colors cursor-pointer"
                           >
-                            <span>View Shop</span>
-                            <ArrowRight className="w-3 h-3" />
+                            <span>Invoice View</span>
                           </button>
-                        )}
+                          {shop && onSelectSalon && (
+                            <button
+                              onClick={() => onSelectSalon(shop)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-semibold bg-neutral-100 hover:bg-neutral-200 text-neutral-800 transition-colors cursor-pointer"
+                            >
+                              <span>View Shop</span>
+                              <ArrowRight className="w-3 h-3" />
+                            </button>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   );
@@ -743,6 +788,95 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
           </table>
         </div>
       </div>
+
+      {/* INVOICE VIEW MODAL (IronDrobe Parity) */}
+      {invoiceRecord && (
+        <div
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setInvoiceRecord(null)}
+        >
+          <div
+            className="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl border border-neutral-200"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 py-3.5 bg-[#181311] text-white flex items-center justify-between">
+              <div>
+                <div className="text-[10px] font-bold uppercase tracking-wider text-[#EA580C]">
+                  COUNTER365 SUBSCRIPTION INVOICE
+                </div>
+                <h3 className="text-sm font-bold m-0">{invoiceRecord.id.slice(0, 18)}</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setInvoiceRecord(null)}
+                className="p-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-5 space-y-3 text-xs">
+              <div className="p-3 rounded-xl bg-[#F8F3F0] border border-[#EA580C]/20 flex items-center justify-between">
+                <div>
+                  <div className="text-[10px] uppercase font-bold text-neutral-500">Billed To</div>
+                  <div className="font-bold text-neutral-900 text-sm">{invoiceRecord.shopName}</div>
+                  <div className="text-neutral-600">{invoiceRecord.city} • {invoiceRecord.phone}</div>
+                </div>
+                <div className="text-right">
+                  <div className="text-[10px] uppercase font-bold text-neutral-500">Total Paid</div>
+                  <div className="text-lg font-extrabold text-[#EA580C]">
+                    ₹{formatNumber(invoiceRecord.amountINR)}
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5 text-xs border-t border-b border-neutral-100 py-3">
+                <div>
+                  <span className="text-[10px] uppercase text-neutral-400 block font-bold">Plan Tier</span>
+                  <span className="font-semibold text-neutral-900">{invoiceRecord.planName}</span>
+                </div>
+                <div>
+                  <span className="text-[10px] uppercase text-neutral-400 block font-bold">Payment Method</span>
+                  <span className="font-semibold text-neutral-900">{invoiceRecord.paymentMethod}</span>
+                </div>
+                <div>
+                  <span className="text-[10px] uppercase text-neutral-400 block font-bold">Reference / UTR</span>
+                  <span className="font-mono text-neutral-800">{invoiceRecord.reference}</span>
+                </div>
+                <div>
+                  <span className="text-[10px] uppercase text-neutral-400 block font-bold">Status</span>
+                  <span className="font-bold text-emerald-700 uppercase">{invoiceRecord.status}</span>
+                </div>
+                <div>
+                  <span className="text-[10px] uppercase text-neutral-400 block font-bold">Activated Date</span>
+                  <span className="text-neutral-800">{formatDate(invoiceRecord.activatedAt)}</span>
+                </div>
+                <div>
+                  <span className="text-[10px] uppercase text-neutral-400 block font-bold">Valid Until</span>
+                  <span className="text-neutral-800">{formatDate(invoiceRecord.expiresAt)}</span>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="px-4 py-1.5 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white font-bold cursor-pointer"
+                >
+                  Print Invoice
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setInvoiceRecord(null)}
+                  className="px-4 py-1.5 rounded-lg border border-neutral-200 text-neutral-700 font-semibold cursor-pointer"
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* RECORD PRO SUBSCRIPTION MODAL (Super Admin & Admin only) */}
       {isAdminOrSuperAdmin && isRecordModalOpen && (

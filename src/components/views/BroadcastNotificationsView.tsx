@@ -46,7 +46,7 @@ import {
 } from 'lucide-react';
 
 interface BroadcastNotificationsViewProps {
-  type?: 'broadcast' | 'scheduled' | 'push';
+  type?: 'broadcast' | 'popup' | 'scheduled' | 'push';
   shops: Shop[];
   onShowToast: (msg: string) => void;
 }
@@ -97,12 +97,13 @@ export function BroadcastNotificationsView({
   const [activeTab, setActiveTab] = useState<'popup' | 'push' | 'scheduled'>(() => {
     if (initialType === 'push') return 'push';
     if (initialType === 'scheduled') return 'scheduled';
-    return 'popup';
+    if (initialType === 'popup') return 'popup';
+    return 'push';
   });
 
   // Sync prop changes into activeTab if prop changes
   useEffect(() => {
-    if (initialType === 'push') setActiveTab('push');
+    if (initialType === 'push' || initialType === 'broadcast') setActiveTab('push');
     else if (initialType === 'scheduled') setActiveTab('scheduled');
     else setActiveTab('popup');
   }, [initialType]);

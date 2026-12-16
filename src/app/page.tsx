@@ -30,6 +30,8 @@ import { AuditTrailView } from '../components/views/AuditTrailView';
 import { SystemHealthView } from '../components/views/SystemHealthView';
 import { AccountDeletionsView } from '../components/views/AccountDeletionsView';
 import { TestAccountsView } from '../components/views/TestAccountsView';
+import { CrmAddedUsersView } from '../components/views/CrmAddedUsersView';
+import { ProductAnalyticsView } from '../components/views/ProductAnalyticsView';
 import { DeleteAccountView } from '../components/views/DeleteAccountView';
 import { PrivacyPolicyView } from '../components/views/PrivacyPolicyView';
 import { ShopDetailPage } from '../components/views/ShopDetailPage';
@@ -515,8 +517,20 @@ function MainDashboardContent() {
       'Direct merchant communications, onboarding greetings & support tickets',
     ],
     broadcasts: [
-      'Broadcasts & In-App Pop-ups',
-      'Merchant engagement, in-app banners & mobile pop-up modals',
+      'Broadcasts',
+      'Broadcast campaigns, announcements & instant merchant alerts',
+    ],
+    promo_popups: [
+      'Promo Popups',
+      'In-app banners, fullscreen promo pop-up modals & display scheduling',
+    ],
+    product_analytics: [
+      'Product Analytics',
+      'Funnel conversion, drop-off alerts, feature adoption & CS opportunities',
+    ],
+    crm_users: [
+      'CRM Added Users',
+      'Manage internal Admin & Staff team accounts and strict page permissions',
     ],
     push_notifications: [
       'Push Notifications Dispatcher',
@@ -639,6 +653,14 @@ function MainDashboardContent() {
                 />
               )}
 
+              {/* 1b. Product Analytics */}
+              {currentView === 'product_analytics' && (
+                <ProductAnalyticsView
+                  onShowToast={showToast}
+                  onNavigateToPush={() => setCurrentView('push_notifications')}
+                />
+              )}
+
               {/* 2. Daily User Metrics */}
               {currentView === 'daily_user_metrics' && (
                 <DailyUserMetricsView
@@ -756,6 +778,7 @@ function MainDashboardContent() {
               {currentView === 'customer_tracking' && (
                 <CustomerTrackingView
                   shops={shops}
+                  staff={staff}
                   bills={bills}
                   customers={customers}
                   profiles={profiles}
@@ -831,10 +854,19 @@ function MainDashboardContent() {
                 />
               )}
 
-              {/* 14.1 Broadcasts & In-App Pop-ups */}
+              {/* 14.1 Broadcasts */}
               {currentView === 'broadcasts' && (
                 <BroadcastNotificationsView
                   type="broadcast"
+                  shops={shops}
+                  onShowToast={showToast}
+                />
+              )}
+
+              {/* 14.1b Promo Popups */}
+              {currentView === 'promo_popups' && (
+                <BroadcastNotificationsView
+                  type="popup"
                   shops={shops}
                   onShowToast={showToast}
                 />
@@ -923,6 +955,14 @@ function MainDashboardContent() {
                   onOpenShopDrawer={handleSelectSalonDrilldown}
                   onShowToast={showToast}
                   currentUserLabel={user?.name || user?.email || 'Founder'}
+                />
+              )}
+
+              {/* 18c. CRM Added Users */}
+              {currentView === 'crm_users' && (
+                <CrmAddedUsersView
+                  onOpenAddModal={() => setIsAddUserModalOpen(true)}
+                  onShowToast={showToast}
                 />
               )}
 

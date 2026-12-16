@@ -392,6 +392,36 @@ export function doesDateKeyMatchCallsWindow(
   return dateKey.startsWith(callsWindow);
 }
 
+export type CountBucketFilter =
+  | 'all'
+  | '0'
+  | '1'
+  | '2'
+  | '3'
+  | '4'
+  | '5'
+  | '6-10'
+  | '11-15'
+  | '16-20'
+  | '21-100'
+  | 'gt_100';
+
+export function matchesCountBucket(count: number, bucket: CountBucketFilter): boolean {
+  if (bucket === 'all') return true;
+  if (bucket === '0') return count === 0;
+  if (bucket === '1') return count === 1;
+  if (bucket === '2') return count === 2;
+  if (bucket === '3') return count === 3;
+  if (bucket === '4') return count === 4;
+  if (bucket === '5') return count === 5;
+  if (bucket === '6-10') return count >= 6 && count <= 10;
+  if (bucket === '11-15') return count >= 11 && count <= 15;
+  if (bucket === '16-20') return count >= 16 && count <= 20;
+  if (bucket === '21-100') return count >= 21 && count <= 100;
+  if (bucket === 'gt_100') return count > 100;
+  return true;
+}
+
 export function computeCustomerTrackingSummary(
   roster: CustomerTrackingRow[],
   callsWindow = 'all',
@@ -410,12 +440,7 @@ export function computeCustomerTrackingSummary(
   let noResponse = 0;
   let yetToCall = 0;
 
-  nonDeleted.forEach((row) => {
-    if (row.responses.length === 0) {
-      yetToCall += 1;
-      return;
-    }
-
+  roster.forEach((row) => {
     const matchingResponses =
       callsWindow === 'all'
         ? row.responses
@@ -430,7 +455,9 @@ export function computeCustomerTrackingSummary(
           );
 
     if (matchingResponses.length === 0) {
-      if (callsWindow === 'all') yetToCall += 1;
+      if (!row.isDeleted) {
+        yetToCall += 1;
+      }
       return;
     }
 
@@ -447,7 +474,7 @@ export function computeCustomerTrackingSummary(
     else if (cat === 'No Response') noResponse += 1;
   });
 
-  const denom = Math.max(nonDeleted.length, 1);
+  const denom = Math.max(roster.length, 1);
   const positivePct = ((positive / denom) * 100).toFixed(1);
   const negativePct = ((negative / denom) * 100).toFixed(1);
 

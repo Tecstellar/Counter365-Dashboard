@@ -294,6 +294,7 @@ export function Sidebar({
           )}
 
           {renderNavItem('dashboard', 'Founder Dashboard', LayoutDashboard)}
+          {renderNavItem('product_analytics', 'Product Analytics', Sparkles)}
           {renderNavItem('daily_user_metrics', 'Daily User Metrics', Users)}
           {renderNavItem('daily_bills', 'Daily Order Metrics', Receipt, billsCount)}
           {renderNavItem('revenue_trend', 'Revenue Trend', TrendingUp)}
@@ -302,7 +303,6 @@ export function Sidebar({
           {renderNavItem('customer_tracking', 'Customer Tracking', Users)}
           {renderNavItem('incomplete_signups', 'Incomplete signups', UserMinus)}
           {renderNavItem('account_deletions', 'Deleted users', UserX, deletionsCount)}
-          {renderNavItem('test_accounts', 'Test Accounts', FlaskConical, testAccountsCount)}
 
           {/* Submenu 1: App Activity */}
           <div className="pt-1">
@@ -381,6 +381,9 @@ export function Sidebar({
               </div>
             )}
           </div>
+
+          {renderNavItem('crm_users', 'CRM added users', UserPlus)}
+          {renderNavItem('test_accounts', 'Test Access', FlaskConical, testAccountsCount)}
         </div>
 
         {/* Section: ENGAGEMENT */}
@@ -391,10 +394,11 @@ export function Sidebar({
             </div>
           )}
           <div className="space-y-1">
-            {renderNavItem('broadcasts', 'Broadcasts & Pop-ups', Radio)}
-            {renderNavItem('push_notifications', 'Push Notifications', Bell)}
-            {renderNavItem('scheduled_pushes', 'Scheduled Pushes', Clock)}
             {renderNavItem('support_messages', 'Support', MessageSquare, undefined, true)}
+            {renderNavItem('broadcasts', 'Broadcasts', Radio)}
+            {renderNavItem('promo_popups', 'Promo Popups', Layers)}
+            {renderNavItem('scheduled_pushes', 'Scheduled Pushes', Clock)}
+            {renderNavItem('push_notifications', 'Push Notifications', Bell)}
           </div>
         </div>
       </nav>

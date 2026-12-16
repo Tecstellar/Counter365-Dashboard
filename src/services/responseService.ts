@@ -9,9 +9,13 @@ export interface AdminResponse {
   response_type: 'Answered' | 'No Answer' | 'Not Reachable' | string;
   outcome: 'Positive' | 'Negative' | 'No Response' | string;
   sentiment: 'Positive' | 'Negative' | 'No Response' | string;
-  deal_tier?: 'Hot Deal' | 'Average' | 'Okay' | string;
+  deal_tier?: 'Hot Deal' | 'Hot Lead' | 'Average' | 'Avg' | 'Okay' | 'Ok' | string;
   notes: string;
   customer_feedback?: string;
+  customer_reason?: string;
+  business_type?: string;
+  incomplete_registration?: boolean;
+  quick_close_status?: string;
   service_type?: string;
   lead_source?: string;
   demo_status?: string;
@@ -29,17 +33,26 @@ export function extractDealTier(
 ): 'Hot Deal' | 'Average' | 'Okay' | '' {
   if (!resp) return '';
   const raw = ((resp as any).deal_tier || (resp as any).dealTier || '').trim().toLowerCase();
-  if (raw === 'hot deal' || raw === 'hot_deal') return 'Hot Deal';
-  if (raw === 'average') return 'Average';
+  if (raw === 'hot deal' || raw === 'hot_deal' || raw === 'hot lead' || raw === 'hot_lead') return 'Hot Deal';
+  if (raw === 'average' || raw === 'avg') return 'Average';
   if (raw === 'okay' || raw === 'ok') return 'Okay';
 
   const notes = (resp.notes || '').toLowerCase();
   const match = notes.match(/\[deal:\s*([^\]]+)\]/i);
   const tag = (match?.[1] || '').trim();
-  if (tag === 'hot deal') return 'Hot Deal';
-  if (tag === 'average') return 'Average';
+  if (tag === 'hot deal' || tag === 'hot lead') return 'Hot Deal';
+  if (tag === 'average' || tag === 'avg') return 'Average';
   if (tag === 'okay' || tag === 'ok') return 'Okay';
   return '';
+}
+
+export function formatDealTierBadge(tier?: string | null): string {
+  const norm = String(tier || '').trim().toLowerCase();
+  if (!norm) return '';
+  if (norm === 'hot deal' || norm === 'hot_deal' || norm === 'hot lead' || norm === 'hot_lead') return 'Hot Lead';
+  if (norm === 'average' || norm === 'avg') return 'Avg';
+  if (norm === 'okay' || norm === 'ok') return 'Ok';
+  return String(tier);
 }
 
 export function extractWhatsappDemoSchedule(
@@ -129,6 +142,10 @@ export async function fetchAllResponses(shopId?: string): Promise<AdminResponse[
       deal_tier: row.deal_tier || row.dealTier || '',
       notes: row.notes || '',
       customer_feedback: row.customer_feedback || row.customerFeedback || '',
+      customer_reason: row.customer_reason || row.customerReason || '',
+      business_type: row.business_type || row.businessType || '',
+      incomplete_registration: Boolean(row.incomplete_registration ?? row.incompleteRegistration),
+      quick_close_status: row.quick_close_status || row.quickCloseStatus || '',
       service_type: row.service_type || row.serviceType || '',
       lead_source: row.lead_source || row.leadSource || '',
       demo_status: row.demo_status || row.demoStatus || '',
@@ -282,6 +299,10 @@ export async function createResponse(
         sentiment: payload.sentiment || payload.outcome || 'Positive',
         notes: payload.notes || '',
         customer_feedback: payload.customer_feedback || '',
+        customer_reason: payload.customer_reason || '',
+        business_type: payload.business_type || '',
+        incomplete_registration: Boolean(payload.incomplete_registration),
+        quick_close_status: payload.quick_close_status || '',
         service_type: payload.service_type || '',
         lead_source: payload.lead_source || '',
         demo_status: payload.demo_status || '',

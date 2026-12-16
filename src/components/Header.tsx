@@ -31,13 +31,25 @@ interface HeaderProps {
 export function Header({
   title,
   subtitle,
+  adminUser,
   onLogout,
   onOpenResetModal,
   onAddUserAccount,
 }: HeaderProps) {
+  const displayInitial = (adminUser?.name || adminUser?.email || 'S').charAt(0).toUpperCase();
+  const displayRole =
+    String(adminUser?.role || '').toLowerCase() === 'staff'
+      ? 'Staff'
+      : String(adminUser?.role || '').toLowerCase() === 'admin'
+      ? 'Admin'
+      : 'Super Admin';
+
   return (
     <header className="flex items-center gap-4 px-[24px] py-[13px] bg-white border-b border-[#EA580C]/20 shadow-xs flex-wrap sticky top-0 z-30">
       <div>
+        <div className="text-[10px] font-bold uppercase tracking-wider text-[#EA580C]">
+          COUNTER365 PLATFORM
+        </div>
         <h1 className="m-0 text-[18px] sm:text-[20px] font-bold tracking-tight text-slate-900">
           {title}
         </h1>
@@ -49,6 +61,21 @@ export function Header({
       </div>
 
       <div className="flex items-center gap-2.5 ml-auto flex-wrap">
+        {/* Active Signed-in User Role Pill (IronDrobe Parity) */}
+        {adminUser?.email && (
+          <div className="hidden md:flex items-center gap-2 px-3 py-1 rounded-full border border-slate-200 bg-[#F8F3F0] shadow-2xs">
+            <div className="w-6 h-6 rounded-full bg-[#EA580C] text-white text-[11px] font-bold flex items-center justify-center shrink-0">
+              {displayInitial}
+            </div>
+            <div className="leading-tight pr-1">
+              <div className="text-[10px] font-bold uppercase tracking-wider text-[#C2410C]">
+                {displayRole}
+              </div>
+              <div className="text-[11px] font-medium text-slate-700">{adminUser.email}</div>
+            </div>
+          </div>
+        )}
+
         {/* Visit Website (Home) */}
         <a
           href="https://counter365.tecstellar.com"
