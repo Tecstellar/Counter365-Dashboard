@@ -13,7 +13,9 @@ interface UserDetailsViewProps {
   subscriptions?: Subscription[];
   profiles?: Profile[];
   shopMembers?: ShopMember[];
+  currentUserLabel?: string;
   onOpenShopDrawer?: (shop: Shop) => void;
+  onRefresh?: () => Promise<void> | void;
   onShowToast?: (msg: string) => void;
 }
 
@@ -37,10 +39,44 @@ export function UserDetailsView({
   subscriptions = [],
   profiles = [],
   shopMembers = [],
+  currentUserLabel = 'Admin',
   onOpenShopDrawer,
+  onRefresh,
   onShowToast,
 }: UserDetailsViewProps) {
   const [deleteTargetShop, setDeleteTargetShop] = useState<Shop | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  const handleConfirmDeleteShop = async () => {
+    if (!deleteTargetShop || isDeleting) return;
+    setIsDeleting(true);
+    setDeleteError(null);
+    try {
+      const qs = new URLSearchParams({
+        id: deleteTargetShop.id,
+        deletedBy: currentUserLabel || 'Admin',
+        reason: 'Deleted from Shop Analytics -> User Details',
+      });
+      const res = await fetch(`/api/admin/shops?${qs.toString()}`, {
+        method: 'DELETE',
+      });
+      const payload = await res.json();
+      if (!res.ok || !payload?.success) {
+        setDeleteError(payload?.error || 'Failed to delete shop from Supabase.');
+        return;
+      }
+
+      const deletedName = deleteTargetShop.name;
+      setDeleteTargetShop(null);
+      onShowToast?.(`Permanently deleted "${deletedName}" from Supabase`);
+      await onRefresh?.();
+    } catch (err: any) {
+      setDeleteError(err?.message || 'Network error while deleting from Supabase.');
+    } finally {
+      setIsDeleting(false);
+    }
+  };
 
   // 1. Computed Metrics
   const totalUsers = shops.length;
@@ -370,8 +406,11 @@ export function UserDetailsView({
                         <Pencil className="w-3.5 h-3.5" />
                       </button>
                       <button
-                        onClick={() => setDeleteTargetShop(row.shop)}
-                        title="Delete Shop"
+                        onClick={() => {
+                          setDeleteError(null);
+                          setDeleteTargetShop(row.shop);
+                        }}
+                        title="Delete Shop from Supabase"
                         className="p-1.5 rounded-md border border-gray-200 hover:border-red-300 hover:text-red-600 text-gray-500 transition-colors bg-white cursor-pointer shadow-2xs"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -389,7 +428,12 @@ export function UserDetailsView({
       {deleteTargetShop && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in"
-          onClick={() => setDeleteTargetShop(null)}
+          onClick={() => {
+            if (!isDeleting) {
+              setDeleteTargetShop(null);
+              setDeleteError(null);
+            }
+          }}
         >
           <div
             onClick={(e) => e.stopPropagation()}
@@ -398,35 +442,49 @@ export function UserDetailsView({
             <div className="flex items-center justify-between pb-3 border-b border-gray-100">
               <div className="flex items-center gap-2.5 text-red-600 font-bold text-sm">
                 <AlertTriangle className="w-4 h-4" />
-                <span>Delete Shop Confirmation</span>
+                <span>Delete Shop &amp; Account from Supabase</span>
               </div>
               <button
-                onClick={() => setDeleteTargetShop(null)}
-                className="p-1 rounded-md text-gray-400 hover:text-gray-600 cursor-pointer"
+                onClick={() => {
+                  if (!isDeleting) {
+                    setDeleteTargetShop(null);
+                    setDeleteError(null);
+                  }
+                }}
+                disabled={isDeleting}
+                className="p-1 rounded-md text-gray-400 hover:text-gray-600 cursor-pointer disabled:opacity-50"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             <p className="text-xs text-gray-600 leading-relaxed m-0">
-              Are you sure you want to delete <strong className="text-gray-900">{deleteTargetShop.name}</strong>? This action will remove the shop record and associated POS billing data.
+              Are you sure you want to delete <strong className="text-gray-900">{deleteTargetShop.name}</strong>? This will permanently remove the shop, bills, customers, payments, subscriptions, and orphaned owner profile from Supabase. This cannot be undone.
             </p>
+
+            {deleteError && (
+              <div className="p-2.5 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs font-medium">
+                {deleteError}
+              </div>
+            )}
 
             <div className="pt-2 flex items-center justify-end gap-2.5">
               <button
-                onClick={() => setDeleteTargetShop(null)}
-                className="px-4 py-2 text-xs font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors cursor-pointer"
+                onClick={() => {
+                  setDeleteTargetShop(null);
+                  setDeleteError(null);
+                }}
+                disabled={isDeleting}
+                className="px-4 py-2 text-xs font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors cursor-pointer disabled:opacity-50"
               >
                 Cancel
               </button>
               <button
-                onClick={() => {
-                  onShowToast?.(`Deleted shop: ${deleteTargetShop.name}`);
-                  setDeleteTargetShop(null);
-                }}
-                className="px-4 py-2 text-xs font-bold text-white bg-red-600 hover:bg-red-700 rounded-lg shadow-xs transition-colors cursor-pointer"
+                onClick={handleConfirmDeleteShop}
+                disabled={isDeleting}
+                className="px-4 py-2 text-xs font-bold text-white bg-red-600 hover:bg-red-700 rounded-lg shadow-xs transition-colors cursor-pointer disabled:opacity-50"
               >
-                Confirm Delete
+                {isDeleting ? 'Deleting from Supabase...' : 'Confirm Delete'}
               </button>
             </div>
           </div>

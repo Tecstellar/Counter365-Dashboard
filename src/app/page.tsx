@@ -770,7 +770,9 @@ function MainDashboardContent() {
                   shops={shops}
                   bills={bills}
                   subscriptions={subscriptions}
+                  currentUserLabel={user?.name || user?.email || 'Admin'}
                   onOpenShopDrawer={handleSelectSalonDrilldown}
+                  onRefresh={handleManualRefresh}
                   onShowToast={showToast}
                 />
               )}

@@ -14,6 +14,8 @@ import {
   AlertCircle,
   Eye,
   EyeOff,
+  Search,
+  AlertTriangle,
 } from 'lucide-react';
 import {
   ALL_AVAILABLE_MODULES,
@@ -30,10 +32,16 @@ interface CrmAddedUsersViewProps {
 }
 
 export function CrmAddedUsersView({ onOpenAddModal, onShowToast }: CrmAddedUsersViewProps) {
-  const { isAdminOrSuperAdmin } = useAuth();
+  const { user, isAdminOrSuperAdmin } = useAuth();
   const [accounts, setAccounts] = useState<CrmUserAccount[]>([]);
   const [loading, setLoading] = useState(true);
   const [roleTab, setRoleTab] = useState<'all' | 'admin' | 'staff'>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [expandedChips, setExpandedChips] = useState<Record<string, boolean>>({});
+
+  // Delete Modal State
+  const [deleteTargetUser, setDeleteTargetUser] = useState<CrmUserAccount | null>(null);
+  const [isDeletingUser, setIsDeletingUser] = useState(false);
 
   // Edit Modal State
   const [editingUser, setEditingUser] = useState<CrmUserAccount | null>(null);
@@ -70,10 +78,17 @@ export function CrmAddedUsersView({ onOpenAddModal, onShowToast }: CrmAddedUsers
   }, [accounts]);
 
   const visibleAccounts = useMemo(() => {
-    if (roleTab === 'admin') return accounts.filter((a) => a.crm_role === 'admin');
-    if (roleTab === 'staff') return accounts.filter((a) => a.crm_role !== 'admin');
-    return accounts;
-  }, [accounts, roleTab]);
+    const q = searchQuery.trim().toLowerCase();
+    return accounts.filter((a) => {
+      if (roleTab === 'admin' && a.crm_role !== 'admin') return false;
+      if (roleTab === 'staff' && a.crm_role === 'admin') return false;
+      if (q) {
+        const hay = `${a.name || ''} ${a.email || ''} ${a.crm_role || ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [accounts, roleTab, searchQuery]);
 
   const openEditModal = (acc: CrmUserAccount) => {
     setEditingUser(acc);
@@ -133,15 +148,22 @@ export function CrmAddedUsersView({ onOpenAddModal, onShowToast }: CrmAddedUsers
     }
   };
 
-  const handleDelete = async (acc: CrmUserAccount) => {
-    if (acc.email.toLowerCase() === 'info@tecstellar.com') {
+  const handleConfirmDeleteUser = async () => {
+    if (!deleteTargetUser || isDeletingUser) return;
+    if (deleteTargetUser.email.toLowerCase() === 'info@tecstellar.com') {
       onShowToast?.('Root Super Admin account cannot be deleted.');
+      setDeleteTargetUser(null);
       return;
     }
-    if (!window.confirm(`Delete CRM access for ${acc.name} (${acc.email})?`)) return;
-    await deleteCrmUserAccount(acc.id);
-    onShowToast?.(`Removed CRM account for ${acc.email}`);
-    await loadAccounts();
+    setIsDeletingUser(true);
+    try {
+      await deleteCrmUserAccount(deleteTargetUser.id);
+      onShowToast?.(`Removed CRM account for ${deleteTargetUser.email}`);
+      setDeleteTargetUser(null);
+      await loadAccounts();
+    } finally {
+      setIsDeletingUser(false);
+    }
   };
 
   const moduleLabelMap = useMemo(() => {
@@ -185,26 +207,39 @@ export function CrmAddedUsersView({ onOpenAddModal, onShowToast }: CrmAddedUsers
         </div>
       </div>
 
-      {/* Filter Tabs */}
-      <div className="flex items-center gap-2 flex-wrap">
-        {[
-          { key: 'all', label: `All (${counts.all})` },
-          { key: 'admin', label: `Admins (${counts.admins})` },
-          { key: 'staff', label: `Staff (${counts.staff})` },
-        ].map((t) => (
-          <button
-            key={t.key}
-            type="button"
-            onClick={() => setRoleTab(t.key as any)}
-            className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
-              roleTab === t.key
-                ? 'bg-[#EA580C] text-white shadow-xs'
-                : 'bg-white border border-slate-200 text-slate-700 hover:border-[#EA580C]/40'
-            }`}
-          >
-            {t.label}
-          </button>
-        ))}
+      {/* Filter Tabs & Search */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-2 flex-wrap">
+          {[
+            { key: 'all', label: `All (${counts.all})` },
+            { key: 'admin', label: `Admins (${counts.admins})` },
+            { key: 'staff', label: `Staff (${counts.staff})` },
+          ].map((t) => (
+            <button
+              key={t.key}
+              type="button"
+              onClick={() => setRoleTab(t.key as any)}
+              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                roleTab === t.key
+                  ? 'bg-[#EA580C] text-white shadow-xs'
+                  : 'bg-white border border-slate-200 text-slate-700 hover:border-[#EA580C]/40'
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="relative">
+          <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search by name or email..."
+            className="w-full sm:w-64 pl-8 pr-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-[#EA580C]"
+          />
+        </div>
       </div>
 
       {/* CRM Users Table */}
@@ -231,15 +266,31 @@ export function CrmAddedUsersView({ onOpenAddModal, onShowToast }: CrmAddedUsers
               ) : (
                 visibleAccounts.map((acc) => {
                   const isRoot = acc.email.toLowerCase() === 'info@tecstellar.com';
+                  const isCurrentUser =
+                    Boolean(user?.email) &&
+                    acc.email.toLowerCase() === String(user?.email).toLowerCase();
+                  const rowKey = acc.id || acc.email;
+                  const isChipsExpanded = Boolean(expandedChips[rowKey]);
+                  const mods = acc.allowed_modules || [];
+                  const shownMods = isChipsExpanded ? mods : mods.slice(0, 3);
+                  const hiddenCount = Math.max(0, mods.length - 3);
+
                   return (
-                    <tr key={acc.id || acc.email} className="hover:bg-[#F8F3F0]/40 transition-colors">
+                    <tr key={rowKey} className="hover:bg-[#F8F3F0]/40 transition-colors">
                       <td className="py-3 px-4">
                         <div className="flex items-center gap-2.5">
                           <div className="w-8 h-8 rounded-full bg-[#FFEDD5] text-[#C2410C] font-bold text-xs flex items-center justify-center shrink-0">
                             {(acc.name || acc.email || 'U').charAt(0).toUpperCase()}
                           </div>
                           <div>
-                            <div className="font-bold text-slate-900">{acc.name}</div>
+                            <div className="flex items-center gap-1.5">
+                              <span className="font-bold text-slate-900">{acc.name}</span>
+                              {isCurrentUser && (
+                                <span className="px-1.5 py-0.5 rounded bg-[#FFEDD5] text-[#C2410C] text-[9.5px] font-bold uppercase tracking-wider">
+                                  YOU
+                                </span>
+                              )}
+                            </div>
                             <div className="text-[11px] text-slate-500">{acc.email}</div>
                           </div>
                         </div>
@@ -272,21 +323,30 @@ export function CrmAddedUsersView({ onOpenAddModal, onShowToast }: CrmAddedUsers
                           <div className="space-y-1">
                             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200 text-[10.5px] font-bold">
                               <Lock className="w-3 h-3" />
-                              <span>Strict Limits ({acc.allowed_modules?.length || 0} pages)</span>
+                              <span>Strict Limits ({mods.length} pages)</span>
                             </span>
-                            <div className="flex flex-wrap gap-1">
-                              {(acc.allowed_modules || []).slice(0, 5).map((mId) => (
+                            <div className="flex flex-wrap gap-1 items-center">
+                              {shownMods.map((mId) => (
                                 <span
                                   key={mId}
                                   className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-medium"
                                 >
-                                  {moduleLabelMap.get(mId) || mId}
+                                  ✓ {moduleLabelMap.get(mId) || mId}
                                 </span>
                               ))}
-                              {(acc.allowed_modules || []).length > 5 && (
-                                <span className="px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 text-[10px] font-bold">
-                                  +{(acc.allowed_modules || []).length - 5} more
-                                </span>
+                              {hiddenCount > 0 && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setExpandedChips((prev) => ({
+                                      ...prev,
+                                      [rowKey]: !isChipsExpanded,
+                                    }))
+                                  }
+                                  className="px-1.5 py-0.5 rounded bg-[#FFEDD5] text-[#C2410C] text-[10px] font-bold cursor-pointer hover:bg-[#FED7AA]"
+                                >
+                                  {isChipsExpanded ? 'Show Less' : `+${hiddenCount} more`}
+                                </button>
                               )}
                             </div>
                           </div>
@@ -308,28 +368,29 @@ export function CrmAddedUsersView({ onOpenAddModal, onShowToast }: CrmAddedUsers
                       </td>
 
                       <td className="py-3 px-4 text-right whitespace-nowrap">
-                        {isAdminOrSuperAdmin && !isRoot ? (
-                          <div className="inline-flex items-center gap-1.5">
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => openEditModal(acc)}
+                            title={`Edit ${acc.name}'s account`}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-slate-200 bg-white hover:border-[#EA580C] hover:bg-[#FFEDD5]/50 text-slate-800 text-[11px] font-semibold cursor-pointer shadow-2xs"
+                          >
+                            <Pencil className="w-3.5 h-3.5 text-[#EA580C]" />
+                            <span>Edit</span>
+                          </button>
+
+                          {!isRoot && !isCurrentUser && (
                             <button
                               type="button"
-                              onClick={() => openEditModal(acc)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-slate-200 bg-white hover:bg-[#FFEDD5] text-slate-800 text-[11px] font-semibold cursor-pointer"
+                              onClick={() => setDeleteTargetUser(acc)}
+                              title={`Delete ${acc.name}'s account`}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-semibold cursor-pointer shadow-2xs"
                             >
-                              <Pencil className="w-3 h-3 text-[#EA580C]" />
-                              <span>Edit</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleDelete(acc)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-semibold cursor-pointer"
-                            >
-                              <Trash2 className="w-3 h-3" />
+                              <Trash2 className="w-3.5 h-3.5" />
                               <span>Delete</span>
                             </button>
-                          </div>
-                        ) : (
-                          <span className="text-[11px] text-slate-400">Protected</span>
-                        )}
+                          )}
+                        </div>
                       </td>
                     </tr>
                   );
@@ -492,6 +553,65 @@ export function CrmAddedUsersView({ onOpenAddModal, onShowToast }: CrmAddedUsers
                 className="px-5 py-1.5 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white font-bold text-xs cursor-pointer disabled:opacity-50"
               >
                 {savingEdit ? 'Saving...' : 'Save Changes'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Delete CRM User Confirmation Modal */}
+      {deleteTargetUser && (
+        <div
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => !isDeletingUser && setDeleteTargetUser(null)}
+        >
+          <div
+            className="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 p-6 space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <div className="flex items-center gap-2 text-rose-600 font-bold text-sm">
+                <AlertTriangle className="w-4 h-4" />
+                <span>Delete User Account</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => !isDeletingUser && setDeleteTargetUser(null)}
+                className="p-1 rounded-md text-slate-400 hover:text-slate-600 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="space-y-1.5 text-xs text-slate-600">
+              <p className="m-0">
+                Are you sure you want to permanently delete account{' '}
+                <strong className="text-slate-900">
+                  {deleteTargetUser.name} ({deleteTargetUser.email})
+                </strong>
+                ?
+              </p>
+              <p className="m-0 text-slate-500">
+                This will remove their login credentials and revoke CRM access immediately.
+              </p>
+            </div>
+
+            <div className="pt-2 flex items-center justify-end gap-2">
+              <button
+                type="button"
+                disabled={isDeletingUser}
+                onClick={() => setDeleteTargetUser(null)}
+                className="px-4 py-2 rounded-lg border border-slate-200 bg-white text-slate-700 text-xs font-semibold cursor-pointer disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={isDeletingUser}
+                onClick={handleConfirmDeleteUser}
+                className="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+              >
+                {isDeletingUser ? 'Deleting...' : 'Delete Account'}
               </button>
             </div>
           </div>

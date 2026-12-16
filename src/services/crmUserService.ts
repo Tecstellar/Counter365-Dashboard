@@ -95,28 +95,33 @@ function saveLocalCrmUserAccounts(users: CrmUserAccount[]) {
 }
 
 export async function fetchCrmUserAccounts(): Promise<CrmUserAccount[]> {
-  const localItems = getLocalCrmUserAccounts();
-  const mergedMap = new Map<string, CrmUserAccount>();
-  localItems.forEach((u) => {
-    if (u?.email) mergedMap.set(u.email.toLowerCase(), u);
-  });
-
   // 1. Primary fetch via server API (merges Supabase `crm_user_accounts` + `audit_logs` + server JSON)
   try {
     if (typeof window !== 'undefined') {
-      const res = await fetch('/api/admin/crm-users');
+      const res = await fetch('/api/admin/crm-users', { cache: 'no-store' });
       if (res.ok) {
         const payload = await res.json();
         if (payload?.success && Array.isArray(payload.users)) {
+          const mergedMap = new Map<string, CrmUserAccount>();
+          mergedMap.set(SUPER_ADMIN_ACCOUNT.email.toLowerCase(), SUPER_ADMIN_ACCOUNT);
           payload.users.forEach((u: CrmUserAccount) => {
             if (u?.email) mergedMap.set(u.email.toLowerCase(), u);
           });
+          const merged = Array.from(mergedMap.values());
+          saveLocalCrmUserAccounts(merged);
+          return merged;
         }
       }
     }
   } catch {
     // fallback to direct supabase query
   }
+
+  const localItems = getLocalCrmUserAccounts();
+  const mergedMap = new Map<string, CrmUserAccount>();
+  localItems.forEach((u) => {
+    if (u?.email) mergedMap.set(u.email.toLowerCase(), u);
+  });
 
   // 2. Direct Supabase `crm_user_accounts` query as additional sync check
   try {

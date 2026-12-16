@@ -1,0 +1,222 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { createClient } from '@supabase/supabase-js';
+
+export const dynamic = 'force-dynamic';
+
+const SUPABASE_URL =
+  process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://tziqjkklqtmjlncoraba.supabase.co';
+const SUPABASE_KEY =
+  process.env.SUPABASE_SERVICE_ROLE_KEY ||
+  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+  'sb_publishable_CkIw1TkmOb9qbIVd8Lb0RA_8FCAHfli';
+
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function createServerSupabase() {
+  return createClient(SUPABASE_URL, SUPABASE_KEY, {
+    auth: { persistSession: false },
+  });
+}
+
+async function bestEffortDeleteEq(
+  supabase: ReturnType<typeof createServerSupabase>,
+  table: string,
+  column: string,
+  value: string
+) {
+  try {
+    await supabase.from(table).delete().eq(column, value);
+  } catch {
+    // Ignore missing tables or optional relations
+  }
+}
+
+export async function DELETE(req: NextRequest) {
+  try {
+    const supabase = createServerSupabase();
+    const { searchParams } = new URL(req.url);
+    let shopId = String(searchParams.get('id') || searchParams.get('shopId') || '').trim();
+    let deletedBy = String(searchParams.get('deletedBy') || 'Admin Console').trim();
+    let reason = String(searchParams.get('reason') || 'Deleted from User Details').trim();
+
+    if (!shopId) {
+      try {
+        const body = await req.json();
+        shopId = String(body?.shopId || body?.id || '').trim();
+        if (body?.deletedBy) deletedBy = String(body.deletedBy).trim();
+        if (body?.reason) reason = String(body.reason).trim();
+      } catch {
+        // Query param was expected if body absent
+      }
+    }
+
+    if (!shopId || !UUID_REGEX.test(shopId)) {
+      return NextResponse.json(
+        { success: false, error: 'Valid shop UUID id is required.' },
+        { status: 400 }
+      );
+    }
+
+    // 1. Fetch shop + linked members BEFORE deletion so we know owner/profile IDs and audit info
+    const [shopRes, membersRes, billsRes] = await Promise.all([
+      supabase.from('shops').select('*').eq('id', shopId).maybeSingle(),
+      supabase.from('shop_members').select('id, user_id, profile_id').eq('shop_id', shopId),
+      supabase.from('bills').select('id').eq('shop_id', shopId),
+    ]);
+
+    const shop = shopRes.data || null;
+    const members = Array.isArray(membersRes.data) ? membersRes.data : [];
+    const billIds = (Array.isArray(billsRes.data) ? billsRes.data : [])
+      .map((b: any) => b.id)
+      .filter(Boolean);
+
+    // 2. Delete bill_items first (child of bills/shops)
+    if (billIds.length > 0) {
+      for (let i = 0; i < billIds.length; i += 100) {
+        const chunk = billIds.slice(i, i + 100);
+        try {
+          await supabase.from('bill_items').delete().in('bill_id', chunk);
+        } catch {
+          // ignore
+        }
+      }
+    }
+    await bestEffortDeleteEq(supabase, 'bill_items', 'shop_id', shopId);
+
+    // 3. Delete all shop child records in FK-safe order
+    const shopScopedTables = [
+      'payments',
+      'bills',
+      'expenses',
+      'customers',
+      'menu_items',
+      'menu_categories',
+      'subscriptions',
+      'device_push_tokens',
+      'broadcast_interactions',
+      'admin_responses',
+      'support_messages',
+      'otp_sessions',
+      'test_accounts',
+      'shop_members',
+    ];
+
+    for (const table of shopScopedTables) {
+      await bestEffortDeleteEq(supabase, table, 'shop_id', shopId);
+    }
+
+    await bestEffortDeleteEq(supabase, 'app_broadcasts', 'target_shop_id', shopId);
+
+    // 4. Delete the shop record itself from Supabase
+    const { data: deletedShopRows, error: deleteShopErr } = await supabase
+      .from('shops')
+      .delete()
+      .eq('id', shopId)
+      .select('id, name');
+
+    if (deleteShopErr) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: deleteShopErr.message || 'Supabase refused to delete shop due to foreign key or policy.',
+        },
+        { status: 500 }
+      );
+    }
+
+    // 5. Delete orphaned owner/member profile accounts when no other shops reference them
+    const candidateProfileIds = new Set<string>();
+    if (shop?.owner_id && UUID_REGEX.test(shop.owner_id)) {
+      candidateProfileIds.add(shop.owner_id);
+    }
+    members.forEach((m: any) => {
+      if (m.profile_id && UUID_REGEX.test(m.profile_id)) candidateProfileIds.add(m.profile_id);
+      if (m.user_id && UUID_REGEX.test(m.user_id)) candidateProfileIds.add(m.user_id);
+    });
+
+    const deletedProfiles: string[] = [];
+    for (const profileId of Array.from(candidateProfileIds)) {
+      try {
+        const [otherShopsRes, otherMembersRes] = await Promise.all([
+          supabase.from('shops').select('id').eq('owner_id', profileId).limit(1),
+          supabase
+            .from('shop_members')
+            .select('id')
+            .or(`profile_id.eq.${profileId},user_id.eq.${profileId}`)
+            .limit(1),
+        ]);
+
+        const hasOtherShop = (otherShopsRes.data?.length || 0) > 0;
+        const hasOtherMembership = (otherMembersRes.data?.length || 0) > 0;
+
+        if (!hasOtherShop && !hasOtherMembership) {
+          const { error: profErr } = await supabase
+            .from('profiles')
+            .delete()
+            .eq('id', profileId);
+          if (!profErr) {
+            deletedProfiles.push(profileId);
+          }
+        }
+      } catch {
+        // ignore profile cleanup issues
+      }
+    }
+
+    // 6. Record audit trail & deletion log so Deleted Users / Activity Logs reflect the removal
+    if (shop) {
+      try {
+        await supabase.from('account_deletions').insert([
+          {
+            user_id: shop.owner_id || crypto.randomUUID(),
+            shop_id: null,
+            shop_name: shop.name || 'Deleted Shop',
+            owner_name: shop.owner_name || 'Shop Owner',
+            phone: shop.phone || '',
+            reason,
+            deleted_at: new Date().toISOString(),
+            metadata: {
+              deleted_shop_id: shopId,
+              deleted_by: deletedBy,
+              deleted_via: 'user_details_admin_delete',
+            },
+          },
+        ]);
+      } catch {
+        // ignore optional deletion log failure
+      }
+
+      try {
+        await supabase.from('audit_logs').insert([
+          {
+            action: 'shop.deleted',
+            entity_type: 'shop',
+            entity_id: shopId,
+            actor_name: deletedBy,
+            metadata: {
+              shop_id: shopId,
+              shop_name: shop.name,
+              phone: shop.phone || null,
+              deleted_profiles: deletedProfiles,
+            },
+          },
+        ]);
+      } catch {
+        // ignore
+      }
+    }
+
+    return NextResponse.json({
+      success: true,
+      deletedShopId: shopId,
+      deletedShopName: deletedShopRows?.[0]?.name || shop?.name || shopId,
+      deletedProfileIds: deletedProfiles,
+    });
+  } catch (err: any) {
+    console.error('DELETE /api/admin/shops error:', err);
+    return NextResponse.json(
+      { success: false, error: err?.message || 'Failed to delete account from Supabase.' },
+      { status: 500 }
+    );
+  }
+}
