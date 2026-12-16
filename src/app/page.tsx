@@ -461,8 +461,8 @@ function MainDashboardContent() {
       'Company subscription revenue trend & monthly growth breakdown',
     ],
     spend_on_ads: [
-      'Spend on Ads & Regional CPR',
-      'Daily ad spend tracking & Cost Per Region across Tamil Nadu, Kerala, Karnataka, Andhra & Telangana',
+      'Spent on Ads',
+      'Daily signups next to ad spend, CPR & regional split',
     ],
     geography: [
       'Geographic & Territory Intelligence',

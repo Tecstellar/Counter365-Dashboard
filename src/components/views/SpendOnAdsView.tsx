@@ -4,13 +4,8 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import {
   Download,
   FileSpreadsheet,
-  Filter,
-  Plus,
   Printer,
   RefreshCw,
-  RotateCcw,
-  Trash2,
-  Users,
 } from 'lucide-react';
 import { Shop, Profile, ShopMember, Bill } from '../../types/database';
 import {
@@ -55,15 +50,11 @@ function parseDateKeyLocal(dateKey: string): Date | null {
   return dt;
 }
 
-function formatDisplayDate(dateKey: string): string {
-  const [y, m, d] = dateKey.split('-').map((n) => parseInt(n, 10));
-  if (!y || !m || !d) return dateKey;
-  const dt = new Date(y, m - 1, d);
-  return dt.toLocaleDateString('en-GB', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  });
+// IronDrobe format: DD/MM/YYYY (e.g. 16/12/2026)
+function formatSlashDate(dateKey: string): string {
+  const parts = (dateKey || '').split('-');
+  if (parts.length !== 3) return dateKey;
+  return `${parts[2]}/${parts[1]}/${parts[0]}`;
 }
 
 function formatMonthLabel(monthKey: string): string {
@@ -73,15 +64,23 @@ function formatMonthLabel(monthKey: string): string {
   return dt.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
 }
 
-function formatCprValue(amountSpent: number, totalUsers: number): string {
+function formatCprNumber(amountSpent: number, totalUsers: number): string {
   if (!amountSpent || amountSpent <= 0 || !totalUsers || totalUsers <= 0) {
     return '—';
   }
   const cpr = amountSpent / totalUsers;
-  return `₹${cpr.toLocaleString('en-IN', {
+  return cpr.toLocaleString('en-IN', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
-  })}`;
+  });
+}
+
+function escapeHtml(value: string | number): string {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
 }
 
 export function SpendOnAdsView({
@@ -96,18 +95,15 @@ export function SpendOnAdsView({
   const [entries, setEntries] = useState<AdSpendEntry[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // Filters: All Months + From Date -> To Date
-  const [monthFilter, setMonthFilter] = useState<string>('all');
-  const [fromDate, setFromDate] = useState<string>('');
-  const [toDate, setToDate] = useState<string>('');
-
-  // Top Form State (Select Date + Amount Spent)
+  // IronDrobe filter state: pending From/To committed via "Apply", or immediate Month pill
   const todayKey = useMemo(() => getLocalDateKey(new Date()), []);
-  const [formDate, setFormDate] = useState<string>(() => getLocalDateKey(new Date()));
-  const [formAmount, setFormAmount] = useState<string>('');
-  const [savingTopForm, setSavingTopForm] = useState(false);
+  const [monthFilter, setMonthFilter] = useState<string>('all');
+  const [pendingFromDate, setPendingFromDate] = useState<string>('');
+  const [pendingToDate, setPendingToDate] = useState<string>('');
+  const [appliedFromDate, setAppliedFromDate] = useState<string>('');
+  const [appliedToDate, setAppliedToDate] = useState<string>('');
 
-  // Inline Row Edits by Date
+  // Inline row editing drafts & active saving state
   const [rowDrafts, setRowDrafts] = useState<Record<string, string>>({});
   const [savingDateKey, setSavingDateKey] = useState<string | null>(null);
 
@@ -140,24 +136,13 @@ export function SpendOnAdsView({
     );
   }, [shops, testAccountIds, profiles, shopMembers, bills]);
 
-  const productionShopIds = useMemo(
-    () => new Set(productionShops.map((s) => s.id)),
-    [productionShops]
-  );
-
   const entryByDate = useMemo(() => {
     const map = new Map<string, AdSpendEntry>();
     entries.forEach((e) => map.set(e.spend_date, e));
     return map;
   }, [entries]);
 
-  // Pre-fill top form amount when changing date to one with saved spend
-  useEffect(() => {
-    const existing = entryByDate.get(formDate);
-    setFormAmount(existing && existing.total_amount > 0 ? String(existing.total_amount) : '');
-  }, [formDate, entryByDate]);
-
-  // Region breakdown of user registrations per local date YYYY-MM-DD (including Others)
+  // Region breakdown of user registrations per local date YYYY-MM-DD
   const regionUsersByDate = useMemo(() => {
     const map = new Map<
       string,
@@ -166,8 +151,7 @@ export function SpendOnAdsView({
         tamil_nadu: number;
         kerala: number;
         karnataka: number;
-        andhra: number;
-        telangana: number;
+        andhra_telangana: number;
         others: number;
       }
     >();
@@ -180,20 +164,23 @@ export function SpendOnAdsView({
         tamil_nadu: 0,
         kerala: 0,
         karnataka: 0,
-        andhra: 0,
-        telangana: 0,
+        andhra_telangana: 0,
         others: 0,
       };
       const region = resolveShopAdRegion(s);
       cur.total += 1;
-      cur[region] += 1;
+      if (region === 'andhra' || region === 'telangana') {
+        cur.andhra_telangana += 1;
+      } else {
+        cur[region] += 1;
+      }
       map.set(dk, cur);
     });
 
     return map;
   }, [productionShops]);
 
-  // Earliest operating month across real shops, saved ad spend, or explicit From-date filter
+  // Earliest operating month across real shops, saved ad spend, or applied From date
   const earliestMonthStart = useMemo(() => {
     const now = new Date();
     let earliest = new Date(now.getFullYear(), now.getMonth(), 1);
@@ -208,10 +195,10 @@ export function SpendOnAdsView({
 
     productionShops.forEach((s) => considerDateKey(getLocalDateKey(s.created_at)));
     entries.forEach((e) => considerDateKey(e.spend_date));
-    if (fromDate) considerDateKey(fromDate);
+    if (appliedFromDate) considerDateKey(appliedFromDate);
 
     return earliest;
-  }, [productionShops, entries, fromDate]);
+  }, [productionShops, entries, appliedFromDate]);
 
   // Continuous list of YYYY-MM months from earliest month up to current month (descending)
   const availableMonths = useMemo(() => {
@@ -239,14 +226,14 @@ export function SpendOnAdsView({
     (dateKey: string): boolean => {
       if (!dateKey) return false;
       if (monthFilter !== 'all' && !dateKey.startsWith(monthFilter)) return false;
-      if (fromDate && dateKey < fromDate) return false;
-      if (toDate && dateKey > toDate) return false;
+      if (appliedFromDate && dateKey < appliedFromDate) return false;
+      if (appliedToDate && dateKey > appliedToDate) return false;
       return true;
     },
-    [monthFilter, fromDate, toDate]
+    [monthFilter, appliedFromDate, appliedToDate]
   );
 
-  // Build daily ledger rows for every calendar date from earliest operating month till today
+  // Build daily rows for every calendar date from earliest operating month till today
   const dailyRows = useMemo(() => {
     const allDates = new Set<string>();
 
@@ -280,12 +267,11 @@ export function SpendOnAdsView({
         tamil_nadu: 0,
         kerala: 0,
         karnataka: 0,
-        andhra: 0,
-        telangana: 0,
+        andhra_telangana: 0,
         others: 0,
       };
       const saved = entryByDate.get(dk);
-      const savedAmount = saved ? saved.total_amount : 0;
+      const savedAmount = saved ? Number(saved.total_amount || 0) : 0;
       const draftStr = rowDrafts[dk];
       const effectiveAmount =
         draftStr !== undefined ? Math.max(0, Number(draftStr) || 0) : savedAmount;
@@ -296,14 +282,18 @@ export function SpendOnAdsView({
         tamilNadu: counts.tamil_nadu,
         kerala: counts.kerala,
         karnataka: counts.karnataka,
-        andhra: counts.andhra,
-        telangana: counts.telangana,
+        andhraTelangana: counts.andhra_telangana,
         others: counts.others,
         savedAmount,
-        draftValue: draftStr !== undefined ? draftStr : String(savedAmount),
+        draftValue:
+          draftStr !== undefined
+            ? draftStr
+            : savedAmount > 0
+            ? String(savedAmount)
+            : '',
         effectiveAmount,
-        cprFormatted: formatCprValue(effectiveAmount, counts.total),
-        hasSavedRecord: Boolean(saved && saved.total_amount > 0),
+        cprFormatted: formatCprNumber(effectiveAmount, counts.total),
+        hasSavedRecord: savedAmount > 0,
       };
     });
   }, [
@@ -316,627 +306,534 @@ export function SpendOnAdsView({
     rowDrafts,
   ]);
 
-  // Top 5 KPI card computations matching screenshot strip
-  const summaryStats = useMemo(() => {
-    const totalSpend = entries
-      .filter((e) => matchesActiveDateFilter(e.spend_date))
-      .reduce((acc, e) => acc + Number(e.total_amount || 0), 0);
-
-    const totalUsers = productionShops.filter((s) =>
-      matchesActiveDateFilter(getLocalDateKey(s.created_at))
-    ).length;
-
-    const todayUsers = regionUsersByDate.get(todayKey)?.total || 0;
-    const todaySpend = entryByDate.get(todayKey)?.total_amount || 0;
-
-    const shopGmv = bills
-      .filter(
-        (b) =>
-          productionShopIds.has(b.shop_id) &&
-          !b.is_cancelled &&
-          !b.is_deleted &&
-          b.status !== 'cancelled' &&
-          b.status !== 'deleted' &&
-          matchesActiveDateFilter(getLocalDateKey(b.issued_at || b.created_at))
-      )
-      .reduce(
-        (acc, b) => acc + Number(b.total_amount ?? (b.total_minor ? b.total_minor / 100 : 0)),
-        0
-      );
-
-    const savedDays = entries.filter(
-      (e) => e.total_amount > 0 && matchesActiveDateFilter(e.spend_date)
-    ).length;
-
-    const latestSpendDate =
-      entries.find((e) => e.total_amount > 0 && matchesActiveDateFilter(e.spend_date))
-        ?.spend_date || todayKey;
-
-    const cprText = formatCprValue(totalSpend, totalUsers);
-    const todaySharePct =
-      totalUsers > 0 ? ((todayUsers / totalUsers) * 100).toFixed(2) : '0.00';
-
-    const regionTotals = dailyRows.reduce(
+  // Footer totals computed strictly over active filtered rows (IronDrobe Parity)
+  const totals = useMemo(() => {
+    const agg = dailyRows.reduce(
       (acc, r) => ({
+        totalUsers: acc.totalUsers + r.totalUsers,
+        totalSpend: acc.totalSpend + r.effectiveAmount,
         tamilNadu: acc.tamilNadu + r.tamilNadu,
         kerala: acc.kerala + r.kerala,
         karnataka: acc.karnataka + r.karnataka,
-        andhra: acc.andhra + r.andhra,
-        telangana: acc.telangana + r.telangana,
+        andhraTelangana: acc.andhraTelangana + r.andhraTelangana,
         others: acc.others + r.others,
       }),
-      { tamilNadu: 0, kerala: 0, karnataka: 0, andhra: 0, telangana: 0, others: 0 }
+      {
+        totalUsers: 0,
+        totalSpend: 0,
+        tamilNadu: 0,
+        kerala: 0,
+        karnataka: 0,
+        andhraTelangana: 0,
+        others: 0,
+      }
     );
 
     return {
-      datesTracked: dailyRows.length,
-      savedDays,
-      totalUsers,
-      todayUsers,
-      todaySpend,
-      totalSpend,
-      latestSpendDate,
-      cprText,
-      todaySharePct,
-      shopGmv,
-      regionTotals,
+      ...agg,
+      spendFormatted: agg.totalSpend.toLocaleString('en-IN', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      }),
+      cprFormatted: formatCprNumber(agg.totalSpend, agg.totalUsers),
     };
-  }, [
-    entries,
-    productionShops,
-    productionShopIds,
-    bills,
-    matchesActiveDateFilter,
-    regionUsersByDate,
-    entryByDate,
-    todayKey,
-    dailyRows,
-  ]);
+  }, [dailyRows]);
 
+  // Month pill click: highlights pill, syncs From/To, and filters immediately
   const handleSelectMonthPill = (mk: string) => {
     setMonthFilter(mk);
     if (mk === 'all') {
-      setFromDate('');
-      setToDate('');
+      setPendingFromDate('');
+      setPendingToDate('');
+      setAppliedFromDate('');
+      setAppliedToDate('');
       return;
     }
+
     const [y, m] = mk.split('-').map((n) => parseInt(n, 10));
     if (y && m) {
       const startKey = `${y}-${String(m).padStart(2, '0')}-01`;
       const lastDay = new Date(y, m, 0).getDate();
       const rawEndKey = `${y}-${String(m).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`;
-      setFromDate(startKey);
-      setToDate(rawEndKey > todayKey ? todayKey : rawEndKey);
+      const cappedEndKey = rawEndKey > todayKey ? todayKey : rawEndKey;
+      setPendingFromDate(startKey);
+      setPendingToDate(cappedEndKey);
+      setAppliedFromDate(startKey);
+      setAppliedToDate(cappedEndKey);
     }
   };
 
-  const handleExportTable = (kind: 'csv' | 'excel') => {
-    const headers = [
-      'Date',
-      'Total users',
-      'Amount spent (INR)',
-      'CPR (INR)',
-      'Tamil Nadu',
-      'Kerala',
-      'Karnataka',
-      'Andhra',
-      'Telangana',
-      'Others',
-    ];
-    const rows = dailyRows.map((r) => [
-      `"${formatDisplayDate(r.date)}"`,
-      r.totalUsers,
-      r.effectiveAmount,
-      `"${r.cprFormatted}"`,
-      r.tamilNadu,
-      r.kerala,
-      r.karnataka,
-      r.andhra,
-      r.telangana,
-      r.others,
-    ]);
-    const csv = '\uFEFF' + [headers.join(','), ...rows.map((r) => r.join(','))].join('\r\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `counter365_spend_on_ads_${monthFilter}_${todayKey}.csv`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-    onShowToast?.(`Downloaded Spend on Ads ${kind === 'excel' ? 'Excel (CSV)' : 'CSV'}`);
+  // Explicit Apply button for From / To range
+  const handleApplyDateRange = (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    if (pendingFromDate && pendingToDate && pendingFromDate > pendingToDate) {
+      onShowToast?.('From date cannot be later than To date');
+      return;
+    }
+    setMonthFilter('all');
+    setAppliedFromDate(pendingFromDate);
+    setAppliedToDate(pendingToDate);
   };
 
-  const handleSaveTopForm = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!formDate) {
-      onShowToast?.('Please select a date.');
+  // Commit inline row spend change on Enter or blur
+  const commitRowSpend = async (dateKey: string) => {
+    if (!(dateKey in rowDrafts)) return;
+    if (savingDateKey === dateKey) return;
+
+    const rawDraft = (rowDrafts[dateKey] ?? '').trim();
+    const saved = entryByDate.get(dateKey);
+    const prevAmount = saved ? Number(saved.total_amount || 0) : 0;
+    const nextAmount = rawDraft === '' ? 0 : Math.max(0, Number(rawDraft) || 0);
+
+    // No net change -> just clean draft if equal
+    if (Math.abs(nextAmount - prevAmount) < 0.001) {
+      setRowDrafts((prev) => {
+        const copy = { ...prev };
+        delete copy[dateKey];
+        return copy;
+      });
       return;
     }
 
-    const amountVal = Math.max(0, Number(formAmount) || 0);
-    setSavingTopForm(true);
-    try {
-      const res = await saveAdSpendEntry({
-        spend_date: formDate,
-        total_amount: amountVal,
-        tamil_nadu_amount: 0,
-        kerala_amount: 0,
-        karnataka_amount: 0,
-        andhra_amount: 0,
-        telangana_amount: 0,
-        notes: '',
-        updated_by: currentUserLabel,
-      });
-
-      if (res.success) {
-        setRowDrafts((prev) => {
-          const copy = { ...prev };
-          delete copy[formDate];
-          return copy;
-        });
-        await loadSpendEntries();
-        onShowToast?.(
-          `Saved ₹${amountVal.toLocaleString('en-IN')} spend for ${formatDisplayDate(formDate)}`
-        );
-      }
-    } finally {
-      setSavingTopForm(false);
-    }
-  };
-
-  const handleSaveDailyRow = async (dateKey: string) => {
-    const existing = entryByDate.get(dateKey);
-    const rawDraft = rowDrafts[dateKey];
-    const amountVal =
-      rawDraft !== undefined ? Math.max(0, Number(rawDraft) || 0) : existing?.total_amount || 0;
-
     setSavingDateKey(dateKey);
     try {
-      const res = await saveAdSpendEntry({
-        spend_date: dateKey,
-        total_amount: amountVal,
-        tamil_nadu_amount: 0,
-        kerala_amount: 0,
-        karnataka_amount: 0,
-        andhra_amount: 0,
-        telangana_amount: 0,
-        notes: existing?.notes || '',
-        updated_by: currentUserLabel,
-      });
-
-      if (res.success) {
-        setRowDrafts((prev) => {
-          const copy = { ...prev };
-          delete copy[dateKey];
-          return copy;
+      if (nextAmount <= 0) {
+        if (prevAmount > 0) {
+          await deleteAdSpendEntry(dateKey);
+          onShowToast?.(`Cleared spend for ${formatSlashDate(dateKey)}`);
+        }
+      } else {
+        const res = await saveAdSpendEntry({
+          spend_date: dateKey,
+          total_amount: nextAmount,
+          tamil_nadu_amount: 0,
+          kerala_amount: 0,
+          karnataka_amount: 0,
+          andhra_amount: 0,
+          telangana_amount: 0,
+          notes: saved?.notes || '',
+          updated_by: currentUserLabel,
         });
-        await loadSpendEntries();
-        onShowToast?.(
-          `Saved ₹${amountVal.toLocaleString('en-IN')} spend for ${formatDisplayDate(dateKey)}`
-        );
+        if (res.success) {
+          onShowToast?.(
+            `Saved ₹${nextAmount.toLocaleString('en-IN')} spend for ${formatSlashDate(dateKey)}`
+          );
+        }
       }
+
+      setRowDrafts((prev) => {
+        const copy = { ...prev };
+        delete copy[dateKey];
+        return copy;
+      });
+      await loadSpendEntries();
     } finally {
       setSavingDateKey(null);
     }
   };
 
-  const handleDeleteSpend = async (dateKey: string) => {
-    await deleteAdSpendEntry(dateKey);
-    setRowDrafts((prev) => {
-      const copy = { ...prev };
-      delete copy[dateKey];
-      return copy;
-    });
-    await loadSpendEntries();
-    onShowToast?.(`Cleared saved spend for ${formatDisplayDate(dateKey)}`);
+  // Export CSV or Excel (.xls HTML table) matching IronDrobe's 9 columns + Total row
+  const handleExportTable = (kind: 'csv' | 'excel') => {
+    const headers = [
+      'Date',
+      'Total Users',
+      'Amount Spent (INR)',
+      'CPR (INR)',
+      'Tamil Nadu',
+      'Kerala',
+      'Karnataka',
+      'Andhra & Telangana',
+      'Others',
+    ];
+
+    if (kind === 'csv') {
+      const rows = dailyRows.map((r) => [
+        `"${formatSlashDate(r.date)}"`,
+        r.totalUsers,
+        r.effectiveAmount > 0 ? r.effectiveAmount.toFixed(2) : '',
+        `"${r.cprFormatted}"`,
+        r.tamilNadu,
+        r.kerala,
+        r.karnataka,
+        r.andhraTelangana,
+        r.others,
+      ]);
+      const footerRow = [
+        '"Total"',
+        totals.totalUsers,
+        totals.totalSpend.toFixed(2),
+        `"${totals.cprFormatted}"`,
+        totals.tamilNadu,
+        totals.kerala,
+        totals.karnataka,
+        totals.andhraTelangana,
+        totals.others,
+      ];
+      const csv =
+        '\uFEFF' +
+        [headers.join(','), ...rows.map((r) => r.join(',')), footerRow.join(',')].join('\r\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `counter365_spent_on_ads_${monthFilter}_${todayKey}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      onShowToast?.('Downloaded Spent on Ads CSV');
+      return;
+    }
+
+    // Excel (.xls) HTML Spreadsheet
+    const bodyHtml = dailyRows
+      .map(
+        (r) =>
+          `<tr>` +
+          `<td>${escapeHtml(formatSlashDate(r.date))}</td>` +
+          `<td>${r.totalUsers}</td>` +
+          `<td>${r.effectiveAmount > 0 ? r.effectiveAmount.toFixed(2) : ''}</td>` +
+          `<td>${escapeHtml(r.cprFormatted)}</td>` +
+          `<td>${r.tamilNadu}</td>` +
+          `<td>${r.kerala}</td>` +
+          `<td>${r.karnataka}</td>` +
+          `<td>${r.andhraTelangana}</td>` +
+          `<td>${r.others}</td>` +
+          `</tr>`
+      )
+      .join('');
+
+    const html =
+      `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">` +
+      `<head><meta charset="utf-8" /></head><body>` +
+      `<table border="1">` +
+      `<thead><tr>${headers.map((h) => `<th>${escapeHtml(h)}</th>`).join('')}</tr></thead>` +
+      `<tbody>${bodyHtml}</tbody>` +
+      `<tfoot><tr>` +
+      `<td><strong>Total</strong></td>` +
+      `<td><strong>${totals.totalUsers}</strong></td>` +
+      `<td><strong>${totals.totalSpend.toFixed(2)}</strong></td>` +
+      `<td><strong>${escapeHtml(totals.cprFormatted)}</strong></td>` +
+      `<td><strong>${totals.tamilNadu}</strong></td>` +
+      `<td><strong>${totals.kerala}</strong></td>` +
+      `<td><strong>${totals.karnataka}</strong></td>` +
+      `<td><strong>${totals.andhraTelangana}</strong></td>` +
+      `<td><strong>${totals.others}</strong></td>` +
+      `</tr></tfoot></table></body></html>`;
+
+    const blob = new Blob([html], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `counter365_spent_on_ads_${monthFilter}_${todayKey}.xls`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    onShowToast?.('Downloaded Spent on Ads Excel');
+  };
+
+  // Dedicated clean printable PDF report (no sidebar/topbar clutter)
+  const handleDownloadPdf = () => {
+    const win = window.open('', '_blank', 'width=1100,height=780');
+    if (!win) {
+      window.print();
+      return;
+    }
+
+    const filterLabel =
+      monthFilter !== 'all'
+        ? formatMonthLabel(monthFilter)
+        : appliedFromDate || appliedToDate
+        ? `${appliedFromDate ? formatSlashDate(appliedFromDate) : 'Start'} to ${appliedToDate ? formatSlashDate(appliedToDate) : 'Today'}`
+        : 'All Months';
+
+    const rowsHtml = dailyRows
+      .map(
+        (r) =>
+          `<tr>` +
+          `<td>${escapeHtml(formatSlashDate(r.date))}</td>` +
+          `<td class="num">${r.totalUsers}</td>` +
+          `<td class="num">${r.effectiveAmount > 0 ? r.effectiveAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '—'}</td>` +
+          `<td class="num">${escapeHtml(r.cprFormatted)}</td>` +
+          `<td class="num">${r.tamilNadu}</td>` +
+          `<td class="num">${r.kerala}</td>` +
+          `<td class="num">${r.karnataka}</td>` +
+          `<td class="num">${r.andhraTelangana}</td>` +
+          `<td class="num">${r.others}</td>` +
+          `</tr>`
+      )
+      .join('');
+
+    win.document.write(`<!doctype html>
+<html>
+<head>
+  <title>Counter365 — Spent on Ads (${escapeHtml(filterLabel)})</title>
+  <style>
+    body { font-family: 'Google Sans', Arial, sans-serif; color: #111827; padding: 24px; margin: 0; font-size: 12px; }
+    h1 { margin: 0 0 4px; font-size: 18px; }
+    p { margin: 0 0 16px; color: #6b7280; font-size: 11px; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { border-bottom: 1px solid #e5e7eb; padding: 7px 8px; text-align: left; }
+    th { font-size: 10px; text-transform: uppercase; letter-spacing: 0.04em; color: #6b7280; background: #f9fafb; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    tfoot td { font-weight: 700; border-top: 2px solid #d1d5db; background: #f9fafb; }
+  </style>
+</head>
+<body>
+  <h1>Counter365 — Spent on Ads (${escapeHtml(filterLabel)})</h1>
+  <p>Daily signups next to ad spend. Cost per result (CPR = amount &divide; users) and regional signup split.</p>
+  <table>
+    <thead>
+      <tr>
+        <th>Date</th>
+        <th class="num">Total Users</th>
+        <th class="num">Amount Spent (&#8377;)</th>
+        <th class="num">CPR (&#8377;)</th>
+        <th class="num">Tamil Nadu</th>
+        <th class="num">Kerala</th>
+        <th class="num">Karnataka</th>
+        <th class="num">Andhra &amp; Telangana</th>
+        <th class="num">Others</th>
+      </tr>
+    </thead>
+    <tbody>${rowsHtml}</tbody>
+    <tfoot>
+      <tr>
+        <td>Total</td>
+        <td class="num">${totals.totalUsers.toLocaleString('en-IN')}</td>
+        <td class="num">${escapeHtml(totals.spendFormatted)}</td>
+        <td class="num">${escapeHtml(totals.cprFormatted)}</td>
+        <td class="num">${totals.tamilNadu.toLocaleString('en-IN')}</td>
+        <td class="num">${totals.kerala.toLocaleString('en-IN')}</td>
+        <td class="num">${totals.karnataka.toLocaleString('en-IN')}</td>
+        <td class="num">${totals.andhraTelangana.toLocaleString('en-IN')}</td>
+        <td class="num">${totals.others.toLocaleString('en-IN')}</td>
+      </tr>
+    </tfoot>
+  </table>
+</body>
+</html>`);
+    win.document.close();
+    win.focus();
+    setTimeout(() => win.print(), 250);
   };
 
   return (
     <div className="space-y-4 font-sans text-slate-900 pb-10">
-      {/* 1. Top 5 Summary KPI Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
-        <div className="bg-white rounded-xl border border-slate-200/80 px-4 py-3 shadow-2xs flex flex-col justify-between">
-          <div className="text-[10px] font-mono uppercase tracking-wider text-slate-400 font-bold">
-            Dates Tracked
-          </div>
-          <div className="flex items-baseline justify-between gap-2 mt-2">
-            <span className="text-sm font-bold text-slate-900 font-mono">
-              {summaryStats.datesTracked} dates
-            </span>
-            <span className="text-[11px] font-semibold text-[#EA580C]">
-              {loading ? 'Syncing' : 'Persisted'}
-            </span>
+      {/* 1. IronDrobe-style Header + Inline Subtitle */}
+      <div className="flex flex-col lg:flex-row lg:items-baseline gap-2 lg:gap-4">
+        <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight m-0 shrink-0">
+          Spent on Ads
+        </h1>
+        <p className="text-xs text-slate-500 leading-relaxed m-0">
+          Daily signups next to ad spend. Enter the amount spent per day; cost per result (CPR = amount &divide; users) and the region split are calculated automatically.
+        </p>
+      </div>
+
+      {/* 2. Two-Row Toolbar Outside Table Card (IronDrobe Parity) */}
+      <div className="space-y-3">
+        {/* Toolbar Row 1: From / To / Apply + Exports / Refresh */}
+        <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-3">
+          <form onSubmit={handleApplyDateRange} className="flex items-end gap-2.5 flex-wrap">
+            <div>
+              <label className="text-[11px] font-medium text-slate-500 block mb-1">
+                From
+              </label>
+              <input
+                type="date"
+                value={pendingFromDate}
+                onChange={(e) => setPendingFromDate(e.target.value)}
+                className="px-3 py-1.5 text-xs rounded-lg border border-slate-200 bg-white text-slate-800 focus:outline-none focus:border-[#EA580C] shadow-2xs"
+              />
+            </div>
+
+            <div>
+              <label className="text-[11px] font-medium text-slate-500 block mb-1">
+                To
+              </label>
+              <input
+                type="date"
+                value={pendingToDate}
+                onChange={(e) => setPendingToDate(e.target.value)}
+                className="px-3 py-1.5 text-xs rounded-lg border border-slate-200 bg-white text-slate-800 focus:outline-none focus:border-[#EA580C] shadow-2xs"
+              />
+            </div>
+
+            <button
+              type="submit"
+              className="px-3.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800 shadow-2xs transition-colors cursor-pointer"
+            >
+              Apply
+            </button>
+          </form>
+
+          <div className="flex items-center gap-2 flex-wrap">
+            <button
+              type="button"
+              onClick={() => handleExportTable('csv')}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800 shadow-2xs transition-colors cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5 text-[#EA580C]" />
+              <span>Download CSV</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleExportTable('excel')}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800 shadow-2xs transition-colors cursor-pointer"
+            >
+              <FileSpreadsheet className="w-3.5 h-3.5 text-[#EA580C]" />
+              <span>Download Excel</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleDownloadPdf}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800 shadow-2xs transition-colors cursor-pointer"
+            >
+              <Printer className="w-3.5 h-3.5 text-[#EA580C]" />
+              <span>Download PDF</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={loadSpendEntries}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800 shadow-2xs transition-colors cursor-pointer"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 text-[#EA580C] ${loading ? 'animate-spin' : ''}`} />
+              <span>Refresh</span>
+            </button>
           </div>
         </div>
 
-        <div className="bg-white rounded-xl border border-slate-200/80 px-4 py-3 shadow-2xs flex flex-col justify-between">
-          <div className="text-[10px] font-mono uppercase tracking-wider text-slate-400 font-bold">
-            Total Users
-          </div>
-          <div className="flex items-baseline justify-between gap-2 mt-2">
-            <span className="text-sm font-bold text-slate-900 font-mono">
-              {summaryStats.totalUsers} shops
-            </span>
-            <span className="text-[11px] text-slate-500 font-mono">
-              {summaryStats.todayUsers} today • ₹{summaryStats.todaySpend.toLocaleString('en-IN')} spend
-            </span>
-          </div>
-        </div>
+        {/* Toolbar Row 2: Month Filter Pills */}
+        <div className="flex items-center gap-2 flex-wrap">
+          <button
+            type="button"
+            onClick={() => handleSelectMonthPill('all')}
+            className={`px-3.5 py-1 rounded-full text-xs transition-all cursor-pointer ${
+              monthFilter === 'all' && !appliedFromDate && !appliedToDate
+                ? 'bg-white border-2 border-[#EA580C] text-[#EA580C] font-bold shadow-2xs'
+                : 'bg-white border border-slate-200 text-slate-700 hover:border-[#EA580C]/50 font-medium'
+            }`}
+          >
+            All
+          </button>
 
-        <div className="bg-white rounded-xl border border-slate-200/80 px-4 py-3 shadow-2xs flex flex-col justify-between">
-          <div className="text-[10px] font-mono uppercase tracking-wider text-slate-400 font-bold">
-            Total Ad Spend
-          </div>
-          <div className="flex items-baseline justify-between gap-2 mt-2">
-            <span className="text-sm font-bold text-slate-900 font-mono">
-              ₹{summaryStats.totalSpend.toLocaleString('en-IN')}
-            </span>
-            <span className="text-[11px] text-slate-500 font-mono">
-              {summaryStats.latestSpendDate}
-            </span>
-          </div>
-        </div>
-
-        <div className="bg-white rounded-xl border border-slate-200/80 px-4 py-3 shadow-2xs flex flex-col justify-between">
-          <div className="text-[10px] font-mono uppercase tracking-wider text-slate-400 font-bold">
-            Blended CPR
-          </div>
-          <div className="flex items-baseline justify-between gap-2 mt-2">
-            <span className="text-sm font-bold text-[#EA580C] font-mono">
-              {summaryStats.cprText}
-            </span>
-            <span className="text-[11px] text-slate-500 font-mono">
-              {summaryStats.todaySharePct}% daily share
-            </span>
-          </div>
-        </div>
-
-        <div className="bg-white rounded-xl border border-slate-200/80 px-4 py-3 shadow-2xs flex flex-col justify-between col-span-2 md:col-span-1">
-          <div className="text-[10px] font-mono uppercase tracking-wider text-slate-400 font-bold">
-            Merchant GMV
-          </div>
-          <div className="flex items-baseline justify-between gap-2 mt-2">
-            <span className="text-sm font-bold text-slate-900 font-mono">
-              ₹{Math.round(summaryStats.shopGmv).toLocaleString('en-IN')}
-            </span>
-            <span
-              className={`text-[11px] font-semibold ${
-                summaryStats.savedDays > 0 ? 'text-emerald-600' : 'text-rose-600'
+          {availableMonths.map((mk) => (
+            <button
+              key={mk}
+              type="button"
+              onClick={() => handleSelectMonthPill(mk)}
+              className={`px-3.5 py-1 rounded-full text-xs transition-all cursor-pointer ${
+                monthFilter === mk
+                  ? 'bg-[#EA580C] border border-[#EA580C] text-white font-bold shadow-2xs'
+                  : 'bg-white border border-slate-200 text-slate-700 hover:border-[#EA580C]/50 font-medium'
               }`}
             >
-              {summaryStats.savedDays > 0 ? `${summaryStats.savedDays} Days Logged` : 'No Spend Logged'}
-            </span>
-          </div>
+              {formatMonthLabel(mk)}
+            </button>
+          ))}
         </div>
       </div>
 
-      {/* 2. Top Single-Row Entry Form: SELECT DATE + AMOUNT SPENT (₹) + + Save Date Spend */}
-      <form
-        onSubmit={handleSaveTopForm}
-        className="bg-white rounded-xl border border-slate-200/80 shadow-2xs p-4 flex flex-col md:flex-row items-stretch md:items-end gap-3"
-      >
-        <div className="flex-1 space-y-1">
-          <label className="text-[10.5px] font-mono font-bold uppercase tracking-wider text-slate-500 block">
-            SELECT DATE
-          </label>
-          <div className="relative">
-            <input
-              type="date"
-              required
-              value={formDate}
-              onChange={(e) => setFormDate(e.target.value)}
-              className="w-full px-3.5 py-2 text-xs rounded-lg border border-slate-200 bg-white text-slate-900 font-mono focus:outline-none focus:border-[#EA580C]"
-            />
-          </div>
-        </div>
-
-        <div className="flex-1 space-y-1">
-          <label className="text-[10.5px] font-mono font-bold uppercase tracking-wider text-slate-500 block">
-            AMOUNT SPENT (₹)
-          </label>
-          <input
-            type="number"
-            min="0"
-            step="any"
-            placeholder="e.g. 2500"
-            value={formAmount}
-            onChange={(e) => setFormAmount(e.target.value)}
-            className="w-full px-3.5 py-2 text-xs rounded-lg border border-slate-200 bg-white text-slate-900 font-mono focus:outline-none focus:border-[#EA580C]"
-          />
-        </div>
-
-        <button
-          type="submit"
-          disabled={savingTopForm}
-          className="px-5 py-2 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white font-bold text-xs shadow-xs transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 shrink-0 h-[34px]"
-        >
-          <Plus className="w-3.5 h-3.5" />
-          <span>{savingTopForm ? 'Saving...' : 'Save Date Spend'}</span>
-        </button>
-      </form>
-
-      {/* 3. Main Ledger Card: Daily Ad Spend Ledger (All Months) */}
-      <div className="bg-white rounded-xl border border-slate-200/80 shadow-2xs overflow-hidden">
-        {/* Card Header with Integrated Month Pills, From/To & Export Controls */}
-        <div className="p-4 sm:px-5 border-b border-slate-100 space-y-3">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-            <div>
-              <div className="flex items-center gap-2">
-                <Users className="w-4 h-4 text-[#EA580C]" />
-                <h2 className="text-sm font-bold text-slate-900 m-0 tracking-tight">
-                  Daily Ad Spend Ledger ({monthFilter === 'all' ? 'All Months' : formatMonthLabel(monthFilter)})
-                </h2>
-              </div>
-              <p className="text-[11px] text-slate-500 mt-0.5 m-0">
-                Enter the amount spent per day and press Enter or Save; cost per result (<strong>CPR = amount &divide; users</strong>) and the regional signup split are calculated automatically.
-              </p>
-            </div>
-
-            <div className="flex items-center gap-2 flex-wrap">
-              {/* All Months Dropdown */}
-              <div className="relative flex items-center">
-                <Filter className="w-3.5 h-3.5 text-[#EA580C] absolute left-2.5 pointer-events-none" />
-                <select
-                  value={monthFilter}
-                  onChange={(e) => handleSelectMonthPill(e.target.value)}
-                  className="pl-7 pr-7 py-1.5 text-xs rounded-lg border border-slate-200 bg-white font-semibold text-slate-800 focus:outline-none focus:border-[#EA580C] cursor-pointer"
-                >
-                  <option value="all">All Months</option>
-                  {availableMonths.map((mk) => (
-                    <option key={mk} value={mk}>
-                      {formatMonthLabel(mk)}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* FROM -> TO Date Range + Apply */}
-              <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs">
-                <span className="text-[10px] font-bold uppercase text-slate-400">From</span>
-                <input
-                  type="date"
-                  value={fromDate}
-                  onChange={(e) => {
-                    setFromDate(e.target.value);
-                    setMonthFilter('all');
-                  }}
-                  className="text-xs text-slate-700 bg-transparent focus:outline-none cursor-pointer"
-                />
-                <span className="text-slate-300">-</span>
-                <span className="text-[10px] font-bold uppercase text-slate-400">To</span>
-                <input
-                  type="date"
-                  value={toDate}
-                  onChange={(e) => {
-                    setToDate(e.target.value);
-                    setMonthFilter('all');
-                  }}
-                  className="text-xs text-slate-700 bg-transparent focus:outline-none cursor-pointer"
-                />
-              </div>
-
-              {/* Download CSV / Excel / PDF / Refresh (IronDrobe Parity) */}
-              <button
-                type="button"
-                onClick={() => handleExportTable('csv')}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer"
-              >
-                <Download className="w-3.5 h-3.5 text-[#EA580C]" />
-                <span>Download CSV</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => handleExportTable('excel')}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer"
-              >
-                <FileSpreadsheet className="w-3.5 h-3.5 text-[#EA580C]" />
-                <span>Download Excel</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => window.print()}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer"
-              >
-                <Printer className="w-3.5 h-3.5 text-[#EA580C]" />
-                <span>Download PDF</span>
-              </button>
-              <button
-                type="button"
-                onClick={loadSpendEntries}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer"
-              >
-                <RefreshCw className={`w-3.5 h-3.5 text-[#EA580C] ${loading ? 'animate-spin' : ''}`} />
-                <span>Refresh</span>
-              </button>
-
-              {(monthFilter !== 'all' || fromDate || toDate) && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMonthFilter('all');
-                    setFromDate('');
-                    setToDate('');
-                  }}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#FFEDD5] text-[#C2410C] text-xs font-semibold hover:bg-[#FED7AA] cursor-pointer"
-                  title="Reset filters"
-                >
-                  <RotateCcw className="w-3 h-3" />
-                  <span>Reset</span>
-                </button>
-              )}
-            </div>
-          </div>
-
-          {/* Month Filter Pills Row (IronDrobe Parity) */}
-          <div className="flex items-center gap-1.5 flex-wrap">
-            <button
-              type="button"
-              onClick={() => handleSelectMonthPill('all')}
-              className={`px-3 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer ${
-                monthFilter === 'all' && !fromDate && !toDate
-                  ? 'bg-[#EA580C] text-white shadow-2xs'
-                  : 'bg-white border border-slate-200 text-slate-700 hover:border-[#EA580C]/40'
-              }`}
-            >
-              All
-            </button>
-            {availableMonths.map((mk) => (
-              <button
-                key={mk}
-                type="button"
-                onClick={() => handleSelectMonthPill(mk)}
-                className={`px-3 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer ${
-                  monthFilter === mk
-                    ? 'bg-[#EA580C] text-white shadow-2xs'
-                    : 'bg-white border border-slate-200 text-slate-700 hover:border-[#EA580C]/40'
-                }`}
-              >
-                {formatMonthLabel(mk)}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Daily Ad Spend & Regional Users Table */}
+      {/* 3. White Table Card (9 Columns Matching IronDrobe) */}
+      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="border-b border-slate-200/80 bg-slate-50/70 text-[10.5px] font-bold uppercase tracking-wider text-slate-500">
-                <th className="py-3 px-4">DATE</th>
-                <th className="py-3 px-4 text-center">TOTAL USERS</th>
-                <th className="py-3 px-4">AMOUNT SPENT (STORED)</th>
-                <th className="py-3 px-4 text-center">CPR (₹)</th>
-                <th className="py-3 px-4 text-center">TAMIL NADU</th>
-                <th className="py-3 px-4 text-center">KERALA</th>
-                <th className="py-3 px-4 text-center">KARNATAKA</th>
-                <th className="py-3 px-4 text-center">ANDHRA</th>
-                <th className="py-3 px-4 text-center">TELANGANA</th>
-                <th className="py-3 px-4 text-center">OTHERS</th>
+              <tr className="border-b border-slate-100 text-[10.5px] font-bold uppercase tracking-wider text-slate-500">
+                <th className="py-3.5 px-5">DATE</th>
+                <th className="py-3.5 px-4 text-right">TOTAL USERS</th>
+                <th className="py-3.5 px-4">AMOUNT SPENT (₹)</th>
+                <th className="py-3.5 px-4 text-right">CPR (₹)</th>
+                <th className="py-3.5 px-4 text-right">TAMIL NADU</th>
+                <th className="py-3.5 px-4 text-right">KERALA</th>
+                <th className="py-3.5 px-4 text-right">KARNATAKA</th>
+                <th className="py-3.5 px-4 text-right">ANDHRA &amp; TELANGANA</th>
+                <th className="py-3.5 px-5 text-right">OTHERS</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {dailyRows.length === 0 ? (
                 <tr>
-                  <td colSpan={10} className="py-10 text-center text-slate-400">
+                  <td colSpan={9} className="py-12 text-center text-slate-400">
                     No dates found matching the selected month or date range.
                   </td>
                 </tr>
               ) : (
                 dailyRows.map((row) => {
-                  const isToday = row.date === todayKey;
-                  const isDirty =
-                    rowDrafts[row.date] !== undefined &&
-                    Number(rowDrafts[row.date] || 0) !== row.savedAmount;
-
+                  const isSaving = savingDateKey === row.date;
                   return (
-                    <tr key={row.date} className="hover:bg-slate-50/60 transition-colors">
-                      {/* DATE */}
-                      <td className="py-3 px-4 whitespace-nowrap">
-                        <div className="inline-flex items-center gap-2">
-                          <span className="font-bold text-slate-900">
-                            {formatDisplayDate(row.date)}
-                          </span>
-                          {isToday && (
-                            <span className="px-2 py-0.5 rounded-full bg-[#FFEDD5] text-[#EA580C] text-[10px] font-bold">
-                              Today
-                            </span>
-                          )}
-                        </div>
+                    <tr key={row.date} className="hover:bg-slate-50/70 transition-colors">
+                      {/* 1. DATE (DD/MM/YYYY) */}
+                      <td className="py-3 px-5 whitespace-nowrap font-medium text-slate-800 tabular-nums">
+                        {formatSlashDate(row.date)}
                       </td>
 
-                      {/* TOTAL USERS */}
-                      <td className="py-3 px-4 text-center font-mono font-bold text-slate-900">
+                      {/* 2. TOTAL USERS */}
+                      <td className="py-3 px-4 text-right font-medium text-slate-800 tabular-nums">
                         {row.totalUsers}
                       </td>
 
-                      {/* AMOUNT SPENT (STORED) + Save button */}
-                      <td className="py-3 px-4 whitespace-nowrap">
-                        <div className="inline-flex items-center gap-1.5">
-                          <div className="relative w-28">
-                            <span className="text-xs font-mono text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2">
-                              ₹
-                            </span>
-                            <input
-                              type="number"
-                              min="0"
-                              step="any"
-                              value={row.draftValue}
-                              onChange={(e) =>
-                                setRowDrafts((prev) => ({
-                                  ...prev,
-                                  [row.date]: e.target.value,
-                                }))
-                              }
-                              onKeyDown={(e) => {
-                                if (e.key === 'Enter') {
-                                  e.preventDefault();
-                                  handleSaveDailyRow(row.date);
-                                }
-                              }}
-                              className={`w-full pl-6 pr-2 py-1 text-xs rounded-lg border font-mono font-semibold focus:outline-none ${
-                                isDirty
-                                  ? 'border-[#EA580C] bg-amber-50/50 text-slate-900'
-                                  : 'border-slate-200 bg-white text-slate-900 focus:border-[#EA580C]'
-                              }`}
-                            />
-                          </div>
-
-                          <button
-                            type="button"
-                            disabled={savingDateKey === row.date}
-                            onClick={() => handleSaveDailyRow(row.date)}
-                            className="px-3 py-1 rounded-md bg-[#181311] hover:bg-black text-white font-bold text-[11px] cursor-pointer disabled:opacity-50 transition-colors"
-                          >
-                            {savingDateKey === row.date ? '...' : 'Save'}
-                          </button>
-
-                          {row.hasSavedRecord && (
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteSpend(row.date)}
-                              className="p-1 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
-                              title="Clear saved spend"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          )}
-                        </div>
+                      {/* 3. AMOUNT SPENT (₹) inline input with Enter / Blur save */}
+                      <td className="py-2.5 px-4 whitespace-nowrap">
+                        <input
+                          type="number"
+                          min="0"
+                          step="any"
+                          aria-busy={isSaving}
+                          placeholder="Enter amount"
+                          value={row.draftValue}
+                          onChange={(e) =>
+                            setRowDrafts((prev) => ({
+                              ...prev,
+                              [row.date]: e.target.value,
+                            }))
+                          }
+                          onBlur={() => commitRowSpend(row.date)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              (e.currentTarget as HTMLInputElement).blur();
+                            }
+                          }}
+                          className={`w-36 px-3 py-1.5 text-xs rounded-lg border tabular-nums transition-colors focus:outline-none ${
+                            isSaving
+                              ? 'border-[#EA580C] bg-[#FFEDD5]/40 text-slate-900'
+                              : 'border-slate-200 bg-white text-slate-900 placeholder:text-slate-400 focus:border-[#EA580C]'
+                          }`}
+                        />
                       </td>
 
-                      {/* CPR */}
-                      <td className="py-3 px-4 text-center font-mono font-bold text-slate-900">
+                      {/* 4. CPR (₹) */}
+                      <td className="py-3 px-4 text-right font-medium text-slate-700 tabular-nums">
                         {row.cprFormatted}
                       </td>
 
-                      {/* TAMIL NADU */}
-                      <td className="py-3 px-4 text-center font-mono font-bold text-[#EA580C]">
+                      {/* 5. TAMIL NADU */}
+                      <td className="py-3 px-4 text-right font-medium text-slate-800 tabular-nums">
                         {row.tamilNadu}
                       </td>
 
-                      {/* KERALA */}
-                      <td className="py-3 px-4 text-center font-mono font-semibold text-slate-700">
+                      {/* 6. KERALA */}
+                      <td className="py-3 px-4 text-right font-medium text-slate-800 tabular-nums">
                         {row.kerala}
                       </td>
 
-                      {/* KARNATAKA */}
-                      <td className="py-3 px-4 text-center font-mono font-semibold text-slate-700">
+                      {/* 7. KARNATAKA */}
+                      <td className="py-3 px-4 text-right font-medium text-slate-800 tabular-nums">
                         {row.karnataka}
                       </td>
 
-                      {/* ANDHRA */}
-                      <td className="py-3 px-4 text-center font-mono font-semibold text-slate-700">
-                        {row.andhra}
+                      {/* 8. ANDHRA & TELANGANA */}
+                      <td className="py-3 px-4 text-right font-medium text-slate-800 tabular-nums">
+                        {row.andhraTelangana}
                       </td>
 
-                      {/* TELANGANA */}
-                      <td className="py-3 px-4 text-center font-semibold text-slate-700">
-                        {row.telangana}
-                      </td>
-
-                      {/* OTHERS */}
-                      <td className="py-3 px-4 text-center font-semibold text-slate-600">
+                      {/* 9. OTHERS */}
+                      <td className="py-3 px-5 text-right font-medium text-slate-800 tabular-nums">
                         {row.others}
                       </td>
                     </tr>
@@ -944,52 +841,40 @@ export function SpendOnAdsView({
                 })
               )}
             </tbody>
+
+            {/* Footer Total Row */}
             {dailyRows.length > 0 && (
               <tfoot className="bg-slate-50/90 border-t-2 border-slate-200 font-bold text-slate-900 text-xs">
                 <tr>
-                  <td className="py-3 px-4">Total ({dailyRows.length} days)</td>
-                  <td className="py-3 px-4 text-center tabular-nums">{summaryStats.totalUsers}</td>
-                  <td className="py-3 px-4 text-[#EA580C] tabular-nums">
-                    ₹{summaryStats.totalSpend.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  <td className="py-3.5 px-5">Total</td>
+                  <td className="py-3.5 px-4 text-right tabular-nums">
+                    {totals.totalUsers.toLocaleString('en-IN')}
                   </td>
-                  <td className="py-3 px-4 text-center tabular-nums">{summaryStats.cprText}</td>
-                  <td className="py-3 px-4 text-center text-[#EA580C] tabular-nums">
-                    {summaryStats.regionTotals.tamilNadu}
+                  <td className="py-3.5 px-4 text-[#EA580C] tabular-nums">
+                    {totals.spendFormatted}
                   </td>
-                  <td className="py-3 px-4 text-center tabular-nums">
-                    {summaryStats.regionTotals.kerala}
+                  <td className="py-3.5 px-4 text-right tabular-nums">
+                    {totals.cprFormatted}
                   </td>
-                  <td className="py-3 px-4 text-center tabular-nums">
-                    {summaryStats.regionTotals.karnataka}
+                  <td className="py-3.5 px-4 text-right text-[#EA580C] tabular-nums">
+                    {totals.tamilNadu.toLocaleString('en-IN')}
                   </td>
-                  <td className="py-3 px-4 text-center tabular-nums">
-                    {summaryStats.regionTotals.andhra}
+                  <td className="py-3.5 px-4 text-right tabular-nums">
+                    {totals.kerala.toLocaleString('en-IN')}
                   </td>
-                  <td className="py-3 px-4 text-center tabular-nums">
-                    {summaryStats.regionTotals.telangana}
+                  <td className="py-3.5 px-4 text-right tabular-nums">
+                    {totals.karnataka.toLocaleString('en-IN')}
                   </td>
-                  <td className="py-3 px-4 text-center tabular-nums">
-                    {summaryStats.regionTotals.others}
+                  <td className="py-3.5 px-4 text-right tabular-nums">
+                    {totals.andhraTelangana.toLocaleString('en-IN')}
+                  </td>
+                  <td className="py-3.5 px-5 text-right tabular-nums">
+                    {totals.others.toLocaleString('en-IN')}
                   </td>
                 </tr>
               </tfoot>
             )}
           </table>
-        </div>
-
-        {/* Footer Summary Bar matching screenshot */}
-        <div className="px-5 py-3 bg-slate-50/70 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
-          <div>
-            Showing <strong className="text-slate-900">{dailyRows.length} dates</strong> • Acquired{' '}
-            <strong className="text-slate-900">{summaryStats.totalUsers} Shops</strong> • Budget Spent:{' '}
-            <strong className="text-[#EA580C] font-mono">
-              ₹{summaryStats.totalSpend.toLocaleString('en-IN')}
-            </strong>
-          </div>
-          <div className="font-mono text-xs">
-            Blended CPR:{' '}
-            <strong className="text-slate-900">{summaryStats.cprText} / shop</strong>
-          </div>
         </div>
       </div>
     </div>
