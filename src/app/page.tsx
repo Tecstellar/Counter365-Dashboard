@@ -727,6 +727,7 @@ function MainDashboardContent() {
                   period="Month"
                   testAccountIds={testAccountIds}
                   onOpenShopDrawer={handleSelectSalonDrilldown}
+                  onRefresh={handleManualRefresh}
                   onShowToast={showToast}
                   onNavigate={(v) => setCurrentView(v as NavView)}
                   currentUserLabel={user?.name || user?.email || 'Founder'}

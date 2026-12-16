@@ -16,6 +16,7 @@ import {
   EyeOff,
   Search,
   AlertTriangle,
+  MoreVertical,
 } from 'lucide-react';
 import {
   ALL_AVAILABLE_MODULES,
@@ -38,6 +39,22 @@ export function CrmAddedUsersView({ onOpenAddModal, onShowToast }: CrmAddedUsers
   const [roleTab, setRoleTab] = useState<'all' | 'admin' | 'staff'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [expandedChips, setExpandedChips] = useState<Record<string, boolean>>({});
+  const [openMenuRowKey, setOpenMenuRowKey] = useState<string | null>(null);
+
+  // Close three-dot menu when clicking outside or pressing Escape
+  useEffect(() => {
+    if (!openMenuRowKey) return;
+    const closeMenu = () => setOpenMenuRowKey(null);
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpenMenuRowKey(null);
+    };
+    window.addEventListener('click', closeMenu);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('click', closeMenu);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [openMenuRowKey]);
 
   // Delete Modal State
   const [deleteTargetUser, setDeleteTargetUser] = useState<CrmUserAccount | null>(null);
@@ -264,7 +281,7 @@ export function CrmAddedUsersView({ onOpenAddModal, onShowToast }: CrmAddedUsers
                   </td>
                 </tr>
               ) : (
-                visibleAccounts.map((acc) => {
+                visibleAccounts.map((acc, rowIdx) => {
                   const isRoot = acc.email.toLowerCase() === 'info@tecstellar.com';
                   const isCurrentUser =
                     Boolean(user?.email) &&
@@ -274,6 +291,8 @@ export function CrmAddedUsersView({ onOpenAddModal, onShowToast }: CrmAddedUsers
                   const mods = acc.allowed_modules || [];
                   const shownMods = isChipsExpanded ? mods : mods.slice(0, 3);
                   const hiddenCount = Math.max(0, mods.length - 3);
+                  const isMenuOpen = openMenuRowKey === rowKey;
+                  const openUpward = visibleAccounts.length > 2 && rowIdx >= visibleAccounts.length - 2;
 
                   return (
                     <tr key={rowKey} className="hover:bg-[#F8F3F0]/40 transition-colors">
@@ -368,27 +387,54 @@ export function CrmAddedUsersView({ onOpenAddModal, onShowToast }: CrmAddedUsers
                       </td>
 
                       <td className="py-3 px-4 text-right whitespace-nowrap">
-                        <div className="inline-flex items-center gap-1.5">
+                        <div
+                          className="relative inline-block text-left"
+                          onClick={(e) => e.stopPropagation()}
+                        >
                           <button
                             type="button"
-                            onClick={() => openEditModal(acc)}
-                            title={`Edit ${acc.name}'s account`}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-slate-200 bg-white hover:border-[#EA580C] hover:bg-[#FFEDD5]/50 text-slate-800 text-[11px] font-semibold cursor-pointer shadow-2xs"
+                            onClick={() =>
+                              setOpenMenuRowKey((prev) => (prev === rowKey ? null : rowKey))
+                            }
+                            aria-label={`Actions for ${acc.name}`}
+                            title="Actions"
+                            className="p-1.5 rounded-lg border border-slate-200 bg-white hover:border-[#EA580C]/50 hover:bg-[#FFEDD5]/40 text-slate-600 hover:text-slate-900 transition-colors cursor-pointer shadow-2xs"
                           >
-                            <Pencil className="w-3.5 h-3.5 text-[#EA580C]" />
-                            <span>Edit</span>
+                            <MoreVertical className="w-4 h-4" />
                           </button>
 
-                          {!isRoot && !isCurrentUser && (
-                            <button
-                              type="button"
-                              onClick={() => setDeleteTargetUser(acc)}
-                              title={`Delete ${acc.name}'s account`}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-semibold cursor-pointer shadow-2xs"
+                          {isMenuOpen && (
+                            <div
+                              className={`absolute right-0 w-36 bg-white rounded-xl border border-slate-200 shadow-lg z-40 py-1 ${
+                                openUpward ? 'bottom-full mb-1.5' : 'top-full mt-1.5'
+                              }`}
                             >
-                              <Trash2 className="w-3.5 h-3.5" />
-                              <span>Delete</span>
-                            </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setOpenMenuRowKey(null);
+                                  openEditModal(acc);
+                                }}
+                                className="w-full px-3 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-[#FFEDD5]/50 hover:text-[#C2410C] flex items-center gap-2 cursor-pointer"
+                              >
+                                <Pencil className="w-3.5 h-3.5 text-[#EA580C]" />
+                                <span>Edit</span>
+                              </button>
+
+                              {!isRoot && !isCurrentUser && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setOpenMenuRowKey(null);
+                                    setDeleteTargetUser(acc);
+                                  }}
+                                  className="w-full px-3 py-2 text-left text-xs font-semibold text-rose-600 hover:bg-rose-50 flex items-center gap-2 cursor-pointer"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                  <span>Delete</span>
+                                </button>
+                              )}
+                            </div>
                           )}
                         </div>
                       </td>

@@ -36,6 +36,10 @@ import {
   Flame,
   X,
   User,
+  MoreVertical,
+  Pencil,
+  Trash2,
+  AlertTriangle,
 } from 'lucide-react';
 import { formatINR } from '../../lib/adminData';
 import {
@@ -61,6 +65,7 @@ interface OverviewViewProps {
   testAccountIds?: Set<string>;
   period?: string;
   onOpenShopDrawer: (shop: Shop) => void;
+  onRefresh?: () => Promise<void> | void;
   onShowToast?: (msg: string) => void;
   onNavigate?: (view: string) => void;
   currentUserLabel?: string;
@@ -109,6 +114,7 @@ export function OverviewView({
   shopMembers = [],
   testAccountIds = new Set<string>(),
   onOpenShopDrawer,
+  onRefresh,
   onShowToast,
   onNavigate,
   currentUserLabel = 'Admin',
@@ -122,6 +128,116 @@ export function OverviewView({
   const [allResponses, setAllResponses] = useState<AdminResponse[]>([]);
   const [movingTestShopId, setMovingTestShopId] = useState<string | null>(null);
   const [responseModalShop, setResponseModalShop] = useState<{ shop: Shop; ownerName: string; responses: AdminResponse[] } | null>(null);
+
+  // Three-dot action menu + Edit / Delete modal state
+  const [openMenuShopId, setOpenMenuShopId] = useState<string | null>(null);
+  const [editModalShop, setEditModalShop] = useState<Shop | null>(null);
+  const [editShopName, setEditShopName] = useState('');
+  const [editOwnerName, setEditOwnerName] = useState('');
+  const [editPhone, setEditPhone] = useState('');
+  const [editCity, setEditCity] = useState('');
+  const [editState, setEditState] = useState('');
+  const [editBusinessType, setEditBusinessType] = useState('');
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [editError, setEditError] = useState<string | null>(null);
+
+  const [deleteModalShop, setDeleteModalShop] = useState<Shop | null>(null);
+  const [isDeletingShop, setIsDeletingShop] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!openMenuShopId) return;
+    const closeMenu = () => setOpenMenuShopId(null);
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpenMenuShopId(null);
+    };
+    window.addEventListener('click', closeMenu);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('click', closeMenu);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [openMenuShopId]);
+
+  const openEditShopModal = (item: { shop: Shop; ownerName: string; shopType: string }) => {
+    setEditModalShop(item.shop);
+    setEditShopName(item.shop.name || '');
+    setEditOwnerName(item.ownerName && item.ownerName !== '—' ? item.ownerName : item.shop.owner_name || '');
+    setEditPhone(item.shop.phone || '');
+    setEditCity(item.shop.city || '');
+    setEditState(item.shop.state || '');
+    setEditBusinessType((item.shop as any).business_type || (item.shop as any).shop_type || item.shopType || '');
+    setEditError(null);
+  };
+
+  const handleSaveShopEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editModalShop || savingEdit) return;
+    if (!editShopName.trim()) {
+      setEditError('Shop name is required.');
+      return;
+    }
+    setSavingEdit(true);
+    setEditError(null);
+    try {
+      const res = await fetch('/api/admin/shops', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          shopId: editModalShop.id,
+          name: editShopName.trim(),
+          owner_name: editOwnerName.trim(),
+          phone: editPhone.trim(),
+          city: editCity.trim(),
+          state: editState.trim(),
+          business_type: editBusinessType.trim(),
+          updatedBy: currentUserLabel,
+        }),
+      });
+      const payload = await res.json();
+      if (!res.ok || !payload?.success) {
+        setEditError(payload?.error || 'Failed to update shop details.');
+        return;
+      }
+      const savedName = editShopName.trim();
+      setEditModalShop(null);
+      onShowToast?.(`Updated "${savedName}" in Supabase`);
+      await onRefresh?.();
+    } catch (err: any) {
+      setEditError(err?.message || 'Network error while updating shop.');
+    } finally {
+      setSavingEdit(false);
+    }
+  };
+
+  const handleConfirmDeleteShop = async () => {
+    if (!deleteModalShop || isDeletingShop) return;
+    setIsDeletingShop(true);
+    setDeleteError(null);
+    try {
+      const qs = new URLSearchParams({
+        id: deleteModalShop.id,
+        deletedBy: currentUserLabel || 'Admin',
+        reason: 'Deleted from Overview Actions menu',
+      });
+      const res = await fetch(`/api/admin/shops?${qs.toString()}`, {
+        method: 'DELETE',
+      });
+      const payload = await res.json();
+      if (!res.ok || !payload?.success) {
+        setDeleteError(payload?.error || 'Failed to delete shop from Supabase.');
+        return;
+      }
+      const deletedName = deleteModalShop.name;
+      setDeleteModalShop(null);
+      onShowToast?.(`Permanently deleted "${deletedName}" from Supabase`);
+      await onRefresh?.();
+    } catch (err: any) {
+      setDeleteError(err?.message || 'Network error while deleting shop.');
+    } finally {
+      setIsDeletingShop(false);
+    }
+  };
 
   // Load responses from database API & real-time listener
   useEffect(() => {
@@ -928,13 +1044,16 @@ export function OverviewView({
                 <th className="py-2.5 px-3.5 whitespace-nowrap text-right font-medium">
                   Test Account
                 </th>
+                <th className="py-2.5 px-3.5 whitespace-nowrap text-center font-medium">
+                  Actions
+                </th>
               </tr>
             </thead>
 
             <tbody className="divide-y divide-slate-100">
               {filteredShops.length === 0 ? (
                 <tr>
-                  <td colSpan={15} className="py-12 text-center text-slate-400 text-xs">
+                  <td colSpan={16} className="py-12 text-center text-slate-400 text-xs">
                     <div className="flex flex-col items-center justify-center gap-1.5">
                       <span className="font-medium text-slate-600">No shops match the selected criteria.</span>
                       <span className="text-[11px] text-slate-400">
@@ -946,7 +1065,10 @@ export function OverviewView({
                   </td>
                 </tr>
               ) : (
-                filteredShops.map((item) => (
+                filteredShops.map((item, rowIdx) => {
+                  const isMenuOpen = openMenuShopId === item.shop.id;
+                  const openUpward = filteredShops.length > 2 && rowIdx >= filteredShops.length - 2;
+                  return (
                   <tr
                     key={item.shop.id}
                     onClick={() => onOpenShopDrawer(item.shop)}
@@ -1164,8 +1286,64 @@ export function OverviewView({
                         <span>{movingTestShopId === item.shop.id ? 'Moving...' : 'Move to Test'}</span>
                       </button>
                     </td>
+
+                    {/* 14. THREE-DOT ACTIONS MENU (Edit / Delete) */}
+                    <td
+                      className="py-2.5 px-3.5 whitespace-nowrap text-center"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <div className="relative inline-block text-left">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setOpenMenuShopId((prev) =>
+                              prev === item.shop.id ? null : item.shop.id
+                            )
+                          }
+                          aria-label={`Actions for ${item.shopName}`}
+                          title="Edit or Delete"
+                          className="p-1.5 rounded-lg border border-slate-200 bg-white hover:border-[#EA580C]/50 hover:bg-[#FFEDD5]/40 text-slate-600 hover:text-slate-900 transition-colors cursor-pointer shadow-2xs"
+                        >
+                          <MoreVertical className="w-4 h-4" />
+                        </button>
+
+                        {isMenuOpen && (
+                          <div
+                            className={`absolute right-0 w-36 bg-white rounded-xl border border-slate-200 shadow-lg z-40 py-1 ${
+                              openUpward ? 'bottom-full mb-1.5' : 'top-full mt-1.5'
+                            }`}
+                          >
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setOpenMenuShopId(null);
+                                openEditShopModal(item);
+                              }}
+                              className="w-full px-3 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-[#FFEDD5]/50 hover:text-[#C2410C] flex items-center gap-2 cursor-pointer"
+                            >
+                              <Pencil className="w-3.5 h-3.5 text-[#EA580C]" />
+                              <span>Edit</span>
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setOpenMenuShopId(null);
+                                setDeleteError(null);
+                                setDeleteModalShop(item.shop);
+                              }}
+                              className="w-full px-3 py-2 text-left text-xs font-semibold text-rose-600 hover:bg-rose-50 flex items-center gap-2 cursor-pointer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                              <span>Delete</span>
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </td>
                   </tr>
-                ))
+                  );
+                })
               )}
             </tbody>
           </table>
@@ -1292,6 +1470,204 @@ export function OverviewView({
                 className="px-3.5 py-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100 text-xs font-semibold cursor-pointer"
               >
                 Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Shop Details Modal */}
+      {editModalShop && (
+        <div
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => !savingEdit && setEditModalShop(null)}
+        >
+          <div
+            className="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 py-3.5 bg-[#181311] text-white flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-bold m-0">Edit Shop Details</h3>
+                <p className="text-[11px] text-stone-300 m-0">{editModalShop.name}</p>
+              </div>
+              <button
+                type="button"
+                disabled={savingEdit}
+                onClick={() => setEditModalShop(null)}
+                className="p-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveShopEdit} className="p-5 space-y-3.5 text-xs">
+              {editError && (
+                <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 font-semibold">
+                  {editError}
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-700 block">Shop Name *</label>
+                  <input
+                    type="text"
+                    required
+                    value={editShopName}
+                    onChange={(e) => setEditShopName(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:border-[#EA580C]"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-700 block">Owner Name</label>
+                  <input
+                    type="text"
+                    value={editOwnerName}
+                    onChange={(e) => setEditOwnerName(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:border-[#EA580C]"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-700 block">Phone</label>
+                  <input
+                    type="text"
+                    value={editPhone}
+                    onChange={(e) => setEditPhone(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:border-[#EA580C]"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-700 block">Business Type</label>
+                  <input
+                    type="text"
+                    value={editBusinessType}
+                    onChange={(e) => setEditBusinessType(e.target.value)}
+                    placeholder="e.g. Tea Shop, Cafe"
+                    className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:border-[#EA580C]"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-700 block">City</label>
+                  <input
+                    type="text"
+                    value={editCity}
+                    onChange={(e) => setEditCity(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:border-[#EA580C]"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-700 block">State</label>
+                  <input
+                    type="text"
+                    value={editState}
+                    onChange={(e) => setEditState(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:border-[#EA580C]"
+                  />
+                </div>
+              </div>
+
+              <div className="pt-2 flex items-center justify-between gap-2 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target = editModalShop;
+                    setEditModalShop(null);
+                    onOpenShopDrawer(target);
+                  }}
+                  className="text-xs font-semibold text-[#EA580C] hover:underline cursor-pointer"
+                >
+                  Open Full Shop Profile →
+                </button>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={savingEdit}
+                    onClick={() => setEditModalShop(null)}
+                    className="px-4 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 font-semibold cursor-pointer disabled:opacity-50"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={savingEdit}
+                    className="px-4 py-1.5 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white font-bold cursor-pointer disabled:opacity-50"
+                  >
+                    {savingEdit ? 'Saving...' : 'Save Changes'}
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Shop Confirmation Modal */}
+      {deleteModalShop && (
+        <div
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => {
+            if (!isDeletingShop) {
+              setDeleteModalShop(null);
+              setDeleteError(null);
+            }
+          }}
+        >
+          <div
+            className="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 p-6 space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <div className="flex items-center gap-2 text-rose-600 font-bold text-sm">
+                <AlertTriangle className="w-4 h-4" />
+                <span>Delete Shop &amp; Account from Supabase</span>
+              </div>
+              <button
+                type="button"
+                disabled={isDeletingShop}
+                onClick={() => {
+                  setDeleteModalShop(null);
+                  setDeleteError(null);
+                }}
+                className="p-1 rounded-md text-slate-400 hover:text-slate-600 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <p className="text-xs text-slate-600 leading-relaxed m-0">
+              Are you sure you want to delete{' '}
+              <strong className="text-slate-900">{deleteModalShop.name}</strong>? This will
+              permanently remove the shop, bills, customers, payments, subscriptions, and orphaned
+              owner profile from Supabase. This cannot be undone.
+            </p>
+
+            {deleteError && (
+              <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">
+                {deleteError}
+              </div>
+            )}
+
+            <div className="pt-2 flex items-center justify-end gap-2">
+              <button
+                type="button"
+                disabled={isDeletingShop}
+                onClick={() => {
+                  setDeleteModalShop(null);
+                  setDeleteError(null);
+                }}
+                className="px-4 py-2 rounded-lg border border-slate-200 bg-white text-slate-700 text-xs font-semibold cursor-pointer disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={isDeletingShop}
+                onClick={handleConfirmDeleteShop}
+                className="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+              >
+                {isDeletingShop ? 'Deleting...' : 'Confirm Delete'}
               </button>
             </div>
           </div>

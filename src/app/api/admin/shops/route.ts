@@ -31,6 +31,115 @@ async function bestEffortDeleteEq(
   }
 }
 
+export async function PATCH(req: NextRequest) {
+  try {
+    const supabase = createServerSupabase();
+    const body = await req.json();
+    const shopId = String(body?.shopId || body?.id || '').trim();
+    const name = String(body?.name || '').trim();
+    const ownerName = body?.owner_name !== undefined ? String(body.owner_name).trim() : undefined;
+    const phone = body?.phone !== undefined ? String(body.phone).trim() : undefined;
+    const city = body?.city !== undefined ? String(body.city).trim() : undefined;
+    const state = body?.state !== undefined ? String(body.state).trim() : undefined;
+    const businessType =
+      body?.business_type !== undefined ? String(body.business_type).trim() : undefined;
+    const updatedBy = String(body?.updatedBy || 'Admin Console').trim();
+
+    if (!shopId || !UUID_REGEX.test(shopId)) {
+      return NextResponse.json(
+        { success: false, error: 'Valid shop UUID id is required.' },
+        { status: 400 }
+      );
+    }
+
+    if (!name) {
+      return NextResponse.json(
+        { success: false, error: 'Shop name cannot be empty.' },
+        { status: 400 }
+      );
+    }
+
+    const { data: existingShop } = await supabase
+      .from('shops')
+      .select('id, owner_id')
+      .eq('id', shopId)
+      .maybeSingle();
+
+    const patchPayload: Record<string, any> = { name };
+    if (ownerName !== undefined) patchPayload.owner_name = ownerName;
+    if (phone !== undefined) patchPayload.phone = phone;
+    if (city !== undefined) patchPayload.city = city;
+    if (state !== undefined) patchPayload.state = state;
+    if (businessType !== undefined) patchPayload.business_type = businessType;
+
+    let { data: updatedShop, error: updateErr } = await supabase
+      .from('shops')
+      .update(patchPayload)
+      .eq('id', shopId)
+      .select('*')
+      .single();
+
+    // Retry without optional columns if schema omits e.g. owner_name or business_type
+    if (updateErr && (ownerName !== undefined || businessType !== undefined)) {
+      const safePatch: Record<string, any> = { name };
+      if (phone !== undefined) safePatch.phone = phone;
+      if (city !== undefined) safePatch.city = city;
+      if (state !== undefined) safePatch.state = state;
+      const retry = await supabase
+        .from('shops')
+        .update(safePatch)
+        .eq('id', shopId)
+        .select('*')
+        .single();
+      updatedShop = retry.data;
+      updateErr = retry.error;
+    }
+
+    if (updateErr) {
+      return NextResponse.json(
+        { success: false, error: updateErr.message || 'Failed to update shop in Supabase.' },
+        { status: 500 }
+      );
+    }
+
+    // Best-effort sync owner profile if owner_id exists
+    if (existingShop?.owner_id && (ownerName !== undefined || phone !== undefined)) {
+      const profilePatch: Record<string, any> = {};
+      if (ownerName !== undefined && ownerName) profilePatch.full_name = ownerName;
+      if (phone !== undefined && phone) profilePatch.phone = phone;
+      if (Object.keys(profilePatch).length > 0) {
+        try {
+          await supabase.from('profiles').update(profilePatch).eq('id', existingShop.owner_id);
+        } catch {
+          // ignore optional profile sync errors
+        }
+      }
+    }
+
+    try {
+      await supabase.from('audit_logs').insert([
+        {
+          action: 'shop.updated',
+          entity_type: 'shop',
+          entity_id: shopId,
+          actor_name: updatedBy,
+          metadata: { shop_id: shopId, ...patchPayload },
+        },
+      ]);
+    } catch {
+      // ignore
+    }
+
+    return NextResponse.json({ success: true, shop: updatedShop });
+  } catch (err: any) {
+    console.error('PATCH /api/admin/shops error:', err);
+    return NextResponse.json(
+      { success: false, error: err?.message || 'Failed to update shop.' },
+      { status: 500 }
+    );
+  }
+}
+
 export async function DELETE(req: NextRequest) {
   try {
     const supabase = createServerSupabase();
