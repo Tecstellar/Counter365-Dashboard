@@ -1,7 +1,17 @@
 'use client';
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { Calendar, Filter, Plus, RotateCcw, Trash2, Users } from 'lucide-react';
+import {
+  Download,
+  FileSpreadsheet,
+  Filter,
+  Plus,
+  Printer,
+  RefreshCw,
+  RotateCcw,
+  Trash2,
+  Users,
+} from 'lucide-react';
 import { Shop, Profile, ShopMember, Bill } from '../../types/database';
 import {
   AdSpendEntry,
@@ -64,10 +74,13 @@ function formatMonthLabel(monthKey: string): string {
 }
 
 function formatCprValue(amountSpent: number, totalUsers: number): string {
-  const cpr = totalUsers > 0 ? amountSpent / totalUsers : 0;
+  if (!amountSpent || amountSpent <= 0 || !totalUsers || totalUsers <= 0) {
+    return '—';
+  }
+  const cpr = amountSpent / totalUsers;
   return `₹${cpr.toLocaleString('en-IN', {
-    minimumFractionDigits: 1,
-    maximumFractionDigits: 1,
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
   })}`;
 }
 
@@ -144,7 +157,7 @@ export function SpendOnAdsView({
     setFormAmount(existing && existing.total_amount > 0 ? String(existing.total_amount) : '');
   }, [formDate, entryByDate]);
 
-  // Region breakdown of user registrations per local date YYYY-MM-DD
+  // Region breakdown of user registrations per local date YYYY-MM-DD (including Others)
   const regionUsersByDate = useMemo(() => {
     const map = new Map<
       string,
@@ -155,6 +168,7 @@ export function SpendOnAdsView({
         karnataka: number;
         andhra: number;
         telangana: number;
+        others: number;
       }
     >();
 
@@ -168,6 +182,7 @@ export function SpendOnAdsView({
         karnataka: 0,
         andhra: 0,
         telangana: 0,
+        others: 0,
       };
       const region = resolveShopAdRegion(s);
       cur.total += 1;
@@ -267,6 +282,7 @@ export function SpendOnAdsView({
         karnataka: 0,
         andhra: 0,
         telangana: 0,
+        others: 0,
       };
       const saved = entryByDate.get(dk);
       const savedAmount = saved ? saved.total_amount : 0;
@@ -282,6 +298,7 @@ export function SpendOnAdsView({
         karnataka: counts.karnataka,
         andhra: counts.andhra,
         telangana: counts.telangana,
+        others: counts.others,
         savedAmount,
         draftValue: draftStr !== undefined ? draftStr : String(savedAmount),
         effectiveAmount,
@@ -339,6 +356,18 @@ export function SpendOnAdsView({
     const todaySharePct =
       totalUsers > 0 ? ((todayUsers / totalUsers) * 100).toFixed(2) : '0.00';
 
+    const regionTotals = dailyRows.reduce(
+      (acc, r) => ({
+        tamilNadu: acc.tamilNadu + r.tamilNadu,
+        kerala: acc.kerala + r.kerala,
+        karnataka: acc.karnataka + r.karnataka,
+        andhra: acc.andhra + r.andhra,
+        telangana: acc.telangana + r.telangana,
+        others: acc.others + r.others,
+      }),
+      { tamilNadu: 0, kerala: 0, karnataka: 0, andhra: 0, telangana: 0, others: 0 }
+    );
+
     return {
       datesTracked: dailyRows.length,
       savedDays,
@@ -350,6 +379,7 @@ export function SpendOnAdsView({
       cprText,
       todaySharePct,
       shopGmv,
+      regionTotals,
     };
   }, [
     entries,
@@ -360,8 +390,63 @@ export function SpendOnAdsView({
     regionUsersByDate,
     entryByDate,
     todayKey,
-    dailyRows.length,
+    dailyRows,
   ]);
+
+  const handleSelectMonthPill = (mk: string) => {
+    setMonthFilter(mk);
+    if (mk === 'all') {
+      setFromDate('');
+      setToDate('');
+      return;
+    }
+    const [y, m] = mk.split('-').map((n) => parseInt(n, 10));
+    if (y && m) {
+      const startKey = `${y}-${String(m).padStart(2, '0')}-01`;
+      const lastDay = new Date(y, m, 0).getDate();
+      const rawEndKey = `${y}-${String(m).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`;
+      setFromDate(startKey);
+      setToDate(rawEndKey > todayKey ? todayKey : rawEndKey);
+    }
+  };
+
+  const handleExportTable = (kind: 'csv' | 'excel') => {
+    const headers = [
+      'Date',
+      'Total users',
+      'Amount spent (INR)',
+      'CPR (INR)',
+      'Tamil Nadu',
+      'Kerala',
+      'Karnataka',
+      'Andhra',
+      'Telangana',
+      'Others',
+    ];
+    const rows = dailyRows.map((r) => [
+      `"${formatDisplayDate(r.date)}"`,
+      r.totalUsers,
+      r.effectiveAmount,
+      `"${r.cprFormatted}"`,
+      r.tamilNadu,
+      r.kerala,
+      r.karnataka,
+      r.andhra,
+      r.telangana,
+      r.others,
+    ]);
+    const csv = '\uFEFF' + [headers.join(','), ...rows.map((r) => r.join(','))].join('\r\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `counter365_spend_on_ads_${monthFilter}_${todayKey}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    onShowToast?.(`Downloaded Spend on Ads ${kind === 'excel' ? 'Excel (CSV)' : 'CSV'}`);
+  };
 
   const handleSaveTopForm = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -574,72 +659,143 @@ export function SpendOnAdsView({
 
       {/* 3. Main Ledger Card: Daily Ad Spend Ledger (All Months) */}
       <div className="bg-white rounded-xl border border-slate-200/80 shadow-2xs overflow-hidden">
-        {/* Card Header with Integrated Month & From/To Filters */}
-        <div className="p-4 sm:px-5 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          <div>
-            <div className="flex items-center gap-2">
-              <Users className="w-4 h-4 text-[#EA580C]" />
-              <h2 className="text-sm font-bold text-slate-900 m-0 tracking-tight">
-                Daily Ad Spend Ledger ({monthFilter === 'all' ? 'All Months' : formatMonthLabel(monthFilter)})
-              </h2>
-            </div>
-            <p className="text-[11px] text-slate-400 mt-0.5 m-0">
-              Edit any row below and press Enter or click Save to store permanently in PostgreSQL.
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2.5 flex-wrap">
-            {/* All Months Dropdown */}
-            <div className="relative flex items-center">
-              <Filter className="w-3.5 h-3.5 text-[#EA580C] absolute left-2.5 pointer-events-none" />
-              <select
-                value={monthFilter}
-                onChange={(e) => setMonthFilter(e.target.value)}
-                className="pl-7 pr-7 py-1.5 text-xs rounded-lg border border-slate-200 bg-white font-semibold text-slate-800 focus:outline-none focus:border-[#EA580C] cursor-pointer"
-              >
-                <option value="all">All Months</option>
-                {availableMonths.map((mk) => (
-                  <option key={mk} value={mk}>
-                    {formatMonthLabel(mk)}
-                  </option>
-                ))}
-              </select>
+        {/* Card Header with Integrated Month Pills, From/To & Export Controls */}
+        <div className="p-4 sm:px-5 border-b border-slate-100 space-y-3">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div>
+              <div className="flex items-center gap-2">
+                <Users className="w-4 h-4 text-[#EA580C]" />
+                <h2 className="text-sm font-bold text-slate-900 m-0 tracking-tight">
+                  Daily Ad Spend Ledger ({monthFilter === 'all' ? 'All Months' : formatMonthLabel(monthFilter)})
+                </h2>
+              </div>
+              <p className="text-[11px] text-slate-500 mt-0.5 m-0">
+                Enter the amount spent per day and press Enter or Save; cost per result (<strong>CPR = amount &divide; users</strong>) and the regional signup split are calculated automatically.
+              </p>
             </div>
 
-            {/* FROM -> TO Date Range */}
-            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs">
-              <span className="text-[10px] font-mono font-bold uppercase text-slate-400">FROM</span>
-              <input
-                type="date"
-                value={fromDate}
-                onChange={(e) => setFromDate(e.target.value)}
-                className="text-xs font-mono text-slate-700 bg-transparent focus:outline-none cursor-pointer"
-              />
-              <span className="text-slate-300">-</span>
-              <span className="text-[10px] font-mono font-bold uppercase text-slate-400">TO</span>
-              <input
-                type="date"
-                value={toDate}
-                onChange={(e) => setToDate(e.target.value)}
-                className="text-xs font-mono text-slate-700 bg-transparent focus:outline-none cursor-pointer"
-              />
-            </div>
+            <div className="flex items-center gap-2 flex-wrap">
+              {/* All Months Dropdown */}
+              <div className="relative flex items-center">
+                <Filter className="w-3.5 h-3.5 text-[#EA580C] absolute left-2.5 pointer-events-none" />
+                <select
+                  value={monthFilter}
+                  onChange={(e) => handleSelectMonthPill(e.target.value)}
+                  className="pl-7 pr-7 py-1.5 text-xs rounded-lg border border-slate-200 bg-white font-semibold text-slate-800 focus:outline-none focus:border-[#EA580C] cursor-pointer"
+                >
+                  <option value="all">All Months</option>
+                  {availableMonths.map((mk) => (
+                    <option key={mk} value={mk}>
+                      {formatMonthLabel(mk)}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-            {(monthFilter !== 'all' || fromDate || toDate) && (
+              {/* FROM -> TO Date Range + Apply */}
+              <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs">
+                <span className="text-[10px] font-bold uppercase text-slate-400">From</span>
+                <input
+                  type="date"
+                  value={fromDate}
+                  onChange={(e) => {
+                    setFromDate(e.target.value);
+                    setMonthFilter('all');
+                  }}
+                  className="text-xs text-slate-700 bg-transparent focus:outline-none cursor-pointer"
+                />
+                <span className="text-slate-300">-</span>
+                <span className="text-[10px] font-bold uppercase text-slate-400">To</span>
+                <input
+                  type="date"
+                  value={toDate}
+                  onChange={(e) => {
+                    setToDate(e.target.value);
+                    setMonthFilter('all');
+                  }}
+                  className="text-xs text-slate-700 bg-transparent focus:outline-none cursor-pointer"
+                />
+              </div>
+
+              {/* Download CSV / Excel / PDF / Refresh (IronDrobe Parity) */}
               <button
                 type="button"
-                onClick={() => {
-                  setMonthFilter('all');
-                  setFromDate('');
-                  setToDate('');
-                }}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#FFEDD5] text-[#C2410C] text-xs font-semibold hover:bg-[#FED7AA] cursor-pointer"
-                title="Reset filters"
+                onClick={() => handleExportTable('csv')}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer"
               >
-                <RotateCcw className="w-3 h-3" />
-                <span>Reset</span>
+                <Download className="w-3.5 h-3.5 text-[#EA580C]" />
+                <span>Download CSV</span>
               </button>
-            )}
+              <button
+                type="button"
+                onClick={() => handleExportTable('excel')}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer"
+              >
+                <FileSpreadsheet className="w-3.5 h-3.5 text-[#EA580C]" />
+                <span>Download Excel</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer"
+              >
+                <Printer className="w-3.5 h-3.5 text-[#EA580C]" />
+                <span>Download PDF</span>
+              </button>
+              <button
+                type="button"
+                onClick={loadSpendEntries}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 text-[#EA580C] ${loading ? 'animate-spin' : ''}`} />
+                <span>Refresh</span>
+              </button>
+
+              {(monthFilter !== 'all' || fromDate || toDate) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMonthFilter('all');
+                    setFromDate('');
+                    setToDate('');
+                  }}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#FFEDD5] text-[#C2410C] text-xs font-semibold hover:bg-[#FED7AA] cursor-pointer"
+                  title="Reset filters"
+                >
+                  <RotateCcw className="w-3 h-3" />
+                  <span>Reset</span>
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Month Filter Pills Row (IronDrobe Parity) */}
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <button
+              type="button"
+              onClick={() => handleSelectMonthPill('all')}
+              className={`px-3 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                monthFilter === 'all' && !fromDate && !toDate
+                  ? 'bg-[#EA580C] text-white shadow-2xs'
+                  : 'bg-white border border-slate-200 text-slate-700 hover:border-[#EA580C]/40'
+              }`}
+            >
+              All
+            </button>
+            {availableMonths.map((mk) => (
+              <button
+                key={mk}
+                type="button"
+                onClick={() => handleSelectMonthPill(mk)}
+                className={`px-3 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                  monthFilter === mk
+                    ? 'bg-[#EA580C] text-white shadow-2xs'
+                    : 'bg-white border border-slate-200 text-slate-700 hover:border-[#EA580C]/40'
+                }`}
+              >
+                {formatMonthLabel(mk)}
+              </button>
+            ))}
           </div>
         </div>
 
@@ -647,22 +803,23 @@ export function SpendOnAdsView({
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="border-b border-slate-200/80 bg-slate-50/70 text-[10.5px] font-mono font-bold uppercase tracking-wider text-slate-500">
+              <tr className="border-b border-slate-200/80 bg-slate-50/70 text-[10.5px] font-bold uppercase tracking-wider text-slate-500">
                 <th className="py-3 px-4">DATE</th>
                 <th className="py-3 px-4 text-center">TOTAL USERS</th>
                 <th className="py-3 px-4">AMOUNT SPENT (STORED)</th>
-                <th className="py-3 px-4 text-center">CPR</th>
+                <th className="py-3 px-4 text-center">CPR (₹)</th>
                 <th className="py-3 px-4 text-center">TAMIL NADU</th>
                 <th className="py-3 px-4 text-center">KERALA</th>
                 <th className="py-3 px-4 text-center">KARNATAKA</th>
                 <th className="py-3 px-4 text-center">ANDHRA</th>
                 <th className="py-3 px-4 text-center">TELANGANA</th>
+                <th className="py-3 px-4 text-center">OTHERS</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {dailyRows.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="py-10 text-center text-slate-400">
+                  <td colSpan={10} className="py-10 text-center text-slate-400">
                     No dates found matching the selected month or date range.
                   </td>
                 </tr>
@@ -774,14 +931,49 @@ export function SpendOnAdsView({
                       </td>
 
                       {/* TELANGANA */}
-                      <td className="py-3 px-4 text-center font-mono font-semibold text-slate-700">
+                      <td className="py-3 px-4 text-center font-semibold text-slate-700">
                         {row.telangana}
+                      </td>
+
+                      {/* OTHERS */}
+                      <td className="py-3 px-4 text-center font-semibold text-slate-600">
+                        {row.others}
                       </td>
                     </tr>
                   );
                 })
               )}
             </tbody>
+            {dailyRows.length > 0 && (
+              <tfoot className="bg-slate-50/90 border-t-2 border-slate-200 font-bold text-slate-900 text-xs">
+                <tr>
+                  <td className="py-3 px-4">Total ({dailyRows.length} days)</td>
+                  <td className="py-3 px-4 text-center tabular-nums">{summaryStats.totalUsers}</td>
+                  <td className="py-3 px-4 text-[#EA580C] tabular-nums">
+                    ₹{summaryStats.totalSpend.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </td>
+                  <td className="py-3 px-4 text-center tabular-nums">{summaryStats.cprText}</td>
+                  <td className="py-3 px-4 text-center text-[#EA580C] tabular-nums">
+                    {summaryStats.regionTotals.tamilNadu}
+                  </td>
+                  <td className="py-3 px-4 text-center tabular-nums">
+                    {summaryStats.regionTotals.kerala}
+                  </td>
+                  <td className="py-3 px-4 text-center tabular-nums">
+                    {summaryStats.regionTotals.karnataka}
+                  </td>
+                  <td className="py-3 px-4 text-center tabular-nums">
+                    {summaryStats.regionTotals.andhra}
+                  </td>
+                  <td className="py-3 px-4 text-center tabular-nums">
+                    {summaryStats.regionTotals.telangana}
+                  </td>
+                  <td className="py-3 px-4 text-center tabular-nums">
+                    {summaryStats.regionTotals.others}
+                  </td>
+                </tr>
+              </tfoot>
+            )}
           </table>
         </div>
 

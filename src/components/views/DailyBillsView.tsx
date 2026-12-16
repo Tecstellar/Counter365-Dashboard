@@ -36,12 +36,14 @@ interface ShopDailyMetrics {
   city: string;
   phone: string;
   totalOrders: number;
+  completedCount: number;
   cashCount: number;
   cashAmount: number;
   upiCount: number;
   upiAmount: number;
   partialCount: number;
   dueAmount: number;
+  contactsCount: number;
   revenue: number;
   servicesCount: number;
   servicesList: { name: string; count: number }[];
@@ -54,12 +56,14 @@ interface DayMetricsRow {
   friendlyDate: string; // e.g. 14 October 2026
   monthKey: string; // e.g. October 2026
   totalOrders: number;
+  completedCount: number;
   cashCount: number;
   cashAmount: number;
   upiCount: number;
   upiAmount: number;
   partialCount: number;
   dueAmount: number;
+  contactsCount: number;
   revenue: number;
   servicesCount: number;
   billsList: Bill[];
@@ -112,18 +116,20 @@ export function DailyBillsView({
     return map;
   }, [payments]);
 
-  // Build daily breakdown matrix strictly from real bills & payments
+  // Build daily breakdown matrix strictly from real bills, customers & payments
   const allDailyRows = useMemo<DayMetricsRow[]>(() => {
     const map = new Map<
       string,
       {
         totalOrders: number;
+        completedCount: number;
         cashCount: number;
         cashAmount: number;
         upiCount: number;
         upiAmount: number;
         partialCount: number;
         dueAmount: number;
+        contactsCount: number;
         revenue: number;
         dayServicesSet: Set<string>;
         dayBills: Bill[];
@@ -131,12 +137,14 @@ export function DailyBillsView({
           string,
           {
             totalOrders: number;
+            completedCount: number;
             cashCount: number;
             cashAmount: number;
             upiCount: number;
             upiAmount: number;
             partialCount: number;
             dueAmount: number;
+            contactsCount: number;
             revenue: number;
             servicesMap: Map<string, number>;
             bills: Bill[];
@@ -145,6 +153,58 @@ export function DailyBillsView({
       }
     >();
 
+    const ensureDay = (rawD: string) => {
+      if (!map.has(rawD)) {
+        map.set(rawD, {
+          totalOrders: 0,
+          completedCount: 0,
+          cashCount: 0,
+          cashAmount: 0,
+          upiCount: 0,
+          upiAmount: 0,
+          partialCount: 0,
+          dueAmount: 0,
+          contactsCount: 0,
+          revenue: 0,
+          dayServicesSet: new Set(),
+          dayBills: [],
+          shopData: new Map(),
+        });
+      }
+      return map.get(rawD)!;
+    };
+
+    const ensureShopDay = (dayEntry: ReturnType<typeof ensureDay>, sId: string) => {
+      if (!dayEntry.shopData.has(sId)) {
+        dayEntry.shopData.set(sId, {
+          totalOrders: 0,
+          completedCount: 0,
+          cashCount: 0,
+          cashAmount: 0,
+          upiCount: 0,
+          upiAmount: 0,
+          partialCount: 0,
+          dueAmount: 0,
+          contactsCount: 0,
+          revenue: 0,
+          servicesMap: new Map(),
+          bills: [],
+        });
+      }
+      return dayEntry.shopData.get(sId)!;
+    };
+
+    customers.forEach((c) => {
+      const rawD = (c.created_at || '').slice(0, 10);
+      if (!rawD || rawD.length < 10) return;
+      const dayEntry = ensureDay(rawD);
+      dayEntry.contactsCount += 1;
+      if (c.shop_id) {
+        const sEntry = ensureShopDay(dayEntry, c.shop_id);
+        sEntry.contactsCount += 1;
+      }
+    });
+
     bills.forEach((b) => {
       if (b.status === 'deleted' || b.status === 'cancelled') return;
 
@@ -152,43 +212,13 @@ export function DailyBillsView({
       const rawD = dateField.slice(0, 10);
       if (!rawD || rawD.length < 10) return;
 
-      if (!map.has(rawD)) {
-        map.set(rawD, {
-          totalOrders: 0,
-          cashCount: 0,
-          cashAmount: 0,
-          upiCount: 0,
-          upiAmount: 0,
-          partialCount: 0,
-          dueAmount: 0,
-          revenue: 0,
-          dayServicesSet: new Set(),
-          dayBills: [],
-          shopData: new Map(),
-        });
-      }
-
-      const dayEntry = map.get(rawD)!;
+      const dayEntry = ensureDay(rawD);
       dayEntry.totalOrders += 1;
       dayEntry.dayBills.push(b);
 
       // Shop drilldown
       const sId = b.shop_id || 'unknown';
-      if (!dayEntry.shopData.has(sId)) {
-        dayEntry.shopData.set(sId, {
-          totalOrders: 0,
-          cashCount: 0,
-          cashAmount: 0,
-          upiCount: 0,
-          upiAmount: 0,
-          partialCount: 0,
-          dueAmount: 0,
-          revenue: 0,
-          servicesMap: new Map(),
-          bills: [],
-        });
-      }
-      const sEntry = dayEntry.shopData.get(sId)!;
+      const sEntry = ensureShopDay(dayEntry, sId);
       sEntry.totalOrders += 1;
       sEntry.bills.push(b);
 
@@ -224,7 +254,7 @@ export function DailyBillsView({
         }
       }
 
-      const isPartial = dueAmount > 0;
+      const isPartial = dueAmount > 0 || b.status === 'pending' || b.status === 'open';
       const linkedPayment = paymentByBillId.get(b.id);
       const mode = (
         (linkedPayment && linkedPayment.payment_method) ||
@@ -238,6 +268,9 @@ export function DailyBillsView({
         dayEntry.dueAmount += dueAmount;
         sEntry.partialCount += 1;
         sEntry.dueAmount += dueAmount;
+      } else {
+        dayEntry.completedCount += 1;
+        sEntry.completedCount += 1;
       }
 
       if (isCash) {
@@ -291,12 +324,14 @@ export function DailyBillsView({
           city: sh?.city || 'Tamil Nadu',
           phone: sh?.phone || '—',
           totalOrders: sData.totalOrders,
+          completedCount: sData.completedCount,
           cashCount: sData.cashCount,
           cashAmount: sData.cashAmount,
           upiCount: sData.upiCount,
           upiAmount: sData.upiAmount,
           partialCount: sData.partialCount,
           dueAmount: sData.dueAmount,
+          contactsCount: sData.contactsCount,
           revenue: sData.revenue,
           servicesCount: sData.servicesMap.size,
           servicesList,
@@ -312,12 +347,14 @@ export function DailyBillsView({
         friendlyDate,
         monthKey,
         totalOrders: data.totalOrders,
+        completedCount: data.completedCount,
         cashCount: data.cashCount,
         cashAmount: data.cashAmount,
         upiCount: data.upiCount,
         upiAmount: data.upiAmount,
         partialCount: data.partialCount,
         dueAmount: data.dueAmount,
+        contactsCount: data.contactsCount,
         revenue: data.revenue,
         servicesCount: data.dayServicesSet.size,
         billsList: data.dayBills,
@@ -326,7 +363,7 @@ export function DailyBillsView({
     });
 
     return rows;
-  }, [bills, paymentByBillId, shopMap]);
+  }, [bills, customers, paymentByBillId, shopMap]);
 
   // Unique months available for filtering
   const availableMonths = useMemo(() => {
@@ -357,37 +394,48 @@ export function DailyBillsView({
   // Overall summary KPI calculations
   const summary = useMemo(() => {
     let totalOrders = 0;
+    let completedCount = 0;
     let cashCount = 0;
     let cashAmount = 0;
     let upiCount = 0;
     let upiAmount = 0;
     let partialCount = 0;
     let dueAmount = 0;
+    let contactsCount = 0;
     let revenue = 0;
     const uniqueServicesSet = new Set<string>();
 
     filteredRows.forEach((r) => {
       totalOrders += r.totalOrders;
+      completedCount += r.completedCount;
       cashCount += r.cashCount;
       cashAmount += r.cashAmount;
       upiCount += r.upiCount;
       upiAmount += r.upiAmount;
       partialCount += r.partialCount;
       dueAmount += r.dueAmount;
+      contactsCount += r.contactsCount;
       revenue += r.revenue;
       r.shops.forEach((s) => {
         s.servicesList.forEach((item) => uniqueServicesSet.add(item.name));
       });
     });
 
+    const completedPct = totalOrders > 0 ? Math.round((completedCount / totalOrders) * 100) : 0;
+    const partialPct = totalOrders > 0 ? Math.round((partialCount / totalOrders) * 100) : 0;
+
     return {
       totalOrders,
+      completedCount,
+      completedPct,
       cashCount,
       cashAmount,
       upiCount,
       upiAmount,
       partialCount,
+      partialPct,
       dueAmount,
+      contactsCount,
       uniqueServicesCount: uniqueServicesSet.size,
       revenue,
     };
@@ -481,8 +529,21 @@ export function DailyBillsView({
             Daily Order Metrics
           </h1>
           <p className="text-xs text-slate-500 mt-0.5">
-            Real order metrics across shops: Total orders, Cash, UPI, and Partial payments.
+            Real order metrics across shops: Pending/Due &rarr; Completed &amp; Settled (Cash / UPI) with Contacts Added &amp; Revenue.
           </p>
+          <div className="flex items-center gap-2.5 flex-wrap mt-2">
+            <span className="text-[11px] text-slate-500">
+              Updated {new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })},{' '}
+              {new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }).toLowerCase()}
+            </span>
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+              <span>
+                Balanced &bull; {summary.partialCount.toLocaleString()} + {summary.completedCount.toLocaleString()} ={' '}
+                {summary.totalOrders.toLocaleString()}
+              </span>
+            </span>
+          </div>
         </div>
 
         <div className="flex items-center gap-2 self-start sm:self-auto">
@@ -505,7 +566,7 @@ export function DailyBillsView({
         </div>
       </div>
 
-      {/* 2. SUMMARY KPI CARDS (TEAL & SLATE PALETTE) */}
+      {/* 2. SUMMARY KPI CARDS (6 CARDS MATCHING IRONDROBE + CASH/UPI BREAKDOWN) */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
         {/* TOTAL ORDERS */}
         <button
@@ -520,81 +581,117 @@ export function DailyBillsView({
           className="text-left bg-white border border-slate-200/90 hover:border-[#EA580C] rounded-2xl p-4 shadow-2xs transition-all cursor-pointer group"
           title="Click to list all orders"
         >
-          <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 group-hover:text-[#EA580C] font-mono flex items-center justify-between">
+          <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 group-hover:text-[#EA580C] flex items-center justify-between">
             <span>TOTAL ORDERS</span>
             <span className="text-[10px] opacity-0 group-hover:opacity-100 font-bold">List &rarr;</span>
           </div>
-          <div className="text-2xl sm:text-3xl font-black text-slate-900 group-hover:text-[#EA580C] mt-1 font-mono transition-colors">
+          <div className="text-2xl sm:text-3xl font-black text-slate-900 group-hover:text-[#EA580C] mt-1 transition-colors">
             {summary.totalOrders.toLocaleString()}
           </div>
-          <div className="text-[11px] text-slate-400 mt-1">
-            Click to view orders
-          </div>
+          <div className="text-[11px] text-slate-400 mt-1">created in selected range</div>
         </button>
 
-        {/* CASH PAYMENTS */}
+        {/* COMPLETED ORDERS */}
         <div className="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-2xs">
-          <div className="text-[11px] font-bold uppercase tracking-wider text-slate-600 font-mono">
-            CASH ORDERS
+          <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
+            COMPLETED
           </div>
-          <div className="text-2xl sm:text-3xl font-black text-slate-900 mt-1 font-mono">
-            {summary.cashCount.toLocaleString()}
+          <div className="text-2xl sm:text-3xl font-black text-emerald-700 mt-1">
+            {summary.completedCount.toLocaleString()}
           </div>
-          <div className="text-[11px] text-slate-500 font-mono mt-1">
-            ₹{summary.cashAmount.toLocaleString()} collected
+          <div className="text-[11px] text-slate-500 mt-1">
+            {summary.completedPct}% of total &bull; settled orders
           </div>
         </div>
 
-        {/* UPI PAYMENTS */}
+        {/* PENDING / DUE */}
         <div className="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-2xs">
-          <div className="text-[11px] font-bold uppercase tracking-wider text-[#D4621A] font-mono">
-            UPI / ONLINE
+          <div className="text-[11px] font-bold uppercase tracking-wider text-amber-600">
+            PENDING / DUE
           </div>
-          <div className="text-2xl sm:text-3xl font-black text-[#D4621A] mt-1 font-mono">
-            {summary.upiCount.toLocaleString()}
-          </div>
-          <div className="text-[11px] text-[#D4621A]/80 font-mono mt-1">
-            ₹{summary.upiAmount.toLocaleString()} received
-          </div>
-        </div>
-
-        {/* PARTIAL / DUE */}
-        <div className="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-2xs">
-          <div className="text-[11px] font-bold uppercase tracking-wider text-amber-600 font-mono">
-            PARTIAL / DUE
-          </div>
-          <div className="text-2xl sm:text-3xl font-black text-amber-600 mt-1 font-mono">
+          <div className="text-2xl sm:text-3xl font-black text-amber-600 mt-1">
             {summary.partialCount.toLocaleString()}
           </div>
-          <div className="text-[11px] text-amber-700/80 font-mono mt-1">
-            ₹{summary.dueAmount.toLocaleString()} pending due
+          <div className="text-[11px] text-amber-700/80 mt-1">
+            {summary.partialPct}% of total &bull; ₹{summary.dueAmount.toLocaleString()} due
           </div>
         </div>
 
-        {/* SERVICES / ITEMS USED */}
+        {/* CASH & UPI SPLIT */}
         <div className="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-2xs">
-          <div className="text-[11px] font-bold uppercase tracking-wider text-slate-600 font-mono">
-            ITEMS / SERVICES
+          <div className="text-[11px] font-bold uppercase tracking-wider text-slate-600">
+            CASH &amp; UPI
           </div>
-          <div className="text-2xl sm:text-3xl font-black text-slate-900 mt-1 font-mono">
-            {summary.uniqueServicesCount.toLocaleString()}
+          <div className="text-lg font-black text-slate-900 mt-1 leading-tight">
+            {summary.cashCount.toLocaleString()} <span className="text-xs font-semibold text-slate-400">Cash</span>
+            {' · '}
+            <span className="text-[#EA580C]">{summary.upiCount.toLocaleString()}</span>{' '}
+            <span className="text-xs font-semibold text-[#EA580C]/80">UPI</span>
+          </div>
+          <div className="text-[11px] text-slate-500 mt-1.5">
+            ₹{summary.cashAmount.toLocaleString()} / ₹{summary.upiAmount.toLocaleString()}
+          </div>
+        </div>
+
+        {/* CONTACTS ADDED */}
+        <div className="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-2xs">
+          <div className="text-[11px] font-bold uppercase tracking-wider text-slate-600">
+            CONTACTS ADDED
+          </div>
+          <div className="text-2xl sm:text-3xl font-black text-slate-900 mt-1">
+            {summary.contactsCount.toLocaleString()}
           </div>
           <div className="text-[11px] text-slate-400 mt-1">
-            unique (no duplicates)
+            new customers in range
           </div>
         </div>
 
         {/* TOTAL REVENUE */}
         <div className="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-2xs">
-          <div className="text-[11px] font-bold uppercase tracking-wider text-[#D4621A] font-mono">
-            TOTAL REVENUE
+          <div className="text-[11px] font-bold uppercase tracking-wider text-[#D4621A]">
+            REVENUE EARNED
           </div>
-          <div className="text-2xl sm:text-3xl font-black text-[#D4621A] mt-1 font-mono">
+          <div className="text-2xl sm:text-3xl font-black text-[#D4621A] mt-1">
             ₹{summary.revenue.toLocaleString()}
           </div>
           <div className="text-[11px] text-slate-400 mt-1">
-            across shop orders
+            {summary.uniqueServicesCount} unique items sold
           </div>
+        </div>
+      </div>
+
+      {/* 2b. HORIZONTAL ORDER LIFECYCLE FLOW STRIP (IronDrobe Parity) */}
+      <div className="bg-white border border-slate-200/90 rounded-2xl px-5 py-3.5 shadow-2xs flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-3 flex-wrap text-xs">
+          <span className="text-[10.5px] font-bold uppercase tracking-wider text-slate-400 mr-1">
+            ORDER LIFECYCLE
+          </span>
+          <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200/70">
+            <span className="w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0" />
+            <div>
+              <div className="font-bold text-amber-900">Pending / Partial Due</div>
+              <div className="text-[10.5px] text-amber-700/80">Created with balance due</div>
+            </div>
+          </div>
+          <span className="text-slate-400 font-bold">&rarr;</span>
+          <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200/70">
+            <span className="w-2.5 h-2.5 rounded-full bg-emerald-600 shrink-0" />
+            <div>
+              <div className="font-bold text-emerald-900">Completed</div>
+              <div className="text-[10.5px] text-emerald-700/80">Settled via Cash or UPI</div>
+            </div>
+          </div>
+          <span className="text-slate-400 font-bold">&rarr;</span>
+          <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#FFEDD5] border border-[#EA580C]/30">
+            <span className="w-2.5 h-2.5 rounded-full bg-[#EA580C] shrink-0" />
+            <div>
+              <div className="font-bold text-[#9A3412]">Revenue Recognized</div>
+              <div className="text-[10.5px] text-[#C2410C]/90">Posted to daily totals</div>
+            </div>
+          </div>
+        </div>
+        <div className="text-[11px] text-slate-500 font-medium">
+          Click any date to inspect per-shop bill breakdown
         </div>
       </div>
 
@@ -667,45 +764,52 @@ export function DailyBillsView({
           <div className="overflow-x-auto">
             <table className="w-full text-xs text-left">
               <thead>
-                <tr className="border-b border-slate-200 text-[10px] font-bold uppercase tracking-wider text-slate-500 bg-slate-50/80 font-mono">
+                <tr className="border-b border-slate-200 text-[10px] font-bold uppercase tracking-wider text-slate-500 bg-slate-50/80">
                   <th className="py-3 px-4">DATE</th>
                   <th className="py-3 px-3 text-center">TOTAL ORDERS</th>
+                  <th className="py-3 px-3 text-center">COMPLETED</th>
                   <th className="py-3 px-3 text-center">CASH</th>
                   <th className="py-3 px-3 text-center">UPI / ONLINE</th>
-                  <th className="py-3 px-3 text-center">PARTIAL / DUE</th>
-                  <th className="py-3 px-3 text-center">SERVICES / ITEMS</th>
+                  <th className="py-3 px-3 text-center">PENDING / DUE</th>
+                  <th className="py-3 px-3 text-center">CONTACTS</th>
+                  <th className="py-3 px-3 text-center">ITEMS</th>
                   <th className="py-3 px-4 text-right">REVENUE</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-slate-800">
                 {loading ? (
                   <tr>
-                    <td colSpan={7} className="py-12 text-center text-xs text-slate-400">
+                    <td colSpan={9} className="py-12 text-center text-xs text-slate-400">
                       Loading daily order metrics...
                     </td>
                   </tr>
                 ) : filteredRows.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="py-12 text-center text-xs text-slate-400">
+                    <td colSpan={9} className="py-12 text-center text-xs text-slate-400">
                       No order records found for the selected filter.
                     </td>
                   </tr>
                 ) : (
                   filteredRows.map((row) => (
                     <tr key={row.rawDate} className="hover:bg-[#F8F3F0]/20 transition-colors">
-                      {/* DATE (UNDERLINED & CLICKABLE TO OPEN DETAILS POPUP) */}
+                      {/* DATE (CLICKABLE WITH "View shop breakdown" SUBTITLE) */}
                       <td className="py-3 px-4">
                         <button
                           onClick={() => setSelectedPopupDate(row)}
-                          className="font-bold text-slate-900 text-xs underline decoration-teal-600/50 hover:text-[#D4621A] hover:decoration-teal-700 cursor-pointer text-left transition-colors"
+                          className="text-left group cursor-pointer"
                           title="Click to view shop breakdown"
                         >
-                          {row.friendlyDate}
+                          <div className="font-bold text-slate-900 text-xs group-hover:text-[#EA580C] underline decoration-[#EA580C]/40 underline-offset-2 transition-colors">
+                            {row.friendlyDate}
+                          </div>
+                          <div className="text-[10px] text-[#EA580C] font-semibold mt-0.5">
+                            View shop breakdown
+                          </div>
                         </button>
                       </td>
 
                       {/* TOTAL ORDERS (Clickable -> Opens Orders List Popup) */}
-                      <td className="py-3 px-3 text-center font-mono text-sm">
+                      <td className="py-3 px-3 text-center text-sm">
                         <button
                           type="button"
                           onClick={() =>
@@ -715,11 +819,18 @@ export function DailyBillsView({
                               row.billsList
                             )
                           }
-                          className="px-2.5 py-1 rounded-lg font-bold text-slate-900 hover:text-[#EA580C] hover:bg-[#FFEDD5] underline decoration-[#EA580C]/40 underline-offset-4 transition-colors cursor-pointer"
+                          className="px-2.5 py-0.5 rounded-full bg-slate-100 font-bold text-slate-900 hover:text-[#EA580C] hover:bg-[#FFEDD5] transition-colors cursor-pointer"
                           title="Click to list all orders for this date"
                         >
                           {row.totalOrders}
                         </button>
+                      </td>
+
+                      {/* COMPLETED */}
+                      <td className="py-3 px-3 text-center">
+                        <span className="inline-flex px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold text-xs">
+                          {row.completedCount}
+                        </span>
                       </td>
 
                       {/* CASH ORDERS */}
@@ -765,7 +876,7 @@ export function DailyBillsView({
                       </td>
 
                       {/* PARTIAL / DUE */}
-                      <td className="py-3 px-3 text-center font-mono">
+                      <td className="py-3 px-3 text-center">
                         {row.partialCount > 0 ? (
                           <button
                             type="button"
@@ -789,6 +900,11 @@ export function DailyBillsView({
                         ) : (
                           <span className="font-bold text-amber-700">{row.partialCount}</span>
                         )}
+                      </td>
+
+                      {/* CONTACTS */}
+                      <td className="py-3 px-3 text-center font-semibold text-slate-800">
+                        {row.contactsCount}
                       </td>
 
                       {/* SERVICES / ITEMS */}
@@ -832,22 +948,44 @@ export function DailyBillsView({
       {selectedPopupDate && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in duration-150">
           <div className="bg-[#F8F3F0] rounded-2xl max-w-5xl w-full max-h-[85vh] shadow-2xl border border-slate-300 p-6 flex flex-col">
-            {/* Modal Header */}
+            {/* Modal Header + 6 Summary Strip inside Shop Breakdown Modal */}
             <div className="flex items-center justify-between pb-3 border-b border-slate-200">
               <div>
-                <h3 className="text-base font-bold text-slate-900">
-                  Shop Order Breakdown — {selectedPopupDate.friendlyDate}
+                <div className="text-[10px] font-bold uppercase tracking-wider text-[#EA580C]">
+                  SHOP BREAKDOWN
+                </div>
+                <h3 className="text-base font-bold text-slate-900 m-0">
+                  {selectedPopupDate.friendlyDate}
                 </h3>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Detailed shop order metrics: Total orders, Cash, UPI, Partial pay, and Items used
+                <p className="text-xs text-slate-500 mt-0.5 m-0">
+                  {selectedPopupDate.shops.length} shop(s) &bull; Cash, UPI, Partial Due, Contacts &amp; Revenue &bull; balanced
                 </p>
               </div>
               <button
                 onClick={() => setSelectedPopupDate(null)}
-                className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-200 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-slate-700 hover:text-slate-900 bg-white border border-slate-200 hover:bg-slate-100 transition-colors cursor-pointer text-xs font-bold"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
+                <span>Close</span>
               </button>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-6 gap-2.5 pt-3">
+              {[
+                { label: 'TOTAL', val: selectedPopupDate.totalOrders },
+                { label: 'COMPLETED', val: selectedPopupDate.completedCount },
+                { label: 'PENDING / DUE', val: selectedPopupDate.partialCount },
+                { label: 'CASH / UPI', val: `${selectedPopupDate.cashCount} / ${selectedPopupDate.upiCount}` },
+                { label: 'CONTACTS', val: selectedPopupDate.contactsCount },
+                { label: 'REVENUE', val: `₹${selectedPopupDate.revenue.toLocaleString()}` },
+              ].map((card) => (
+                <div key={card.label} className="bg-white rounded-xl border border-slate-200 px-3 py-2">
+                  <div className="text-[9.5px] font-bold uppercase tracking-wider text-slate-400">
+                    {card.label}
+                  </div>
+                  <div className="text-sm font-extrabold text-slate-900 mt-0.5">{card.val}</div>
+                </div>
+              ))}
             </div>
 
             {/* Detailed Table in Centered Card */}

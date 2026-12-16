@@ -670,6 +670,7 @@ function MainDashboardContent() {
                   subscriptions={subscriptions}
                   bills={bills}
                   accountDeletions={deletions}
+                  telemetryRecords={telemetryRecords}
                   lastFetched={new Date()}
                   onRefresh={handleManualRefresh}
                   onShowToast={showToast}

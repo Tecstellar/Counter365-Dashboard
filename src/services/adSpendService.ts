@@ -6,7 +6,8 @@ export type AdRegionKey =
   | 'kerala'
   | 'karnataka'
   | 'andhra'
-  | 'telangana';
+  | 'telangana'
+  | 'others';
 
 export const SOUTH_INDIA_REGIONS: Array<{
   key: AdRegionKey;
@@ -87,18 +88,20 @@ export function resolveShopAdRegion(shop: Shop): AdRegionKey {
     return 'andhra';
   }
 
+  const rawCombined = `${shop.state || ''} ${shop.city || ''}`;
   if (
     state === 'tn' ||
     combined.includes('tamil nadu') ||
     combined.includes('tamilnadu') ||
-    /chennai|coimbatore|madurai|trichy|tiruchirappalli|salem|tirunelveli|kalugumalai|erode|vellore|thoothukudi|thanjavur|hosur|karur|pollachi/.test(
+    /chennai|coimbatore|madurai|trichy|tiruchirappalli|salem|tirunelveli|kalugumalai|erode|vellore|thoothukudi|thanjavur|hosur|karur|pollachi|villupuram|tiruppur|kanyakumari|cuddalore|dindigul|namakkal/.test(
       city
-    )
+    ) ||
+    /விழுப்புரம்|தமிழ்நாடு|சென்னை|கோவை|மதுரை/.test(rawCombined)
   ) {
     return 'tamil_nadu';
   }
 
-  return 'tamil_nadu';
+  return 'others';
 }
 
 export function calculateCpr(amountSpent: number, totalUsers: number): number | null {

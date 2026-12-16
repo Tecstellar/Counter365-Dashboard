@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
-import { Shop, Profile, ShopMember, Subscription, Bill, AccountDeletion } from '../../types/database';
+import { Shop, Profile, ShopMember, Subscription, Bill, AccountDeletion, TelemetryRecord } from '../../types/database';
 import { formatINR } from '../../lib/adminData';
 import {
   RotateCw,
@@ -30,6 +30,7 @@ interface DailyUserMetricsViewProps {
   subscriptions?: Subscription[];
   bills?: Bill[];
   accountDeletions?: AccountDeletion[];
+  telemetryRecords?: TelemetryRecord[];
   lastFetched?: Date | null;
   onRefresh?: () => void;
   onShowToast?: (msg: string) => void;
@@ -88,6 +89,7 @@ export function DailyUserMetricsView({
   subscriptions = [],
   bills = [],
   accountDeletions = [],
+  telemetryRecords = [],
   lastFetched,
   onRefresh,
   onShowToast,
@@ -205,6 +207,16 @@ export function DailyUserMetricsView({
       }
     });
 
+    // 2b. Group app telemetry records by local date for Active Users & MAU
+    const telemetryByDate = new Map<string, Set<string>>();
+    telemetryRecords.forEach((tr) => {
+      const dateKey = toLocalDateStr(tr.recorded_at || tr.created_at);
+      if (dateKey && tr.shop_id) {
+        if (!telemetryByDate.has(dateKey)) telemetryByDate.set(dateKey, new Set());
+        telemetryByDate.get(dateKey)!.add(tr.shop_id);
+      }
+    });
+
     // 3. Group account deletions by local date
     const churnByDate = new Map<string, AccountDeletion[]>();
     accountDeletions.forEach((d) => {
@@ -255,10 +267,14 @@ export function DailyUserMetricsView({
       // Shops registered on this date
       const realNewShops = shopsByDate.get(dateKey) || [];
 
-      // Shops active on this date: completed bills on this date OR registered on this date
+      // Shops active on this date: completed bills OR touch telemetry OR registered on this date
       const dayBills = billsByDate.get(dateKey) || [];
       const activeShopIds = new Set<string>();
       dayBills.forEach((b) => activeShopIds.add(b.shop_id));
+      const dayTelSet = telemetryByDate.get(dateKey);
+      if (dayTelSet) {
+        dayTelSet.forEach((sid) => activeShopIds.add(sid));
+      }
       realNewShops.forEach((s) => activeShopIds.add(s.id));
       const activeShops = shops.filter((s) => activeShopIds.has(s.id));
 
@@ -331,7 +347,7 @@ export function DailyUserMetricsView({
     }
 
     return rows;
-  }, [shops, bills, subscriptions, accountDeletions, shopMembers, profiles]);
+  }, [shops, bills, subscriptions, accountDeletions, telemetryRecords, shopMembers, profiles]);
 
   // Filtered rows by selected month tab
   const filteredRows = useMemo(() => {
@@ -354,30 +370,117 @@ export function DailyUserMetricsView({
     return subscriptions.filter(isPaidSubscription);
   }, [subscriptions]);
 
-  // Headline KPI Metrics
+  // Headline KPI Metrics (All Dates vs Monthly MTD matching IronDrobe 6-Card System)
   const totalSalonsCount = shops.length;
   const totalSubscribersCount = paidSubscribers.length;
   const newSubscribersCount = paidSubscribers.length;
 
-  const userGrowth = useMemo(() => {
-    if (shops.length <= 1) {
+  const headlineKpis = useMemo(() => {
+    const isAll = selectedMonth === 'all' || selectedMonth === 'All dates';
+    const latestDateLabel = dailyData[0]?.dateFormatted || 'Today';
+    const earliestDateLabel = dailyData[dailyData.length - 1]?.dateFormatted || 'Launch';
+
+    const buildSalonItem = (s: Shop): SalonItem => {
+      const shopBills = bills.filter((b) => b.shop_id === s.id && b.status === 'completed');
+      const rev = shopBills.reduce((acc, b) => acc + Number(b.total_amount || 0), 0);
       return {
-        text: shops.length === 1 ? '+100.0%' : '0.0%',
-        subtext: 'baseline established',
+        id: s.id,
+        name: s.name,
+        phone: s.phone || '—',
+        city: s.city || 'Tamil Nadu',
+        ownerName: resolveShopOwnerName(s, profiles, shopMembers, bills),
+        ordersCount: shopBills.length,
+        revenue: rev,
+        isActive: Boolean(s.is_active),
+        subscriptionState: getShopSubscriptionState(s.id, subscriptions, s),
+        registeredAt: s.created_at
+          ? new Date(s.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+          : '—',
       };
-    }
-    const sorted = [...shops].sort(
-      (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
-    );
-    const firstDate = toLocalDateStr(sorted[0]?.created_at);
-    const firstDayCount = shops.filter((s) => toLocalDateStr(s.created_at) === firstDate).length || 1;
-    const currentTotal = shops.length;
-    const pct = ((currentTotal - firstDayCount) / firstDayCount) * 100;
-    return {
-      text: `+${pct.toFixed(1)}%`,
-      subtext: `from ${firstDayCount} initial shop to ${currentTotal} current`,
     };
-  }, [shops]);
+
+    const targetRows = isAll ? dailyData : filteredRows;
+    const uniqueNewIds = new Set<string>();
+    const uniqueActiveIds = new Set<string>();
+    const uniqueProIds = new Set<string>();
+
+    targetRows.forEach((r) => {
+      r.newSalonsList.forEach((s) => uniqueNewIds.add(s.id));
+      r.activeSalonsList.forEach((s) => uniqueActiveIds.add(s.id));
+      r.proSalonsList.forEach((s) => uniqueProIds.add(s.id));
+    });
+
+    const newUsersCount = isAll ? shops.length : uniqueNewIds.size;
+    const activeUniqueCount = uniqueActiveIds.size;
+    const monthlyNewSubs = isAll ? newSubscribersCount : uniqueProIds.size;
+
+    // Growth calculation: all-dates range growth vs prior-month-end MTD growth
+    let growthText = '+0.0%';
+    let growthSubtext = 'over loaded date range';
+    if (isAll) {
+      if (shops.length <= 1) {
+        growthText = shops.length === 1 ? '+100.0%' : '0.0%';
+        growthSubtext = 'baseline established';
+      } else {
+        const sorted = [...shops].sort(
+          (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
+        );
+        const firstDate = toLocalDateStr(sorted[0]?.created_at);
+        const firstDayCount = shops.filter((s) => toLocalDateStr(s.created_at) === firstDate).length || 1;
+        const pct = ((shops.length - firstDayCount) / firstDayCount) * 100;
+        growthText = `+${pct.toFixed(1)}%`;
+        growthSubtext = 'over loaded date range';
+      }
+    } else {
+      const oldestInMonth = targetRows[targetRows.length - 1];
+      const priorTotal = Math.max((oldestInMonth?.totalUsers || 0) - (oldestInMonth?.newUsers || 0), 1);
+      const endTotal = targetRows[0]?.totalUsers || shops.length;
+      const mtdPct = ((endTotal - priorTotal) / priorTotal) * 100;
+      growthText = `${mtdPct >= 0 ? '+' : ''}${mtdPct.toFixed(1)}%`;
+      growthSubtext = 'vs prior month end (MTD)';
+    }
+
+    return {
+      isAll,
+      latestDateLabel,
+      earliestDateLabel,
+      totalUsers: totalSalonsCount,
+      newUsers: newUsersCount,
+      activeOrMau: activeUniqueCount,
+      newSubscribers: monthlyNewSubs,
+      totalSubscribers: totalSubscribersCount,
+      growthText,
+      growthSubtext,
+      daysInMonth: targetRows.length,
+      allShopsList: shops.map(buildSalonItem),
+      newShopsList: (isAll ? shops : shops.filter((s) => uniqueNewIds.has(s.id))).map(buildSalonItem),
+      activeShopsList: shops.filter((s) => uniqueActiveIds.has(s.id)).map(buildSalonItem),
+      subShopsList: paidSubscribers.map((sub) => {
+        const s = shops.find((sh) => sh.id === sub.shop_id) || ({
+          id: sub.shop_id,
+          name: 'Subscribed Shop',
+          phone: '—',
+          city: 'Tamil Nadu',
+          is_active: true,
+          created_at: sub.created_at,
+        } as Shop);
+        return buildSalonItem(s);
+      }),
+    };
+  }, [
+    selectedMonth,
+    dailyData,
+    filteredRows,
+    shops,
+    bills,
+    profiles,
+    shopMembers,
+    subscriptions,
+    paidSubscribers,
+    totalSalonsCount,
+    totalSubscribersCount,
+    newSubscribersCount,
+  ]);
 
   const handleCellClick = (
     row: DailyMetricRow,
@@ -473,194 +576,197 @@ export function DailyUserMetricsView({
         </div>
       </div>
 
-      {/* 2. Top 4 Metric Cards Strip (Matches IronDrobe reference) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Card 1: TOTAL REGISTERED SHOPS */}
+      {/* 2. Top 6 Metric Cards Strip (Matches IronDrobe Dynamic All-dates vs Monthly KPIs) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3.5">
+        {/* Card 1: TOTAL USERS */}
         <div
           onClick={() => {
-            const allShopsList = shops.map((s) => {
-              const shopBills = bills.filter((b) => b.shop_id === s.id && b.status === 'completed');
-              const rev = shopBills.reduce((acc, b) => acc + Number(b.total_amount || 0), 0);
-              return {
-                id: s.id,
-                name: s.name,
-                phone: s.phone || '—',
-                city: s.city || 'Tamil Nadu',
-                ownerName: resolveShopOwnerName(s, profiles, shopMembers, bills),
-                ordersCount: shopBills.length,
-                revenue: rev,
-                isActive: Boolean(s.is_active),
-                subscriptionState: getShopSubscriptionState(s.id, subscriptions, s),
-                registeredAt: s.created_at
-                  ? new Date(s.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
-                  : '—',
-              };
-            });
             setSelectedDrilldown({
-              dateFormatted: 'All Registered Shops',
-              metricLabel: 'Total Registered Shops',
-              count: shops.length,
-              salons: allShopsList,
+              dateFormatted: headlineKpis.isAll ? 'All Registered Shops' : selectedMonth,
+              metricLabel: 'Total Users',
+              count: headlineKpis.totalUsers,
+              salons: headlineKpis.allShopsList,
             });
-            onShowToast?.(`Viewing all ${shops.length} registered shops`);
           }}
-          className="bg-white rounded-xl border border-gray-200/90 p-5 shadow-2xs flex flex-col justify-between hover:border-[#EA580C] hover:shadow-xs transition-all cursor-pointer group"
-          title="Click to view all registered shops"
+          className="bg-white rounded-xl border border-gray-200/90 p-4 shadow-2xs flex flex-col justify-between hover:border-[#EA580C] hover:shadow-xs transition-all cursor-pointer group"
         >
           <div>
-            <div className="text-[11px] font-mono font-bold tracking-wider text-gray-500 uppercase group-hover:text-[#EA580C] transition-colors">
-              TOTAL REGISTERED SHOPS
+            <div className="text-[10.5px] font-bold tracking-wider text-gray-500 uppercase group-hover:text-[#EA580C]">
+              TOTAL USERS
             </div>
-            <div className="text-[32px] font-black text-[#101318] tracking-tight mt-1 leading-none group-hover:text-[#EA580C] transition-colors">
-              {totalSalonsCount}
+            <div className="text-2xl sm:text-[28px] font-black text-[#101318] tracking-tight mt-1 leading-none group-hover:text-[#EA580C]">
+              {headlineKpis.totalUsers.toLocaleString('en-IN')}
             </div>
           </div>
-          <div className="text-[12px] text-gray-500 mt-3 flex items-center justify-between">
-            <span>as of {dailyData[0]?.dateFormatted || 'Today'} &bull; all dates</span>
-            <span className="text-[11px] text-[#EA580C] opacity-0 group-hover:opacity-100 font-bold transition-opacity">View all &rarr;</span>
+          <div className="text-[11px] text-gray-500 mt-2.5">
+            as of {headlineKpis.latestDateLabel}{headlineKpis.isAll ? ' • all dates' : ''}
           </div>
         </div>
 
-        {/* Card 2: NEW SUBSCRIBERS */}
+        {/* Card 2: Monthly MAU OR All-Dates NEW USERS */}
+        {headlineKpis.isAll ? (
+          <div
+            onClick={() => {
+              setSelectedDrilldown({
+                dateFormatted: 'All New Users',
+                metricLabel: 'New Users',
+                count: headlineKpis.newUsers,
+                salons: headlineKpis.newShopsList,
+              });
+            }}
+            className="bg-white rounded-xl border border-gray-200/90 p-4 shadow-2xs flex flex-col justify-between hover:border-[#EA580C] hover:shadow-xs transition-all cursor-pointer group"
+          >
+            <div>
+              <div className="text-[10.5px] font-bold tracking-wider text-gray-500 uppercase group-hover:text-[#EA580C]">
+                NEW USERS
+              </div>
+              <div className="text-2xl sm:text-[28px] font-black text-[#101318] tracking-tight mt-1 leading-none group-hover:text-[#EA580C]">
+                {headlineKpis.newUsers.toLocaleString('en-IN')}
+              </div>
+            </div>
+            <div className="text-[11px] text-gray-500 mt-2.5">
+              signups since {headlineKpis.earliestDateLabel}
+            </div>
+          </div>
+        ) : (
+          <div
+            onClick={() => {
+              setSelectedDrilldown({
+                dateFormatted: selectedMonth,
+                metricLabel: 'MAU (Unique Active Shops)',
+                count: headlineKpis.activeOrMau,
+                salons: headlineKpis.activeShopsList,
+              });
+            }}
+            className="bg-white rounded-xl border border-gray-200/90 p-4 shadow-2xs flex flex-col justify-between hover:border-[#EA580C] hover:shadow-xs transition-all cursor-pointer group"
+          >
+            <div>
+              <div className="text-[10.5px] font-bold tracking-wider text-gray-500 uppercase group-hover:text-[#EA580C]">
+                MAU
+              </div>
+              <div className="text-2xl sm:text-[28px] font-black text-[#EA580C] tracking-tight mt-1 leading-none">
+                {headlineKpis.activeOrMau.toLocaleString('en-IN')}
+              </div>
+            </div>
+            <div className="text-[11px] text-gray-500 mt-2.5">
+              MTD • {headlineKpis.daysInMonth} days • {selectedMonth}
+            </div>
+          </div>
+        )}
+
+        {/* Card 3: ACTIVE USERS (All Dates) OR NEW USERS (Monthly) */}
+        {headlineKpis.isAll ? (
+          <div
+            onClick={() => {
+              setSelectedDrilldown({
+                dateFormatted: 'All Dates Active',
+                metricLabel: 'Active Users (Unique Active Shops)',
+                count: headlineKpis.activeOrMau,
+                salons: headlineKpis.activeShopsList,
+              });
+            }}
+            className="bg-white rounded-xl border border-gray-200/90 p-4 shadow-2xs flex flex-col justify-between hover:border-[#EA580C] hover:shadow-xs transition-all cursor-pointer group"
+          >
+            <div>
+              <div className="text-[10.5px] font-bold tracking-wider text-gray-500 uppercase group-hover:text-[#EA580C]">
+                ACTIVE USERS
+              </div>
+              <div className="text-2xl sm:text-[28px] font-black text-[#EA580C] tracking-tight mt-1 leading-none">
+                {headlineKpis.activeOrMau.toLocaleString('en-IN')}
+              </div>
+            </div>
+            <div className="text-[11px] text-gray-500 mt-2.5">
+              unique active shops • all dates
+            </div>
+          </div>
+        ) : (
+          <div
+            onClick={() => {
+              setSelectedDrilldown({
+                dateFormatted: selectedMonth,
+                metricLabel: 'New Users (MTD)',
+                count: headlineKpis.newUsers,
+                salons: headlineKpis.newShopsList,
+              });
+            }}
+            className="bg-white rounded-xl border border-gray-200/90 p-4 shadow-2xs flex flex-col justify-between hover:border-[#EA580C] hover:shadow-xs transition-all cursor-pointer group"
+          >
+            <div>
+              <div className="text-[10.5px] font-bold tracking-wider text-gray-500 uppercase group-hover:text-[#EA580C]">
+                NEW USERS
+              </div>
+              <div className="text-2xl sm:text-[28px] font-black text-[#101318] tracking-tight mt-1 leading-none group-hover:text-[#EA580C]">
+                {headlineKpis.newUsers.toLocaleString('en-IN')}
+              </div>
+            </div>
+            <div className="text-[11px] text-gray-500 mt-2.5">
+              MTD • signups in {selectedMonth}
+            </div>
+          </div>
+        )}
+
+        {/* Card 4: NEW SUBSCRIBERS */}
         <div
           onClick={() => {
-            if (paidSubscribers.length === 0) {
-              setSelectedDrilldown({
-                dateFormatted: 'Subscriptions',
-                metricLabel: 'New Subscribers',
-                count: 0,
-                salons: [],
-              });
-              onShowToast?.('0 paid subscribers in database. All registered shops are on the Free Plan.');
-              return;
-            }
-            const subShopsList = paidSubscribers.map((sub) => {
-              const s = shops.find((sh) => sh.id === sub.shop_id) || {
-                id: sub.shop_id,
-                name: 'Subscribed Shop',
-                phone: '—',
-                city: 'Tamil Nadu',
-                is_active: true,
-                created_at: sub.created_at,
-              };
-              const shopBills = bills.filter((b) => b.shop_id === s.id && b.status === 'completed');
-              const rev = shopBills.reduce((acc, b) => acc + Number(b.total_amount || 0), 0);
-              return {
-                id: s.id,
-                name: s.name,
-                phone: s.phone || '—',
-                city: s.city || 'Tamil Nadu',
-                ownerName: resolveShopOwnerName(s as Shop, profiles, shopMembers, bills),
-                ordersCount: shopBills.length,
-                revenue: rev,
-                isActive: true,
-                subscriptionState: getShopSubscriptionState(s.id, subscriptions, s as Shop),
-                registeredAt: sub.created_at
-                  ? new Date(sub.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
-                  : '—',
-              };
-            });
             setSelectedDrilldown({
-              dateFormatted: 'All Active Subscriptions',
+              dateFormatted: headlineKpis.isAll ? 'All Subscriptions' : selectedMonth,
               metricLabel: 'New Subscribers',
-              count: newSubscribersCount,
-              salons: subShopsList,
+              count: headlineKpis.newSubscribers,
+              salons: headlineKpis.subShopsList,
             });
-            onShowToast?.(`Viewing ${newSubscribersCount} active subscribers`);
           }}
-          className="bg-white rounded-xl border border-gray-200/90 p-5 shadow-2xs flex flex-col justify-between hover:border-[#EA580C] hover:shadow-xs transition-all cursor-pointer group"
-          title="Click to view subscribers"
+          className="bg-white rounded-xl border border-gray-200/90 p-4 shadow-2xs flex flex-col justify-between hover:border-[#EA580C] hover:shadow-xs transition-all cursor-pointer group"
         >
           <div>
-            <div className="text-[11px] font-mono font-bold tracking-wider text-gray-500 uppercase group-hover:text-[#EA580C] transition-colors">
+            <div className="text-[10.5px] font-bold tracking-wider text-gray-500 uppercase group-hover:text-[#EA580C]">
               NEW SUBSCRIBERS
             </div>
-            <div className="text-[32px] font-black text-[#101318] tracking-tight mt-1 leading-none group-hover:text-[#EA580C] transition-colors">
-              {newSubscribersCount}
+            <div className="text-2xl sm:text-[28px] font-black text-[#101318] tracking-tight mt-1 leading-none group-hover:text-[#EA580C]">
+              {headlineKpis.newSubscribers.toLocaleString('en-IN')}
             </div>
           </div>
-          <div className="text-[12px] text-gray-500 mt-3 flex items-center justify-between">
-            <span>{newSubscribersCount === 0 ? '0 paid subscriptions in database' : 'first payments • all dates'}</span>
-            <span className="text-[11px] text-[#EA580C] opacity-0 group-hover:opacity-100 font-bold transition-opacity">View all &rarr;</span>
+          <div className="text-[11px] text-gray-500 mt-2.5">
+            {headlineKpis.isAll ? 'first payments • all dates' : `MTD • first payments in ${selectedMonth}`}
           </div>
         </div>
 
-        {/* Card 3: TOTAL SUBSCRIBERS */}
+        {/* Card 5: TOTAL SUBSCRIBERS */}
         <div
           onClick={() => {
-            if (paidSubscribers.length === 0) {
-              setSelectedDrilldown({
-                dateFormatted: 'Subscriptions',
-                metricLabel: 'Total Subscribers',
-                count: 0,
-                salons: [],
-              });
-              onShowToast?.('0 paid subscribers in database. All registered shops are on the Free Plan.');
-              return;
-            }
-            const subShopsList = paidSubscribers.map((sub) => {
-              const s = shops.find((sh) => sh.id === sub.shop_id) || {
-                id: sub.shop_id,
-                name: 'Subscribed Shop',
-                phone: '—',
-                city: 'Tamil Nadu',
-                is_active: true,
-                created_at: sub.created_at,
-              };
-              const shopBills = bills.filter((b) => b.shop_id === s.id && b.status === 'completed');
-              const rev = shopBills.reduce((acc, b) => acc + Number(b.total_amount || 0), 0);
-              return {
-                id: s.id,
-                name: s.name,
-                phone: s.phone || '—',
-                city: s.city || 'Tamil Nadu',
-                ownerName: resolveShopOwnerName(s as Shop, profiles, shopMembers, bills),
-                ordersCount: shopBills.length,
-                revenue: rev,
-                isActive: true,
-                subscriptionState: getShopSubscriptionState(s.id, subscriptions, s as Shop),
-                registeredAt: sub.created_at
-                  ? new Date(sub.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
-                  : '—',
-              };
-            });
             setSelectedDrilldown({
               dateFormatted: 'Total Active Subscribers',
               metricLabel: 'Total Subscribers',
-              count: totalSubscribersCount,
-              salons: subShopsList,
+              count: headlineKpis.totalSubscribers,
+              salons: headlineKpis.subShopsList,
             });
-            onShowToast?.(`Viewing ${totalSubscribersCount} subscribers`);
           }}
-          className="bg-white rounded-xl border border-gray-200/90 p-5 shadow-2xs flex flex-col justify-between hover:border-[#EA580C] hover:shadow-xs transition-all cursor-pointer group"
-          title="Click to view total subscribers"
+          className="bg-white rounded-xl border border-gray-200/90 p-4 shadow-2xs flex flex-col justify-between hover:border-[#EA580C] hover:shadow-xs transition-all cursor-pointer group"
         >
           <div>
-            <div className="text-[11px] font-mono font-bold tracking-wider text-gray-500 uppercase group-hover:text-[#EA580C] transition-colors">
+            <div className="text-[10.5px] font-bold tracking-wider text-gray-500 uppercase group-hover:text-[#EA580C]">
               TOTAL SUBSCRIBERS
             </div>
-            <div className="text-[32px] font-black text-[#101318] tracking-tight mt-1 leading-none group-hover:text-[#EA580C] transition-colors">
-              {totalSubscribersCount}
+            <div className="text-2xl sm:text-[28px] font-black text-[#101318] tracking-tight mt-1 leading-none group-hover:text-[#EA580C]">
+              {headlineKpis.totalSubscribers.toLocaleString('en-IN')}
             </div>
           </div>
-          <div className="text-[12px] text-gray-500 mt-3 flex items-center justify-between">
-            <span>{totalSubscribersCount === 0 ? '0 paid Pro subscribers (All Free Plan)' : `as of ${dailyData[0]?.dateFormatted || 'Today'}`}</span>
-            <span className="text-[11px] text-[#EA580C] opacity-0 group-hover:opacity-100 font-bold transition-opacity">View all &rarr;</span>
+          <div className="text-[11px] text-gray-500 mt-2.5">
+            as of {headlineKpis.latestDateLabel}
           </div>
         </div>
 
-        {/* Card 4: USER GROWTH */}
-        <div className="bg-white rounded-xl border border-gray-200/90 p-5 shadow-2xs flex flex-col justify-between">
+        {/* Card 6: USER GROWTH / MONTHLY GROWTH */}
+        <div className="bg-white rounded-xl border border-emerald-200 p-4 shadow-2xs flex flex-col justify-between">
           <div>
-            <div className="text-[11px] font-mono font-bold tracking-wider text-gray-500 uppercase">
-              SHOP GROWTH
+            <div className="text-[10.5px] font-bold tracking-wider text-gray-500 uppercase">
+              {headlineKpis.isAll ? 'USER GROWTH' : 'MONTHLY GROWTH'}
             </div>
-            <div className="text-[32px] font-black text-[#059669] tracking-tight mt-1 leading-none">
-              {userGrowth.text}
+            <div className="text-2xl sm:text-[28px] font-black text-[#059669] tracking-tight mt-1 leading-none">
+              {headlineKpis.growthText}
             </div>
           </div>
-          <div className="text-[12px] text-gray-500 mt-3">
-            {userGrowth.subtext}
+          <div className="text-[11px] text-gray-500 mt-2.5">
+            {headlineKpis.growthSubtext}
           </div>
         </div>
       </div>
@@ -840,6 +946,15 @@ export function DailyUserMetricsView({
               )}
             </tbody>
           </table>
+        </div>
+
+        {/* Explanatory Methodology Note (IronDrobe Parity) */}
+        <div className="pt-3 border-t border-gray-100 text-[11px] text-gray-500 leading-relaxed">
+          Click any non-zero number to see shop name, phone, and city.{' '}
+          <strong className="text-gray-700">New users</strong> = shops whose signup date is that IST day.{' '}
+          <strong className="text-gray-700">Active users</strong> = unique shops creating bills or app telemetry activity that day.{' '}
+          <strong className="text-gray-700">Premium conversions</strong> = Pro subscription activations that day.{' '}
+          Monthly KPIs use IST calendar months; <strong className="text-gray-700">MAU</strong> is unique actives across the month (not sum of daily actives).
         </div>
       </div>
 
