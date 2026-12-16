@@ -660,41 +660,6 @@ export function DailyBillsView({
         </div>
       </div>
 
-      {/* 2b. HORIZONTAL ORDER LIFECYCLE FLOW STRIP (IronDrobe Parity) */}
-      <div className="bg-white border border-slate-200/90 rounded-2xl px-5 py-3.5 shadow-2xs flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3 flex-wrap text-xs">
-          <span className="text-[10.5px] font-bold uppercase tracking-wider text-slate-400 mr-1">
-            ORDER LIFECYCLE
-          </span>
-          <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200/70">
-            <span className="w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0" />
-            <div>
-              <div className="font-bold text-amber-900">Pending / Partial Due</div>
-              <div className="text-[10.5px] text-amber-700/80">Created with balance due</div>
-            </div>
-          </div>
-          <span className="text-slate-400 font-bold">&rarr;</span>
-          <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200/70">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-600 shrink-0" />
-            <div>
-              <div className="font-bold text-emerald-900">Completed</div>
-              <div className="text-[10.5px] text-emerald-700/80">Settled via Cash or UPI</div>
-            </div>
-          </div>
-          <span className="text-slate-400 font-bold">&rarr;</span>
-          <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#FFEDD5] border border-[#EA580C]/30">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#EA580C] shrink-0" />
-            <div>
-              <div className="font-bold text-[#9A3412]">Revenue Recognized</div>
-              <div className="text-[10.5px] text-[#C2410C]/90">Posted to daily totals</div>
-            </div>
-          </div>
-        </div>
-        <div className="text-[11px] text-slate-500 font-medium">
-          Click any date to inspect per-shop bill breakdown
-        </div>
-      </div>
-
       {/* 3. DAILY BREAKDOWN CONTROLS & TABLE */}
       <div className="space-y-4">
         {/* Controls row */}

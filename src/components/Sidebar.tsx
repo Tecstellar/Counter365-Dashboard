@@ -422,57 +422,65 @@ export function Sidebar({
               : 'Super Admin';
           const displayName = adminUser?.name || displayRole;
           const displayEmail = adminUser?.email || '';
+          const showSeparateRoleBadge =
+            displayName.trim().toLowerCase() !== displayRole.trim().toLowerCase();
 
           return (
-            <div className="space-y-2">
-              {/* Main Account Container */}
-              <div className="rounded-xl bg-white/[0.06] border border-white/12 p-2.5 space-y-2.5 shadow-inner">
-                {/* 1. Logged-in User Identity First */}
+            <div className="space-y-2.5 px-0.5">
+              {/* Neat Account & Quick Actions Card */}
+              <div className="rounded-xl bg-[#1F1916] border border-white/10 p-3 space-y-2.5">
+                {/* 1. Signed-in User First */}
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#EA580C] to-[#C2410C] text-white text-xs font-bold flex items-center justify-center shrink-0 ring-2 ring-[#EA580C]/30 shadow-xs">
+                  <div className="w-8 h-8 rounded-lg bg-[#EA580C] text-white text-xs font-bold flex items-center justify-center shrink-0">
                     {displayInitial}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-xs font-bold text-white truncate">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span className="text-[12.5px] font-bold text-white truncate">
                         {displayName}
                       </span>
-                      <span className="px-1.5 py-0.5 rounded bg-[#EA580C]/20 border border-[#EA580C]/40 text-[#FB923C] text-[9px] font-bold uppercase tracking-wider shrink-0">
-                        {displayRole}
-                      </span>
+                      {showSeparateRoleBadge && (
+                        <span className="px-1.5 py-0.5 rounded bg-[#EA580C]/20 text-[#FB923C] text-[9px] font-bold uppercase tracking-wider shrink-0">
+                          {displayRole}
+                        </span>
+                      )}
                     </div>
                     {displayEmail && (
-                      <div className="text-[10.5px] text-stone-400 truncate mt-0.5" title={displayEmail}>
+                      <div className="text-[11px] text-stone-400 truncate" title={displayEmail}>
                         {displayEmail}
                       </div>
                     )}
                   </div>
                 </div>
 
-                {/* 2. Add User Icon, Reset Password Icon & Sign Out Option */}
-                <div className="pt-2 border-t border-white/10 flex items-center gap-1.5">
-                  {onAddUserAccount && (
+                {/* 2. Add User Icon, Reset Password Icon & Sign Out */}
+                <div className="pt-2 border-t border-white/10 grid grid-cols-[34px_34px_1fr] gap-1.5 items-center">
+                  {onAddUserAccount ? (
                     <button
                       type="button"
                       onClick={onAddUserAccount}
                       title="Add user account"
                       aria-label="Add user account"
-                      className="p-2 rounded-lg bg-white/[0.06] hover:bg-[#EA580C]/20 border border-white/10 hover:border-[#EA580C]/50 text-stone-200 hover:text-white transition-all cursor-pointer flex items-center justify-center shrink-0"
+                      className="h-8 rounded-lg bg-white/[0.06] hover:bg-white/15 border border-white/10 text-stone-200 hover:text-white transition-colors cursor-pointer flex items-center justify-center"
                     >
-                      <UserPlus className="w-4 h-4 text-[#FB923C]" />
+                      <UserPlus className="w-4 h-4" />
                     </button>
+                  ) : (
+                    <span />
                   )}
 
-                  {onOpenResetModal && (
+                  {onOpenResetModal ? (
                     <button
                       type="button"
                       onClick={onOpenResetModal}
                       title="Reset password"
                       aria-label="Reset password"
-                      className="p-2 rounded-lg bg-white/[0.06] hover:bg-[#EA580C]/20 border border-white/10 hover:border-[#EA580C]/50 text-stone-200 hover:text-white transition-all cursor-pointer flex items-center justify-center shrink-0"
+                      className="h-8 rounded-lg bg-white/[0.06] hover:bg-white/15 border border-white/10 text-stone-200 hover:text-white transition-colors cursor-pointer flex items-center justify-center"
                     >
-                      <KeyRound className="w-4 h-4 text-amber-300" />
+                      <KeyRound className="w-4 h-4" />
                     </button>
+                  ) : (
+                    <span />
                   )}
 
                   {onLogout && (
@@ -480,7 +488,7 @@ export function Sidebar({
                       type="button"
                       onClick={onLogout}
                       title="Sign out"
-                      className="flex-1 py-1.5 px-2.5 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white text-[11.5px] font-bold transition-colors cursor-pointer flex items-center justify-center gap-1.5 shadow-xs"
+                      className="h-8 px-2.5 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white text-[11.5px] font-bold transition-colors cursor-pointer flex items-center justify-center gap-1.5"
                     >
                       <LogOut className="w-3.5 h-3.5 shrink-0" />
                       <span>Sign out</span>
@@ -489,13 +497,13 @@ export function Sidebar({
                 </div>
               </div>
 
-              {/* Subtle Utility Links Strip */}
-              <div className="flex items-center justify-between px-1 text-[10.5px] text-stone-400">
+              {/* Clean Footer Links */}
+              <div className="flex items-center justify-between px-1.5 text-[10.5px] text-stone-400">
                 <a
                   href="https://counter365.tecstellar.com"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 hover:text-[#FB923C] transition-colors"
+                  className="inline-flex items-center gap-1 hover:text-white transition-colors"
                   title="Counter365 Website (counter365.tecstellar.com)"
                 >
                   <Home className="w-3 h-3" />
