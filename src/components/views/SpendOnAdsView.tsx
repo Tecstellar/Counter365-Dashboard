@@ -19,6 +19,7 @@ import { isShopTestAccount } from '../../services/testAccountsService';
 import { resolveShopOwnerName } from '../../utils/subscriptionStatus';
 import { SortableTh } from '../common/SortableTh';
 import { nextSortState, sortByAccessors, TableSortState } from '../../utils/tableSort';
+import { Button } from 'antd';
 
 interface SpendOnAdsViewProps {
   shops: Shop[];
@@ -675,50 +676,43 @@ export function SpendOnAdsView({
               />
             </div>
 
-            <button
-              type="submit"
-              className="px-3.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800 shadow-2xs transition-colors cursor-pointer"
-            >
+            <Button htmlType="submit" size="small">
               Apply
-            </button>
+            </Button>
           </form>
 
           <div className="flex items-center gap-2 flex-wrap">
-            <button
-              type="button"
+            <Button
+              size="small"
+              icon={<Download className="w-3.5 h-3.5 text-[#EA580C]" />}
               onClick={() => handleExportTable('csv')}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800 shadow-2xs transition-colors cursor-pointer"
             >
-              <Download className="w-3.5 h-3.5 text-[#EA580C]" />
-              <span>Download CSV</span>
-            </button>
+              Download CSV
+            </Button>
 
-            <button
-              type="button"
+            <Button
+              size="small"
+              icon={<FileSpreadsheet className="w-3.5 h-3.5 text-[#EA580C]" />}
               onClick={() => handleExportTable('excel')}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800 shadow-2xs transition-colors cursor-pointer"
             >
-              <FileSpreadsheet className="w-3.5 h-3.5 text-[#EA580C]" />
-              <span>Download Excel</span>
-            </button>
+              Download Excel
+            </Button>
 
-            <button
-              type="button"
+            <Button
+              size="small"
+              icon={<Printer className="w-3.5 h-3.5 text-[#EA580C]" />}
               onClick={handleDownloadPdf}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800 shadow-2xs transition-colors cursor-pointer"
             >
-              <Printer className="w-3.5 h-3.5 text-[#EA580C]" />
-              <span>Download PDF</span>
-            </button>
+              Download PDF
+            </Button>
 
-            <button
-              type="button"
+            <Button
+              size="small"
+              icon={<RefreshCw className={`w-3.5 h-3.5 text-[#EA580C] ${loading ? 'animate-spin' : ''}`} />}
               onClick={loadSpendEntries}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800 shadow-2xs transition-colors cursor-pointer"
             >
-              <RefreshCw className={`w-3.5 h-3.5 text-[#EA580C] ${loading ? 'animate-spin' : ''}`} />
-              <span>Refresh</span>
-            </button>
+              Refresh
+            </Button>
           </div>
         </div>
 
@@ -754,7 +748,7 @@ export function SpendOnAdsView({
       </div>
 
       {/* 3. White Table Card (9 Columns Matching IronDrobe) */}
-      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
+      <div className="crm-panel overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>

@@ -49,6 +49,7 @@ import {
 } from '../../services/responseService';
 import { getShopSubscriptionState, resolveShopOwnerName } from '../../utils/subscriptionStatus';
 import { SubscriptionStatusIcon } from '../common/SubscriptionStatusIcon';
+import { CustomerResponseModal } from '../modals/CustomerResponseModal';
 import { SortableTh } from '../common/SortableTh';
 import { nextSortState, sortByAccessors, TableSortState } from '../../utils/tableSort';
 import {
@@ -2191,525 +2192,71 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
         )}
       </div>
 
-      {/* 5. ADD RESPONSE / CALL NOTE MODAL (MATCHING OPERATIONS CONSOLE UI) */}
-      {isAddResponseOpen && (() => {
-        const displayPhone = ownerProfile?.phone || shop.phone || '';
-        const cleanPhoneDigits = displayPhone.replace(/\D/g, '').slice(-10);
-        const displayId = `TS${shop.id.replace(/[^0-9]/g, '').slice(0, 10) || shop.id.slice(0, 8).toUpperCase()}`;
-
-        return (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-3 animate-in fade-in duration-150">
-            <div className="bg-[#F8F3F0] rounded-2xl w-[94vw] max-w-[600px] h-[600px] max-h-[90vh] shadow-2xl border border-[#D4621A]/30 overflow-hidden flex flex-col">
-              {/* Compact Modal Header */}
-              <div className="bg-[#D4621A] px-5 py-2.5 flex items-center justify-between shrink-0">
-                <div className="flex items-center gap-3 flex-wrap">
-                  <h3 className="text-sm sm:text-base font-bold text-white tracking-tight">
-                    Add response
-                  </h3>
-                  <div className="flex items-center gap-2 text-white/90 text-[11px] font-semibold flex-wrap">
-                    <span className="opacity-60">•</span>
-                    <span>{shop.name.toUpperCase()}</span>
-                    <span className="opacity-60">•</span>
-                    <span>{displayPhone || 'No phone'}</span>
-                    {cleanPhoneDigits && (
-                      <a
-                        href={`https://wa.me/91${cleanPhoneDigits}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center justify-center text-white/85 hover:text-white transition-colors"
-                        title="Chat on WhatsApp"
-                      >
-                        <MessageCircle className="w-3.5 h-3.5 fill-current" />
-                      </a>
-                    )}
-                    <span className="opacity-60">•</span>
-                    <span className="font-mono text-[10.5px] opacity-85">
-                      {displayId}
-                    </span>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setIsAddResponseOpen(false)}
-                  className="w-7 h-7 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
-                  title="Close"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-
-              {/* Modal Body: Square-Proportioned Stacked Preview + Form */}
-              <div className="p-4 flex-1 min-h-0 overflow-y-auto flex flex-col gap-3 bg-[#F8F3F0] text-xs">
-                {/* Top Section: Compact Preview */}
-                <div className="w-full shrink-0 flex flex-col">
-                  <label className="text-[11px] font-bold text-black uppercase tracking-wider mb-1 block">
-                    Preview ({callResponses.length})
-                  </label>
-                  <div className="bg-white/85 rounded-xl border border-[#D4621A]/20 p-2.5 max-h-[120px] overflow-y-auto flex flex-col justify-start space-y-2">
-                    {callResponses.length === 0 ? (
-                      <p className="text-xs text-black/50 text-center my-auto py-8">
-                        No previous responses yet.
-                      </p>
-                    ) : (
-                      callResponses.map((cr) => (
-                        <div
-                          key={cr.id}
-                          className="p-2 rounded-lg border border-[#D4621A]/15 bg-[#F8F3F0] text-xs space-y-1 shadow-2xs"
-                        >
-                          <div className="flex items-center justify-between gap-1">
-                            <span
-                              className={`px-2 py-0.5 rounded-full text-[9.5px] font-bold uppercase tracking-wider ${
-                                cr.outcome === 'Positive'
-                                  ? 'bg-[#D4621A] text-white border border-[#D4621A]'
-                                  : cr.outcome === 'No Response'
-                                  ? 'bg-slate-200 text-slate-800 border border-slate-300'
-                                  : 'bg-[#F8F3F0] text-black border border-[#D4621A]/30'
-                              }`}
-                            >
-                              {cr.outcome || (cr.type === 'Answered' ? 'Positive' : 'No Response')}
-                            </span>
-                            <span className="text-[9.5px] text-black/60 font-mono">
-                              {formatLocalDisplayDateTime(cr.date)}
-                            </span>
-                          </div>
-                          <p className="text-[10.5px] text-black/85 leading-snug line-clamp-2 italic">
-                            {cr.customerFeedback ? `"${cr.customerFeedback}"` : cr.notes.replace(/\[.*?\]/g, '').trim() || '—'}
-                          </p>
-                          <div className="text-[9.5px] text-black/60 flex items-center justify-between pt-1 border-t border-black/5">
-                            <span>{cr.type} • {cr.recordedBy || 'Support'}</span>
-                            {cr.duration && <span className="font-mono text-[#D4621A] font-semibold">⏱ {cr.duration}</span>}
-                          </div>
-                        </div>
-                      ))
-                    )}
-                  </div>
-                </div>
-
-                {/* Right Column: Wide Low-Height Form Fields */}
-                <form id="add-response-form" onSubmit={handleSaveResponse} className="flex-1 min-w-0 space-y-2.5">
-                  {/* ROW 1: CALL STATUS + RESPONSE / LEAD LEVEL + TIMER */}
-                  <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-start">
-                    {/* CALL STATUS * */}
-                    <div className="md:col-span-5 space-y-1">
-                      <label className="text-[10.5px] font-bold text-black uppercase tracking-wider flex items-center gap-1">
-                        <span>CALL STATUS</span>
-                        <span className="text-[#D4621A] font-black">*</span>
-                      </label>
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        {(['Answered', 'No Answer', 'Not Reachable'] as const).map((status) => {
-                          const isSelected = callStatus === status;
-                          return (
-                            <button
-                              key={status}
-                              type="button"
-                              onClick={() => handleSelectCallStatus(status)}
-                              className={`px-3 py-1 rounded-full text-[11px] font-semibold transition-all cursor-pointer ${
-                                isSelected
-                                  ? 'bg-[#D4621A] text-white border border-[#D4621A] shadow-xs'
-                                  : 'bg-white text-black border border-[#D4621A]/30 hover:border-[#D4621A]'
-                              }`}
-                            >
-                              {status}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    {/* RESPONSE (POSITIVE / NEGATIVE / NO RESPONSE) */}
-                    {callStatus === 'Answered' ? (
-                      <div className="md:col-span-5 space-y-1">
-                        <label className="text-[10.5px] font-bold text-black uppercase tracking-wider block">
-                          RESPONSE
-                        </label>
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setResponseSentiment('Positive');
-                              setResponseFormError('');
-                            }}
-                            className={`px-3 py-1 rounded-full text-[11px] font-semibold transition-all cursor-pointer ${
-                              responseSentiment === 'Positive'
-                                ? 'bg-[#D4621A] text-white border border-[#D4621A] shadow-xs'
-                                : 'bg-white text-black border border-[#D4621A]/30 hover:border-[#D4621A]'
-                            }`}
-                          >
-                            Positive
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setResponseSentiment('Negative');
-                              setDealTier('');
-                              setResponseFormError('');
-                            }}
-                            className={`px-3 py-1 rounded-full text-[11px] font-semibold transition-all cursor-pointer ${
-                              responseSentiment === 'Negative'
-                                ? 'bg-[#D4621A] text-white border border-[#D4621A] shadow-xs'
-                                : 'bg-white text-black border border-[#D4621A]/30 hover:border-[#D4621A]'
-                            }`}
-                          >
-                            Negative
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setResponseSentiment('No Response');
-                              setDealTier('');
-                              setResponseFormError('');
-                            }}
-                            className={`px-3 py-1 rounded-full text-[11px] font-semibold transition-all cursor-pointer ${
-                              responseSentiment === 'No Response'
-                                ? 'bg-slate-700 text-white border border-slate-700 shadow-xs'
-                                : 'bg-white text-slate-700 border border-slate-300 hover:border-slate-500'
-                            }`}
-                          >
-                            No Response
-                          </button>
-                        </div>
-
-                        {responseSentiment === 'Positive' && (
-                          <div className="pt-1 flex items-center gap-1.5 flex-wrap">
-                            <span className="text-[10px] font-bold text-black uppercase tracking-wider">
-                              LEVEL <span className="text-[#D4621A]">*</span>
-                            </span>
-                            {(['Hot Deal', 'Average', 'Okay'] as const).map((tier) => {
-                              const selected = dealTier === tier;
-                              return (
-                                <button
-                                  key={tier}
-                                  type="button"
-                                  onClick={() => {
-                                    setDealTier(tier);
-                                    setResponseFormError('');
-                                  }}
-                                  className={`px-2.5 py-0.5 rounded-full text-[10.5px] font-bold transition-all cursor-pointer inline-flex items-center gap-1 border ${
-                                    selected
-                                      ? tier === 'Hot Deal'
-                                        ? 'bg-rose-600 text-white border-rose-600 shadow-xs'
-                                        : 'bg-[#EA580C] text-white border-[#EA580C] shadow-xs'
-                                      : 'bg-white text-slate-800 border-[#D4621A]/30 hover:border-[#EA580C]'
-                                  }`}
-                                >
-                                  {tier === 'Hot Deal' && <Flame className="w-2.5 h-2.5" />}
-                                  <span>{tier}</span>
-                                </button>
-                              );
-                            })}
-                          </div>
-                        )}
-                      </div>
-                    ) : (
-                      <div className="md:col-span-5 space-y-1">
-                        <label className="text-[10.5px] font-bold text-black uppercase tracking-wider block">
-                          RESPONSE CATEGORY
-                        </label>
-                        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-700 text-white text-[11px] font-semibold">
-                          No Response ({callStatus})
-                        </div>
-                      </div>
-                    )}
-
-                    {/* TIMER */}
-                    <div className="md:col-span-2 space-y-1">
-                      <label className="text-[10.5px] font-bold text-black uppercase tracking-wider block">
-                        TIMER
-                      </label>
-                      <div className="w-full py-1 px-2 rounded-lg border border-[#D4621A]/30 bg-white text-center font-mono font-bold text-xs text-[#D4621A] shadow-2xs">
-                        {formatTimer(timerSeconds)}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* ANSWERED-SPECIFIC FIELDS */}
-                  {callStatus === 'Answered' && (
-                    <>
-                      {/* ROW 2: LEAD SOURCE + DEMO STATUS + SHOP TYPE */}
-                      <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-start">
-                        <div className="md:col-span-4 space-y-1">
-                          <label className="text-[10.5px] font-bold text-black uppercase tracking-wider block">
-                            SOURCE (HOW DID YOU HEAR?)
-                          </label>
-                          <select
-                            value={leadSource}
-                            onChange={(e) => setLeadSource(e.target.value)}
-                            className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[#EA580C]/30 bg-white text-black focus:outline-none focus:border-[#EA580C] cursor-pointer"
-                          >
-                            <option value="">Select source</option>
-                            <option value="Google Search / Website">Google Search / Website</option>
-                            <option value="Instagram / Social Media">Instagram / Social Media</option>
-                            <option value="Friend / Shop Referral">Friend / Shop Referral</option>
-                            <option value="Sales Executive Outreach">Sales Executive Outreach</option>
-                            <option value="WhatsApp / SMS">WhatsApp / SMS</option>
-                            <option value="Other">Other</option>
-                          </select>
-                        </div>
-
-                        <div className="md:col-span-4 space-y-1">
-                          <label className="text-[10.5px] font-bold text-black uppercase tracking-wider block">
-                            SHOP TYPE / STALL TYPE
-                          </label>
-                          <select
-                            value={serviceType}
-                            onChange={(e) => setServiceType(e.target.value)}
-                            className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[#EA580C]/30 bg-white text-black focus:outline-none focus:border-[#EA580C] cursor-pointer"
-                          >
-                            {(['Tea Stall & Cafe', 'Food & Restaurant', 'Fast Food & Bakery', 'Juice & Snacks', 'Grocery & Retail', 'Other'] as const).map((srv) => (
-                              <option key={srv} value={srv}>{srv}</option>
-                            ))}
-                          </select>
-                        </div>
-
-                        <div className="md:col-span-4 space-y-1">
-                          <label className="text-[10.5px] font-bold text-black uppercase tracking-wider block">
-                            DEMO STATUS
-                          </label>
-                          <div className="flex items-center gap-1 flex-wrap">
-                            {(['WhatsApp Demo', 'Call Demo', 'No Demo'] as const).map((dm) => (
-                              <button
-                                key={dm}
-                                type="button"
-                                onClick={() => setDemoStatus(dm)}
-                                className={`px-2.5 py-1 rounded-full text-[11px] font-medium transition-all cursor-pointer ${
-                                  demoStatus === dm
-                                    ? 'bg-[#EA580C] text-white border border-[#EA580C]'
-                                    : 'bg-white text-black border border-[#EA580C]/30 hover:border-[#EA580C]'
-                                }`}
-                              >
-                                {dm}
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-                      </div>
-
-                      {demoStatus === 'WhatsApp Demo' && (
-                        <div className="px-3 py-2 rounded-lg border border-emerald-300 bg-emerald-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                          <span className="text-[10.5px] font-bold uppercase tracking-wider text-emerald-900 whitespace-nowrap">
-                            WhatsApp Demo Follow-up Schedule:
-                          </span>
-                          <div className="grid grid-cols-3 gap-2 flex-1 max-w-md">
-                            <input
-                              type="date"
-                              value={whatsappDemoDate}
-                              onChange={(e) => setWhatsappDemoDate(e.target.value)}
-                              className="p-1 text-[11px] rounded-md border border-emerald-300 bg-white text-black focus:outline-none focus:border-[#EA580C]"
-                              title="WhatsApp Demo Date"
-                            />
-                            <select
-                              value={whatsappDemoHour}
-                              onChange={(e) => setWhatsappDemoHour(e.target.value)}
-                              className="p-1 text-[11px] rounded-md border border-emerald-300 bg-white text-black focus:outline-none focus:border-[#EA580C] cursor-pointer"
-                              title="WhatsApp Demo Hour"
-                            >
-                              <option value="09 AM">09 AM</option>
-                              <option value="10 AM">10 AM</option>
-                              <option value="11 AM">11 AM</option>
-                              <option value="12 PM">12 PM</option>
-                              <option value="01 PM">01 PM</option>
-                              <option value="02 PM">02 PM</option>
-                              <option value="03 PM">03 PM</option>
-                              <option value="04 PM">04 PM</option>
-                              <option value="05 PM">05 PM</option>
-                              <option value="06 PM">06 PM</option>
-                              <option value="07 PM">07 PM</option>
-                              <option value="08 PM">08 PM</option>
-                            </select>
-                            <select
-                              value={whatsappDemoMin}
-                              onChange={(e) => setWhatsappDemoMin(e.target.value)}
-                              className="p-1 text-[11px] rounded-md border border-emerald-300 bg-white text-black focus:outline-none focus:border-[#EA580C] cursor-pointer"
-                              title="WhatsApp Demo Minute"
-                            >
-                              <option value="00">00 min</option>
-                              <option value="15">15 min</option>
-                              <option value="30">30 min</option>
-                              <option value="45">45 min</option>
-                            </select>
-                          </div>
-                        </div>
-                      )}
-
-                      {/* ROW 3: NOTES & CUSTOMER FEEDBACK */}
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                        <div className="space-y-1">
-                          <label className="text-[10.5px] font-bold text-black uppercase tracking-wider block">
-                            NOTES
-                          </label>
-                          <textarea
-                            rows={2}
-                            placeholder="Internal CRM notes..."
-                            value={responseNotes}
-                            onChange={(e) => setResponseNotes(e.target.value)}
-                            className="w-full p-2 text-xs rounded-lg border border-[#D4621A]/30 bg-white text-black placeholder-black/40 focus:outline-none focus:border-[#D4621A] focus:ring-1 focus:ring-[#D4621A] resize-none"
-                          />
-                        </div>
-
-                        <div className="space-y-1">
-                          <label className="text-[10.5px] font-bold text-black uppercase tracking-wider block">
-                            CUSTOMER FEEDBACK
-                          </label>
-                          <textarea
-                            rows={2}
-                            placeholder="What did the customer say?"
-                            value={customerFeedback}
-                            onChange={(e) => setCustomerFeedback(e.target.value)}
-                            className="w-full p-2 text-xs rounded-lg border border-[#D4621A]/30 bg-white text-black placeholder-black/40 focus:outline-none focus:border-[#D4621A] focus:ring-1 focus:ring-[#D4621A] resize-none"
-                          />
-                        </div>
-                      </div>
-                    </>
-                  )}
-
-                  {/* UNANSWERED FORM (NO ANSWER / NOT REACHABLE): ONLY NOTES */}
-                  {callStatus !== 'Answered' && (
-                    <div className="space-y-1">
-                      <label className="text-[10.5px] font-bold text-black uppercase tracking-wider block">
-                        NOTES
-                      </label>
-                      <textarea
-                        rows={2}
-                        placeholder="Optional notes"
-                        value={responseNotes}
-                        onChange={(e) => setResponseNotes(e.target.value)}
-                        className="w-full p-2 text-xs rounded-lg border border-[#D4621A]/30 bg-white text-black placeholder-black/40 focus:outline-none focus:border-[#D4621A] focus:ring-1 focus:ring-[#D4621A] resize-none"
-                      />
-                    </div>
-                  )}
-
-                  {/* ROW 4: RESPONSE DATE, AUTO-FILLED EMPLOYEE, AND COMPACT SCHEDULE FOLLOW-UP */}
-                  <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-start">
-                    <div className="md:col-span-3 space-y-1">
-                      <label className="text-[10.5px] font-bold text-black uppercase tracking-wider block">
-                        RESPONSE DATE
-                      </label>
-                      <input
-                        type="datetime-local"
-                        value={responseDate}
-                        onChange={(e) => setResponseDate(e.target.value)}
-                        className="w-full px-2 py-1.5 text-[11px] rounded-lg border border-[#D4621A]/30 bg-white text-black focus:outline-none focus:border-[#D4621A] font-medium"
-                      />
-                    </div>
-
-                    <div className="md:col-span-3 space-y-1">
-                      <label className="text-[10.5px] font-bold text-black uppercase tracking-wider block">
-                        EMPLOYEE (AUTO-LOGIN)
-                      </label>
-                      <div className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[#D4621A]/30 bg-amber-50/70 text-black font-semibold flex items-center gap-1.5 truncate">
-                        <User className="w-3.5 h-3.5 text-[#D4621A] shrink-0" />
-                        <span className="truncate" title={`${loggedInEmployeeName} (${user?.email || ''})`}>
-                          {loggedInEmployeeName}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="md:col-span-6 rounded-xl border border-[#D4621A]/20 bg-white/80 px-3 py-2 space-y-1.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <label className="flex items-center gap-1.5 cursor-pointer select-none">
-                          <input
-                            type="checkbox"
-                            checked={scheduleFollowUp}
-                            onChange={(e) => setScheduleFollowUp(e.target.checked)}
-                            className="w-3.5 h-3.5 rounded text-[#D4621A] accent-[#D4621A] focus:ring-[#D4621A] cursor-pointer"
-                          />
-                          <span className="text-[11px] font-bold text-black">Schedule follow-up</span>
-                        </label>
-                      </div>
-
-                      {scheduleFollowUp && (
-                        <div className="grid grid-cols-12 gap-1.5">
-                          <input
-                            type="date"
-                            value={followUpDate}
-                            onChange={(e) => setFollowUpDate(e.target.value)}
-                            className="col-span-4 px-1.5 py-1 text-[11px] rounded-md border border-[#D4621A]/30 bg-white text-black focus:outline-none focus:border-[#D4621A] cursor-pointer"
-                            title="Follow-up Date"
-                          />
-                          <select
-                            value={followUpHour}
-                            onChange={(e) => setFollowUpHour(e.target.value)}
-                            className="col-span-3 px-1.5 py-1 text-[11px] rounded-md border border-[#D4621A]/30 bg-white text-black focus:outline-none focus:border-[#D4621A] cursor-pointer"
-                            title="Follow-up Hour"
-                          >
-                            <option value="">Hr</option>
-                            <option value="09 AM">09 AM</option>
-                            <option value="10 AM">10 AM</option>
-                            <option value="11 AM">11 AM</option>
-                            <option value="12 PM">12 PM</option>
-                            <option value="01 PM">01 PM</option>
-                            <option value="02 PM">02 PM</option>
-                            <option value="03 PM">03 PM</option>
-                            <option value="04 PM">04 PM</option>
-                            <option value="05 PM">05 PM</option>
-                            <option value="06 PM">06 PM</option>
-                            <option value="07 PM">07 PM</option>
-                            <option value="08 PM">08 PM</option>
-                          </select>
-                          <select
-                            value={followUpMin}
-                            onChange={(e) => setFollowUpMin(e.target.value)}
-                            className="col-span-2 px-1 py-1 text-[11px] rounded-md border border-[#D4621A]/30 bg-white text-black focus:outline-none focus:border-[#D4621A] cursor-pointer"
-                            title="Follow-up Minute"
-                          >
-                            <option value="">Min</option>
-                            <option value="00">00</option>
-                            <option value="15">15</option>
-                            <option value="30">30</option>
-                            <option value="45">45</option>
-                          </select>
-                          <select
-                            value={followUpPriority}
-                            onChange={(e) => setFollowUpPriority(e.target.value)}
-                            className="col-span-3 px-1.5 py-1 text-[11px] rounded-md border border-[#D4621A]/30 bg-white text-black focus:outline-none focus:border-[#D4621A] cursor-pointer"
-                            title="Priority"
-                          >
-                            <option value="Low">Low</option>
-                            <option value="Medium">Medium</option>
-                            <option value="High">High</option>
-                            <option value="Urgent">Urgent</option>
-                          </select>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  {responseFormError && (
-                    <div className="px-3 py-1.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
-                      {responseFormError}
-                    </div>
-                  )}
-                </form>
-              </div>
-
-              {/* Pinned Always-Visible Footer Actions */}
-              <div className="px-5 py-2.5 bg-white border-t border-[#D4621A]/20 flex items-center justify-between gap-2.5 shrink-0">
-                <span className="text-[11px] text-black/60 font-medium hidden sm:inline">
-                  Recording as <strong className="text-black">{loggedInEmployeeName}</strong>
-                </span>
-                <div className="flex items-center gap-2.5 ml-auto">
-                  <button
-                    type="button"
-                    onClick={() => setIsAddResponseOpen(false)}
-                    className="px-5 py-1.5 rounded-lg text-xs font-semibold text-black/75 bg-[#F8F3F0] border border-[#D4621A]/30 hover:bg-[#D4621A]/10 transition-colors cursor-pointer"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    form="add-response-form"
-                    disabled={isSavingResponse}
-                    className="px-6 py-1.5 rounded-lg text-xs font-bold text-white bg-[#D4621A] hover:bg-[#bf5312] shadow-xs transition-colors cursor-pointer disabled:opacity-50"
-                  >
-                    {isSavingResponse ? 'Saving...' : 'Save'}
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        );
-      })()}
+      {/* 5. SHARED ANT DESIGN TWO-PANE ADD RESPONSE MODAL (IronDrobe Parity) */}
+      <CustomerResponseModal
+        open={isAddResponseOpen}
+        shopId={shop.id}
+        shopName={shop.name}
+        ownerName={ownerProfile?.full_name || ''}
+        customerCode={`TS${shop.id.replace(/[^0-9]/g, '').slice(0, 10) || shop.id.slice(0, 8).toUpperCase()}`}
+        phone={ownerProfile?.phone || shop.phone || ''}
+        defaultBusinessType={shop.shop_type || ''}
+        previousResponses={callResponses.map((cr) => ({
+          id: cr.id,
+          shop_id: shop.id,
+          shop_name: shop.name,
+          employee_name: cr.recordedBy || cr.contactPerson || 'Admin Team',
+          response_type: cr.type || 'Answered',
+          outcome: cr.outcome || 'Positive',
+          sentiment: cr.outcome || 'Positive',
+          deal_tier: cr.dealTier,
+          notes: cr.notes || '',
+          customer_feedback: cr.customerFeedback,
+          lead_source: cr.leadSource,
+          demo_status: cr.demoStatus,
+          whatsapp_demo_date: cr.whatsappDemoDate,
+          whatsapp_demo_hour: cr.whatsappDemoHour,
+          whatsapp_demo_min: cr.whatsappDemoMin,
+          timer_duration: cr.duration,
+          follow_up_date: cr.followUpDate,
+          follow_up_priority: cr.priority,
+          created_at: cr.date,
+        }))}
+        loggedInEmployeeName={loggedInEmployeeName}
+        loggedInEmployeeEmail={loggedInEmployeeAccount?.email || user?.email || ''}
+        showMarkIncomplete={false}
+        onClose={() => setIsAddResponseOpen(false)}
+        onSaved={(saved) => {
+          const newEntry: CallResponse = {
+            id: saved.id || `resp-${Date.now()}`,
+            date: saved.created_at || new Date().toISOString(),
+            type: saved.response_type || 'Answered',
+            outcome: saved.outcome || 'Positive',
+            dealTier: saved.deal_tier as any,
+            contactPerson: saved.employee_name || loggedInEmployeeName,
+            notes: saved.notes || '',
+            customerFeedback: saved.customer_feedback,
+            leadSource: saved.lead_source,
+            demoStatus: saved.demo_status,
+            whatsappDemoDate: saved.whatsapp_demo_date,
+            whatsappDemoHour: saved.whatsapp_demo_hour,
+            whatsappDemoMin: saved.whatsapp_demo_min,
+            serviceType: saved.business_type || saved.service_type,
+            followUpDate: saved.follow_up_date,
+            recordedBy: saved.employee_name || loggedInEmployeeName,
+            duration: saved.timer_duration,
+            priority: saved.follow_up_priority,
+          };
+          setCallResponses((prev) => [newEntry, ...prev]);
+          try {
+            window.dispatchEvent(new CustomEvent('counterpro_call_response_added', { detail: saved }));
+          } catch {
+            // ignore
+          }
+          setIsAddResponseOpen(false);
+          if (onRefresh) onRefresh();
+        }}
+      />
     </div>
   );
 };

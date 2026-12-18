@@ -18,6 +18,7 @@ import { getShopSubscriptionState } from '../../utils/subscriptionStatus';
 import { SubscriptionStatusIcon } from '../common/SubscriptionStatusIcon';
 import { SortableTh } from '../common/SortableTh';
 import { nextSortState, sortByAccessors, TableSortState } from '../../utils/tableSort';
+import { Button, Input } from 'antd';
 
 interface DailyBillsViewProps {
   bills: Bill[];
@@ -573,22 +574,23 @@ export function DailyBillsView({
         </div>
 
         <div className="flex items-center gap-2 self-start sm:self-auto">
-          <button
+          <Button
+            size="small"
+            icon={<RotateCcw className="w-3.5 h-3.5 text-[#EA580C]" />}
             onClick={() => (onRefresh ? onRefresh() : window.location.reload())}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-300 hover:border-slate-400 text-slate-700 text-xs font-semibold rounded-lg shadow-2xs transition-colors cursor-pointer"
             title="Refresh Data"
           >
-            <RotateCcw className="w-3.5 h-3.5 text-[#D4621A]" />
-            <span>Refresh</span>
-          </button>
+            Refresh
+          </Button>
 
-          <button
+          <Button
+            size="small"
+            type="primary"
+            icon={<Download className="w-3.5 h-3.5" />}
             onClick={handleExportCSV}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-[#EA580C] hover:bg-[#C2410C] text-white text-xs font-bold rounded-lg shadow-2xs transition-colors cursor-pointer"
           >
-            <Download className="w-3.5 h-3.5 text-white" />
-            <span>Export Excel</span>
-          </button>
+            Export Excel
+          </Button>
         </div>
       </div>
 
@@ -701,16 +703,15 @@ export function DailyBillsView({
 
           <div className="flex items-center gap-2 flex-wrap">
             {/* Search input */}
-            <div className="relative">
-              <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-              <input
-                type="text"
-                placeholder="Search shop, phone, city..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-8 pr-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-teal-600 shadow-2xs"
-              />
-            </div>
+            <Input
+              size="small"
+              allowClear
+              prefix={<Search className="w-3.5 h-3.5 text-slate-400" />}
+              placeholder="Search shop, phone, city..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              style={{ width: 210 }}
+            />
 
             {/* Month Filter Pills */}
             <div className="flex items-center gap-1.5 flex-wrap">
@@ -740,18 +741,18 @@ export function DailyBillsView({
             </div>
 
             {/* Export CSV Button */}
-            <button
+            <Button
+              size="small"
+              icon={<Download className="w-3.5 h-3.5 text-[#EA580C]" />}
               onClick={handleExportCSV}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#EA580C]/40 bg-white hover:bg-[#FFEDD5] text-black text-xs font-bold shadow-2xs transition-colors cursor-pointer hover:border-[#EA580C]"
             >
-              <Download className="w-3.5 h-3.5 text-[#EA580C]" />
-              <span>Export CSV</span>
-            </button>
+              Export CSV
+            </Button>
           </div>
         </div>
 
         {/* 4. DAILY BREAKDOWN TABLE */}
-        <div className="bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden">
+        <div className="crm-panel overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-xs text-left">
               <thead>

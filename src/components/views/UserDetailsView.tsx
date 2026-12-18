@@ -8,6 +8,7 @@ import { getShopSubscriptionState, resolveShopOwnerName } from '../../utils/subs
 import { SubscriptionStatusIcon, SubscriptionBadgeLegend } from '../common/SubscriptionStatusIcon';
 import { SortableTh } from '../common/SortableTh';
 import { nextSortState, sortByAccessors, TableSortState } from '../../utils/tableSort';
+import { Button } from 'antd';
 
 interface UserDetailsViewProps {
   shops: Shop[];
@@ -281,18 +282,12 @@ export function UserDetailsView({
 
           <div className="flex items-center gap-2.5 flex-wrap shrink-0">
             <SubscriptionBadgeLegend />
-            <button
-              onClick={handleExportExcel}
-              className="px-3.5 py-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700 transition-colors shadow-2xs cursor-pointer"
-            >
+            <Button size="small" onClick={handleExportExcel}>
               Export Excel
-            </button>
-            <button
-              onClick={handleExportCSV}
-              className="px-3.5 py-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700 transition-colors shadow-2xs cursor-pointer"
-            >
+            </Button>
+            <Button size="small" onClick={handleExportCSV}>
               Export CSV
-            </button>
+            </Button>
           </div>
         </div>
 

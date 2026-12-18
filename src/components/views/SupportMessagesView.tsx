@@ -23,6 +23,7 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { getShopSubscriptionState } from '../../utils/subscriptionStatus';
 import { SubscriptionStatusIcon } from '../common/SubscriptionStatusIcon';
+import { Button, Input, Select } from 'antd';
 import { SortableTh } from '../common/SortableTh';
 import { nextSortState, sortByAccessors, TableSortState } from '../../utils/tableSort';
 
@@ -330,63 +331,65 @@ export const SupportMessagesView: React.FC<SupportMessagesViewProps> = ({
 
         <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
           {/* Search Input */}
-          <div className="relative">
-            <Search className="w-3.5 h-3.5 text-neutral-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search phone, shop, message..."
-              className="text-xs pl-8 pr-3 py-1.5 w-48 sm:w-56 rounded-lg border border-neutral-300 bg-white text-neutral-800 placeholder:text-neutral-400 focus:outline-none focus:border-[#D4621A] shadow-2xs"
-            />
-          </div>
+          <Input
+            size="small"
+            allowClear
+            prefix={<Search className="w-3.5 h-3.5 text-slate-400" />}
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search phone, shop, message..."
+            style={{ width: 220 }}
+          />
 
-          {/* Status Filter Dropdown (matching reference) */}
-          <select
+          {/* Status Filter Dropdown */}
+          <Select
+            size="small"
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="text-xs px-3 py-1.5 rounded-lg border border-neutral-300 bg-white text-neutral-800 font-medium focus:outline-none cursor-pointer shadow-2xs"
-          >
-            <option value="all">All tickets</option>
-            <option value="open">Open</option>
-            <option value="in_progress">In progress</option>
-            <option value="hold">Hold</option>
-            <option value="resolved">Resolved</option>
-          </select>
+            onChange={(val) => setStatusFilter(val)}
+            style={{ minWidth: 130 }}
+            options={[
+              { value: 'all', label: 'All tickets' },
+              { value: 'open', label: 'Open' },
+              { value: 'in_progress', label: 'In progress' },
+              { value: 'hold', label: 'Hold' },
+              { value: 'resolved', label: 'Resolved' },
+            ]}
+          />
 
           {/* Refresh Button */}
-          <button
+          <Button
+            size="small"
+            icon={<RotateCcw className="w-3.5 h-3.5 text-[#EA580C]" />}
             onClick={() => (onRefresh ? onRefresh() : window.location.reload())}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-neutral-300 hover:border-neutral-400 text-neutral-700 text-xs font-semibold rounded-lg shadow-2xs transition-colors cursor-pointer"
             title="Refresh Tickets"
           >
-            <RotateCcw className="w-3.5 h-3.5" />
-            <span>Refresh</span>
-          </button>
+            Refresh
+          </Button>
 
           {/* New Ticket Button */}
-          <button
+          <Button
+            size="small"
+            type="primary"
+            icon={<Plus className="w-3.5 h-3.5" />}
             onClick={() => setIsNewTicketOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#D4621A] hover:bg-[#bf5312] text-white text-xs font-semibold rounded-lg shadow-2xs transition-colors cursor-pointer"
           >
-            <Plus className="w-3.5 h-3.5" />
-            <span>New ticket</span>
-          </button>
+            New ticket
+          </Button>
         </div>
       </div>
 
       {/* 2. TABLE CONTAINER & INSTRUCTION BANNER */}
-      <div className="bg-[#F8F3F0] rounded-2xl border border-[#D4621A]/20 shadow-2xs overflow-hidden">
+      <div className="crm-panel overflow-hidden">
         {/* Instruction Subheader */}
-        <div className="p-4 px-5 border-b border-[#D4621A]/15 bg-[#D4621A]/5 text-xs text-black/70">
-          Showing {filteredMessages.length} of {counts.total}. Tap a message or <span className="font-semibold text-black">View message</span> to read the full text.
+        <div className="p-3.5 px-5 border-b border-slate-200 bg-slate-50/70 text-xs text-slate-600">
+          Showing {filteredMessages.length} of {counts.total}. Tap a message or <span className="font-semibold text-slate-900">View message</span> to read the full text.
         </div>
 
         {/* 3. SUPPORT TICKETS TABLE */}
         <div className="overflow-x-auto">
           <table className="w-full text-xs text-left">
             <thead>
-              <tr className="border-b border-[#D4621A]/15 text-[10px] font-bold uppercase tracking-wider text-black/70 bg-[#D4621A]/10 font-mono">
+              <tr className="border-b border-slate-200 text-[10.5px] font-bold uppercase tracking-wider text-slate-500 bg-slate-50/80">
                 <SortableTh label="USER" sortKey="user" sort={tableSort} onSort={(k, d) => setTableSort((s) => nextSortState(s, k, d))} defaultDir="asc" className="py-3 px-4" />
                 <SortableTh label="PHONE" sortKey="phone" sort={tableSort} onSort={(k, d) => setTableSort((s) => nextSortState(s, k, d))} defaultDir="asc" className="py-3 px-3" />
                 <SortableTh label="SHOP" sortKey="shop" sort={tableSort} onSort={(k, d) => setTableSort((s) => nextSortState(s, k, d))} defaultDir="asc" className="py-3 px-3" />

@@ -44,6 +44,7 @@ import {
   Filter,
   Zap,
 } from 'lucide-react';
+import { Button, Tag } from 'antd';
 import { SortableTh } from '../common/SortableTh';
 import { nextSortState, sortByAccessors, TableSortState } from '../../utils/tableSort';
 
@@ -711,7 +712,7 @@ export function BroadcastNotificationsView({
   return (
     <div className="flex flex-col gap-4">
       {/* ==================== TOP NAVIGATION HEADER ==================== */}
-      <div className="bg-white rounded-xl shadow-xs p-3.5 sm:p-4 border border-neutral-200/80 flex items-center justify-between flex-wrap gap-3">
+      <div className="crm-panel p-3.5 sm:p-4 flex items-center justify-between flex-wrap gap-3">
         <div className="flex items-center gap-2.5">
           <div className="w-8 h-8 rounded-lg bg-[#EA580C]/10 text-[#EA580C] flex items-center justify-center font-bold">
             <Radio className="w-4 h-4" />
@@ -777,15 +778,15 @@ export function BroadcastNotificationsView({
             </button>
           </div>
 
-          <button
+          <Button
+            size="small"
+            loading={isLoading}
             onClick={loadData}
-            disabled={isLoading}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-neutral-100 hover:bg-neutral-200 text-neutral-700 transition-colors cursor-pointer"
+            icon={!isLoading ? <RefreshCw className="w-3.5 h-3.5 text-[#EA580C]" /> : undefined}
             title="Refresh Ledger"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
-            <span className="hidden sm:inline">Sync</span>
-          </button>
+            Sync
+          </Button>
         </div>
       </div>
 

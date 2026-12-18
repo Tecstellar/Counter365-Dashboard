@@ -41,17 +41,17 @@ export const ShopDetailDrawer: React.FC<ShopDetailDrawerProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-40 bg-black/55 backdrop-blur-xs flex justify-end animate-in fade-in duration-150"
+      className="fixed inset-0 z-40 bg-black/55 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 animate-in fade-in duration-150"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-6xl h-full bg-[#F8F3F0] shadow-2xl border-l border-[#EA580C]/20 flex flex-col overflow-hidden"
+        className="w-full max-w-6xl h-[90vh] bg-[#F1F5F9] rounded-2xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="px-5 py-3 bg-[#181311] text-white flex items-center justify-between shrink-0 border-b border-white/10">
           <div className="min-w-0">
             <div className="text-[10px] font-bold uppercase tracking-wider text-[#EA580C]">
-              COUNTER365 SHOP DETAIL DRAWER
+              COUNTER365 SHOP OVERVIEW POPUP
             </div>
             <h2 className="text-sm sm:text-base font-bold text-white truncate m-0">
               {shop.name} <span className="text-stone-400 font-normal text-xs">({shop.city || 'Tamil Nadu'})</span>

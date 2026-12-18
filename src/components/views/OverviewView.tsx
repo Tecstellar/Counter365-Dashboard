@@ -19,7 +19,6 @@ import {
   RotateCcw,
   Check,
   ChevronDown,
-  ArrowUpDown,
   ArrowUp,
   ArrowDown,
   Printer,
@@ -51,8 +50,9 @@ import {
   resolveEffectiveCallResponse,
 } from '../../services/responseService';
 import { getShopSubscriptionState, resolveShopOwnerName } from '../../utils/subscriptionStatus';
-import { SubscriptionStatusIcon, SubscriptionBadgeLegend } from '../common/SubscriptionStatusIcon';
+import { SubscriptionStatusIcon } from '../common/SubscriptionStatusIcon';
 import { isShopTestAccount, markShopAsTestAccount } from '../../services/testAccountsService';
+import { Button, Dropdown, Input, Modal, Select, Tag } from 'antd';
 
 interface OverviewViewProps {
   shops: Shop[];
@@ -80,6 +80,8 @@ export type OverviewFilterType =
   | 'inactive'
   | 'free_plan'
   | 'pro_plan'
+  | 'responded'
+  | 'yet_to_call'
   | 'positive'
   | 'hot_deal'
   | 'negative'
@@ -473,7 +475,11 @@ export function OverviewView({
   const totalPositive = shopDataList.filter((s) => s.responseCategory === 'Positive').length;
   const totalHotDeal = shopDataList.filter((s) => s.isHotDeal).length;
   const totalNegative = shopDataList.filter((s) => s.responseCategory === 'Negative').length;
+  const totalResponded = totalPositive + totalNegative;
   const totalNoResponse = shopDataList.filter((s) => s.responseCategory === 'No Response').length;
+  const totalYetToCall = shopDataList.filter((s) => !s.latestResponse).length;
+  const positivePct = totalRegistered > 0 ? ((totalPositive / totalRegistered) * 100).toFixed(1) : '0.0';
+  const negativePct = totalRegistered > 0 ? ((totalNegative / totalRegistered) * 100).toFixed(1) : '0.0';
   const totalFollowUps = shopDataList.filter((s) => s.hasFollowUp).length;
   const shopsWithBills = shopDataList.filter((s) => s.orderCount > 0).length;
   const shopsZeroBills = shopDataList.filter((s) => s.orderCount === 0).length;
@@ -526,6 +532,8 @@ export function OverviewView({
         if (activeFilter === 'inactive' && item.isActive) return false;
         if (activeFilter === 'free_plan' && item.isPro) return false;
         if (activeFilter === 'pro_plan' && !item.isPro) return false;
+        if (activeFilter === 'responded' && item.responseCategory !== 'Positive' && item.responseCategory !== 'Negative') return false;
+        if (activeFilter === 'yet_to_call' && Boolean(item.latestResponse)) return false;
         if (activeFilter === 'positive' && item.responseCategory !== 'Positive') return false;
         if (activeFilter === 'hot_deal' && !item.isHotDeal) return false;
         if (activeFilter === 'negative' && item.responseCategory !== 'Negative') return false;
@@ -678,11 +686,13 @@ export function OverviewView({
     <div className="flex flex-col gap-4 font-sans select-none">
       {/* 1. Header Title */}
       <div className="flex items-center justify-between gap-2 flex-wrap">
-        <div className="flex items-center gap-2">
-          <h2 className="text-[20px] sm:text-[22px] font-bold text-slate-900 m-0 tracking-tight">Overview &amp; Shops Directory</h2>
-          <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#EA580C]/10 text-[#EA580C] border border-[#EA580C]/30 font-mono tabular-nums">
+        <div className="flex items-center gap-2.5">
+          <h2 className="text-[20px] sm:text-[22px] font-bold text-slate-900 m-0 tracking-tight">
+            Overview &amp; Shops Directory
+          </h2>
+          <Tag color="orange" style={{ margin: 0, fontWeight: 700, fontSize: 12 }}>
             {totalRegistered} Registered Shops
-          </span>
+          </Tag>
         </div>
       </div>
 
@@ -702,26 +712,30 @@ export function OverviewView({
 
         <button
           onClick={() => handlePillClick('active')}
-          className={`px-3 py-1.5 rounded-full text-[12px] transition-all cursor-pointer border ${
+          className={`px-3 py-1.5 rounded-full text-[12px] transition-all cursor-pointer border inline-flex items-center gap-1.5 ${
             activeFilter === 'active'
               ? 'bg-[#EA580C] text-white border-[#EA580C] shadow-xs font-bold'
               : 'bg-white border-[#EA580C]/30 text-black hover:bg-[#FFEDD5] hover:border-[#EA580C] font-bold shadow-2xs'
           }`}
           title="Filter active shops"
         >
-          Active <strong className={`ml-1 font-mono tabular-nums ${activeFilter === 'active' ? 'text-white' : 'text-black'}`}>{totalActive.toLocaleString()}</strong>
+          <SubscriptionStatusIcon state="active" size="xs" />
+          <span>Active</span>
+          <strong className={`font-mono tabular-nums ${activeFilter === 'active' ? 'text-white' : 'text-black'}`}>{totalActive.toLocaleString()}</strong>
         </button>
 
         <button
           onClick={() => handlePillClick('inactive')}
-          className={`px-3 py-1.5 rounded-full text-[12px] transition-all cursor-pointer border ${
+          className={`px-3 py-1.5 rounded-full text-[12px] transition-all cursor-pointer border inline-flex items-center gap-1.5 ${
             activeFilter === 'inactive'
               ? 'bg-[#EA580C] text-white border-[#EA580C] shadow-xs font-bold'
               : 'bg-white border-[#EA580C]/30 text-black hover:bg-[#FFEDD5] hover:border-[#EA580C] font-bold shadow-2xs'
           }`}
           title="Filter inactive shops"
         >
-          Inactive <strong className={`ml-1 font-mono tabular-nums ${activeFilter === 'inactive' ? 'text-white' : 'text-black'}`}>{totalInactive.toLocaleString()}</strong>
+          <SubscriptionStatusIcon state="inactive" size="xs" />
+          <span>Inactive</span>
+          <strong className={`font-mono tabular-nums ${activeFilter === 'inactive' ? 'text-white' : 'text-black'}`}>{totalInactive.toLocaleString()}</strong>
         </button>
 
         <button
@@ -753,11 +767,12 @@ export function OverviewView({
           className={`px-3 py-1.5 rounded-full text-[12px] transition-all cursor-pointer border ${
             activeFilter === 'positive'
               ? 'bg-[#EA580C] text-white border-[#EA580C] shadow-xs font-bold'
-              : 'bg-white border-[#EA580C]/30 text-black hover:bg-[#FFEDD5] hover:border-[#EA580C] font-bold shadow-2xs'
+              : 'bg-white border-emerald-200 text-emerald-800 hover:bg-emerald-50 hover:border-emerald-400 font-bold shadow-2xs'
           }`}
           title="Filter shops with positive response"
         >
-          Positive <strong className={`ml-1 font-mono tabular-nums ${activeFilter === 'positive' ? 'text-white' : 'text-black'}`}>{totalPositive.toLocaleString()}</strong>
+          Positive <strong className={`ml-1 font-mono tabular-nums ${activeFilter === 'positive' ? 'text-white' : 'text-emerald-700'}`}>{positivePct}%</strong>{' '}
+          <span className={`font-mono tabular-nums text-[11px] ${activeFilter === 'positive' ? 'text-white/90' : 'text-emerald-700/80'}`}>({totalPositive.toLocaleString()})</span>
         </button>
 
         <button
@@ -780,12 +795,37 @@ export function OverviewView({
           onClick={() => handlePillClick('negative')}
           className={`px-3 py-1.5 rounded-full text-[12px] transition-all cursor-pointer border ${
             activeFilter === 'negative'
-              ? 'bg-[#EA580C] text-white border-[#EA580C] shadow-xs font-bold'
-              : 'bg-white border-[#EA580C]/30 text-black hover:bg-[#FFEDD5] hover:border-[#EA580C] font-bold shadow-2xs'
+              ? 'bg-rose-600 text-white border-rose-600 shadow-xs font-bold'
+              : 'bg-white border-rose-200 text-rose-800 hover:bg-rose-50 hover:border-rose-400 font-bold shadow-2xs'
           }`}
           title="Filter shops with negative response"
         >
-          Negative <strong className={`ml-1 font-mono tabular-nums ${activeFilter === 'negative' ? 'text-white' : 'text-black'}`}>{totalNegative.toLocaleString()}</strong>
+          Negative <strong className={`ml-1 font-mono tabular-nums ${activeFilter === 'negative' ? 'text-white' : 'text-rose-700'}`}>{negativePct}%</strong>{' '}
+          <span className={`font-mono tabular-nums text-[11px] ${activeFilter === 'negative' ? 'text-white/90' : 'text-rose-700/80'}`}>({totalNegative.toLocaleString()})</span>
+        </button>
+
+        <button
+          onClick={() => handlePillClick('responded')}
+          className={`px-3 py-1.5 rounded-full text-[12px] transition-all cursor-pointer border ${
+            activeFilter === 'responded'
+              ? 'bg-[#EA580C] text-white border-[#EA580C] shadow-xs font-bold'
+              : 'bg-white border-[#EA580C]/30 text-black hover:bg-[#FFEDD5] hover:border-[#EA580C] font-bold shadow-2xs'
+          }`}
+          title="Filter shops that responded (Positive or Negative)"
+        >
+          Responded <strong className={`ml-1 font-mono tabular-nums ${activeFilter === 'responded' ? 'text-white' : 'text-black'}`}>{totalResponded.toLocaleString()}</strong>
+        </button>
+
+        <button
+          onClick={() => handlePillClick('yet_to_call')}
+          className={`px-3 py-1.5 rounded-full text-[12px] transition-all cursor-pointer border ${
+            activeFilter === 'yet_to_call'
+              ? 'bg-[#EA580C] text-white border-[#EA580C] shadow-xs font-bold'
+              : 'bg-white border-[#EA580C]/30 text-black hover:bg-[#FFEDD5] hover:border-[#EA580C] font-bold shadow-2xs'
+          }`}
+          title="Filter shops yet to call"
+        >
+          Yet to call <strong className={`ml-1 font-mono tabular-nums ${activeFilter === 'yet_to_call' ? 'text-white' : 'text-black'}`}>{totalYetToCall.toLocaleString()}</strong>
         </button>
 
         <button
@@ -810,6 +850,18 @@ export function OverviewView({
           title="Filter shops with scheduled follow-ups"
         >
           Follow-ups <strong className={`ml-1 font-mono tabular-nums ${activeFilter === 'follow_ups' ? 'text-white' : 'text-black'}`}>{totalFollowUps.toLocaleString()}</strong>
+        </button>
+
+        <button
+          onClick={() => handlePillClick('with_customers')}
+          className={`px-3 py-1.5 rounded-full text-[12px] transition-all cursor-pointer border ${
+            activeFilter === 'with_customers'
+              ? 'bg-[#EA580C] text-white border-[#EA580C] shadow-xs font-bold'
+              : 'bg-white border-[#EA580C]/30 text-black hover:bg-[#FFEDD5] hover:border-[#EA580C] font-bold shadow-2xs'
+          }`}
+          title="Filter shops with added customers"
+        >
+          Customers Added <strong className={`ml-1 font-mono tabular-nums ${activeFilter === 'with_customers' ? 'text-white' : 'text-black'}`}>{totalCustomersAdded.toLocaleString()}</strong>
         </button>
 
         <button
@@ -862,113 +914,89 @@ export function OverviewView({
       </div>
 
       {/* 5. Live Search Input */}
-      <div className="relative">
-        <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-        <input
-          type="text"
-          placeholder="Search shop name, owner, phone, city, or ID..."
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          className="w-full pl-10 pr-4 py-2 rounded-xl border border-gray-200 bg-white text-xs text-gray-900 placeholder:text-gray-400 focus:outline-hidden focus:border-[#EA580C] transition-colors shadow-2xs"
-        />
-      </div>
+      <Input
+        allowClear
+        size="middle"
+        prefix={<Search className="w-4 h-4 text-slate-400" />}
+        placeholder="Search shop name, owner, phone, city, or ID..."
+        value={searchQuery}
+        onChange={(e) => setSearchQuery(e.target.value)}
+      />
 
       {/* 6. Action Filter Bar */}
       <div className="flex items-center justify-between flex-wrap gap-2 text-xs">
         <div className="flex items-center gap-2 flex-wrap">
-          {/* Shop View Presets Dropdown (IronDrobe Parity) */}
-          <div className="flex items-center gap-1.5 px-3 py-1 rounded-full border border-[#EA580C]/40 bg-white text-black shadow-2xs">
-            <span className="text-[11px] font-bold text-[#C2410C]">Shop view:</span>
-            <select
-              value={activeFilter}
-              onChange={(e) => handlePillClick(e.target.value as OverviewFilterType)}
-              className="text-xs font-bold text-black bg-transparent focus:outline-none cursor-pointer"
-            >
-              <option value="all">All shops ({totalRegistered})</option>
-              <option value="using_now">Using now (Live / Today)</option>
-              <option value="new_signups">New signups (Last 7 days)</option>
-              <option value="active">Active ({totalActive})</option>
-              <option value="inactive">Inactive ({totalInactive})</option>
-              <option value="pro_plan">Pro Plan ({totalProPlan})</option>
-              <option value="free_plan">Free Plan ({totalFreePlan})</option>
-              <option value="lt_10_bills">&lt; 10 Bills ({shopsLt10Bills})</option>
-              <option value="high_orders">10+ Bills ({shopsHighOrders})</option>
-              <option value="with_bills">With Bills ({shopsWithBills})</option>
-              <option value="zero_bills">Zero Bills ({shopsZeroBills})</option>
-              <option value="near_limit">Near Limit &gt;80 ({shopsNearLimit})</option>
-              <option value="positive">Positive ({totalPositive})</option>
-              <option value="hot_deal">Hot Deal ({totalHotDeal})</option>
-              <option value="negative">Negative ({totalNegative})</option>
-              <option value="no_response">No Response ({totalNoResponse})</option>
-              <option value="follow_ups">Follow-ups ({totalFollowUps})</option>
-              <option value="with_customers">Has Customers ({shopsWithCustomersCount})</option>
-              <option value="printer_enabled">Thermal Printer ({totalPrintersSetup})</option>
-              <option value="gst_enabled">GST Enabled ({totalGstEnabled})</option>
-            </select>
-          </div>
+          {/* Shop View Presets Dropdown (Ant Select) */}
+          <Select
+            size="small"
+            value={activeFilter}
+            onChange={(val) => handlePillClick(val as OverviewFilterType)}
+            style={{ minWidth: 210 }}
+            options={[
+              { value: 'all', label: `All shops (${totalRegistered})` },
+              { value: 'using_now', label: 'Using now (Live / Today)' },
+              { value: 'new_signups', label: 'New signups (Last 7 days)' },
+              { value: 'active', label: `Active (${totalActive})` },
+              { value: 'inactive', label: `Inactive (${totalInactive})` },
+              { value: 'pro_plan', label: `Pro Plan (${totalProPlan})` },
+              { value: 'free_plan', label: `Free Plan (${totalFreePlan})` },
+              { value: 'lt_10_bills', label: `< 10 Bills (${shopsLt10Bills})` },
+              { value: 'high_orders', label: `10+ Bills (${shopsHighOrders})` },
+              { value: 'with_bills', label: `With Bills (${shopsWithBills})` },
+              { value: 'zero_bills', label: `Zero Bills (${shopsZeroBills})` },
+              { value: 'near_limit', label: `Near Limit >80 (${shopsNearLimit})` },
+              { value: 'responded', label: `Responded (${totalResponded})` },
+              { value: 'yet_to_call', label: `Yet to call (${totalYetToCall})` },
+              { value: 'positive', label: `Positive (${totalPositive})` },
+              { value: 'hot_deal', label: `Hot Deal (${totalHotDeal})` },
+              { value: 'negative', label: `Negative (${totalNegative})` },
+              { value: 'no_response', label: `No Response (${totalNoResponse})` },
+              { value: 'follow_ups', label: `Follow-ups (${totalFollowUps})` },
+              { value: 'with_customers', label: `Has Customers (${shopsWithCustomersCount})` },
+              { value: 'printer_enabled', label: `Thermal Printer (${totalPrintersSetup})` },
+              { value: 'gst_enabled', label: `GST Enabled (${totalGstEnabled})` },
+            ]}
+          />
 
-          <button
+          <Button
+            size="small"
+            type="primary"
+            icon={<RotateCcw className="w-3.5 h-3.5" />}
             onClick={() => {
               setActiveFilter('all');
               setSelectedGeography('all');
               setSearchQuery('');
             }}
-            className="flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#EA580C] hover:bg-[#C2410C] text-white font-bold transition-all cursor-pointer shadow-xs border border-[#C2410C]"
           >
-            <RotateCcw className="w-3.5 h-3.5 text-white" />
-            <span className="font-bold text-white">Reset filters</span>
-          </button>
+            Reset filters
+          </Button>
 
-          <button
+          <Button
+            size="small"
+            icon={<Download className="w-3.5 h-3.5 text-[#EA580C]" />}
             onClick={handleExportExcel}
-            className="flex items-center gap-1.5 px-4 py-1.5 rounded-full border border-[#EA580C]/40 bg-white hover:bg-[#FFEDD5] hover:border-[#EA580C] text-black font-bold transition-all cursor-pointer shadow-2xs group"
           >
-            <Download className="w-3.5 h-3.5 text-[#EA580C]" />
-            <span className="font-bold text-black">Export Excel</span>
-          </button>
+            Export Excel
+          </Button>
 
           {/* Geography Filter */}
-          <div className="relative">
-            <button
-              onClick={() => setIsGeoDropdownOpen(!isGeoDropdownOpen)}
-              className="flex items-center gap-1.5 px-4 py-1.5 rounded-full border border-[#EA580C]/40 text-black hover:bg-[#FFEDD5] hover:border-[#EA580C] font-bold transition-all cursor-pointer bg-white shadow-2xs"
-            >
-              <MapPin className="w-3.5 h-3.5 text-[#EA580C]" />
-              <span className="font-bold text-black">
-                {selectedGeography === 'all'
-                  ? 'Geography'
-                  : geographyOptions.find((g) => g.id === selectedGeography)?.label || selectedGeography}
-              </span>
-              <ChevronDown className="w-3 h-3 text-[#EA580C]" />
-            </button>
-
-            {isGeoDropdownOpen && (
-              <div className="absolute left-0 mt-1 w-52 bg-white border border-gray-200 rounded-xl shadow-lg p-1.5 z-40 animate-in fade-in zoom-in-95">
-                {geographyOptions.map((opt) => (
-                  <button
-                    key={opt.id}
-                    onClick={() => {
-                      setSelectedGeography(opt.id);
-                      setIsGeoDropdownOpen(false);
-                      onShowToast?.(`Filtered to ${opt.label}`);
-                    }}
-                    className={`w-full text-left px-3 py-1.5 rounded-lg text-xs transition-colors cursor-pointer flex items-center justify-between ${
-                      selectedGeography === opt.id
-                        ? 'bg-[#FFEDD5] text-[#C2410C] font-bold'
-                        : 'text-gray-700 hover:bg-gray-50'
-                    }`}
-                  >
-                    <span>{opt.label}</span>
-                    {selectedGeography === opt.id && <Check className="w-3.5 h-3.5 text-[#EA580C]" />}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
+          <Select
+            size="small"
+            value={selectedGeography}
+            onChange={(val) => {
+              setSelectedGeography(val);
+              const matched = geographyOptions.find((g) => g.id === val);
+              onShowToast?.(`Filtered to ${matched?.label || val}`);
+            }}
+            style={{ minWidth: 165 }}
+            options={geographyOptions.map((opt) => ({
+              value: opt.id,
+              label: opt.id === 'all' ? 'Geography: All Regions' : opt.label,
+            }))}
+          />
         </div>
 
         <div className="flex items-center gap-3 flex-wrap">
-          <SubscriptionBadgeLegend />
           <div className="text-xs text-gray-500 font-medium">
             Showing <strong className="text-gray-900 font-mono tabular-nums">{filteredShops.length}</strong> of <span className="font-mono tabular-nums">{totalRegistered}</span> shops
           </div>
@@ -976,7 +1004,7 @@ export function OverviewView({
       </div>
 
       {/* 7. The Data Table (Real Counter 365 Columns) */}
-      <div className="bg-white rounded-lg border border-slate-200/80 shadow-2xs overflow-hidden">
+      <div className="crm-panel overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
@@ -987,7 +1015,7 @@ export function OverviewView({
                 >
                   <div className="flex items-center gap-1">
                     <span>Owner</span>
-                    {sortCol === 'name' ? (sortDirection === 'desc' ? <ArrowDown className="w-3 h-3 text-[#EA580C]" /> : <ArrowUp className="w-3 h-3 text-[#EA580C]" />) : <ArrowUpDown className="w-3 h-3 text-slate-400" />}
+                    {sortCol === 'name' ? (sortDirection === 'desc' ? <ArrowDown className="w-3 h-3 text-[#EA580C]" /> : <ArrowUp className="w-3 h-3 text-[#EA580C]" />) : null}
                   </div>
                 </th>
                 <th
@@ -996,7 +1024,7 @@ export function OverviewView({
                 >
                   <div className="flex items-center gap-1">
                     <span>Shop name</span>
-                    {sortCol === 'shop' ? (sortDirection === 'desc' ? <ArrowDown className="w-3 h-3 text-[#EA580C]" /> : <ArrowUp className="w-3 h-3 text-[#EA580C]" />) : <ArrowUpDown className="w-3 h-3 text-slate-400" />}
+                    {sortCol === 'shop' ? (sortDirection === 'desc' ? <ArrowDown className="w-3 h-3 text-[#EA580C]" /> : <ArrowUp className="w-3 h-3 text-[#EA580C]" />) : null}
                   </div>
                 </th>
                 <th
@@ -1005,7 +1033,7 @@ export function OverviewView({
                 >
                   <div className="flex items-center gap-1">
                     <span>Type</span>
-                    {sortCol === 'type' ? (sortDirection === 'desc' ? <ArrowDown className="w-3 h-3 text-[#EA580C]" /> : <ArrowUp className="w-3 h-3 text-[#EA580C]" />) : <ArrowUpDown className="w-3 h-3 text-slate-400" />}
+                    {sortCol === 'type' ? (sortDirection === 'desc' ? <ArrowDown className="w-3 h-3 text-[#EA580C]" /> : <ArrowUp className="w-3 h-3 text-[#EA580C]" />) : null}
                   </div>
                 </th>
                 <th
@@ -1014,7 +1042,7 @@ export function OverviewView({
                 >
                   <div className="flex items-center gap-1">
                     <span>Phone</span>
-                    {sortCol === 'phone' ? (sortDirection === 'desc' ? <ArrowDown className="w-3 h-3 text-[#EA580C]" /> : <ArrowUp className="w-3 h-3 text-[#EA580C]" />) : <ArrowUpDown className="w-3 h-3 text-slate-400" />}
+                    {sortCol === 'phone' ? (sortDirection === 'desc' ? <ArrowDown className="w-3 h-3 text-[#EA580C]" /> : <ArrowUp className="w-3 h-3 text-[#EA580C]" />) : null}
                   </div>
                 </th>
                 <th
@@ -1023,7 +1051,7 @@ export function OverviewView({
                 >
                   <div className="flex items-center gap-1">
                     <span>Location</span>
-                    {sortCol === 'location' ? (sortDirection === 'desc' ? <ArrowDown className="w-3 h-3 text-[#EA580C]" /> : <ArrowUp className="w-3 h-3 text-[#EA580C]" />) : <ArrowUpDown className="w-3 h-3 text-slate-400" />}
+                    {sortCol === 'location' ? (sortDirection === 'desc' ? <ArrowDown className="w-3 h-3 text-[#EA580C]" /> : <ArrowUp className="w-3 h-3 text-[#EA580C]" />) : null}
                   </div>
                 </th>
                 <th
@@ -1038,9 +1066,7 @@ export function OverviewView({
                       ) : (
                         <ArrowUp className="w-3 h-3 text-[#EA580C]" />
                       )
-                    ) : (
-                      <ArrowUpDown className="w-3 h-3 text-slate-400" />
-                    )}
+                    ) : null}
                   </div>
                 </th>
                 <th
@@ -1049,7 +1075,7 @@ export function OverviewView({
                 >
                   <div className="flex items-center gap-1">
                     <span>Platform</span>
-                    {sortCol === 'platform' ? (sortDirection === 'desc' ? <ArrowDown className="w-3 h-3 text-[#EA580C]" /> : <ArrowUp className="w-3 h-3 text-[#EA580C]" />) : <ArrowUpDown className="w-3 h-3 text-slate-400" />}
+                    {sortCol === 'platform' ? (sortDirection === 'desc' ? <ArrowDown className="w-3 h-3 text-[#EA580C]" /> : <ArrowUp className="w-3 h-3 text-[#EA580C]" />) : null}
                   </div>
                 </th>
                 <th
@@ -1058,7 +1084,7 @@ export function OverviewView({
                 >
                   <div className="flex items-center gap-1">
                     <span>Activity</span>
-                    {sortCol === 'activity' ? (sortDirection === 'desc' ? <ArrowDown className="w-3 h-3 text-[#EA580C]" /> : <ArrowUp className="w-3 h-3 text-[#EA580C]" />) : <ArrowUpDown className="w-3 h-3 text-slate-400" />}
+                    {sortCol === 'activity' ? (sortDirection === 'desc' ? <ArrowDown className="w-3 h-3 text-[#EA580C]" /> : <ArrowUp className="w-3 h-3 text-[#EA580C]" />) : null}
                   </div>
                 </th>
                 <th
@@ -1067,7 +1093,7 @@ export function OverviewView({
                 >
                   <div className="flex items-center justify-center gap-1">
                     <span>Response</span>
-                    {sortCol === 'response' ? (sortDirection === 'desc' ? <ArrowDown className="w-3 h-3 text-[#EA580C]" /> : <ArrowUp className="w-3 h-3 text-[#EA580C]" />) : <ArrowUpDown className="w-3 h-3 text-slate-400" />}
+                    {sortCol === 'response' ? (sortDirection === 'desc' ? <ArrowDown className="w-3 h-3 text-[#EA580C]" /> : <ArrowUp className="w-3 h-3 text-[#EA580C]" />) : null}
                   </div>
                 </th>
                 <th
@@ -1076,7 +1102,7 @@ export function OverviewView({
                 >
                   <div className="flex items-center gap-1">
                     <span>Quota (100)</span>
-                    {sortCol === 'quota' ? (sortDirection === 'desc' ? <ArrowDown className="w-3 h-3 text-[#EA580C]" /> : <ArrowUp className="w-3 h-3 text-[#EA580C]" />) : <ArrowUpDown className="w-3 h-3 text-slate-400" />}
+                    {sortCol === 'quota' ? (sortDirection === 'desc' ? <ArrowDown className="w-3 h-3 text-[#EA580C]" /> : <ArrowUp className="w-3 h-3 text-[#EA580C]" />) : null}
                   </div>
                 </th>
                 <th
@@ -1085,7 +1111,7 @@ export function OverviewView({
                 >
                   <div className="flex items-center justify-center gap-1">
                     <span>Bills</span>
-                    {sortCol === 'orders' ? (sortDirection === 'desc' ? <ArrowDown className="w-3 h-3 text-[#EA580C]" /> : <ArrowUp className="w-3 h-3 text-[#EA580C]" />) : <ArrowUpDown className="w-3 h-3 text-slate-400" />}
+                    {sortCol === 'orders' ? (sortDirection === 'desc' ? <ArrowDown className="w-3 h-3 text-[#EA580C]" /> : <ArrowUp className="w-3 h-3 text-[#EA580C]" />) : null}
                   </div>
                 </th>
                 <th
@@ -1094,7 +1120,7 @@ export function OverviewView({
                 >
                   <div className="flex items-center justify-end gap-1">
                     <span>Total revenue (₹)</span>
-                    {sortCol === 'revenue' ? (sortDirection === 'desc' ? <ArrowDown className="w-3 h-3 text-[#EA580C]" /> : <ArrowUp className="w-3 h-3 text-[#EA580C]" />) : <ArrowUpDown className="w-3 h-3 text-slate-400" />}
+                    {sortCol === 'revenue' ? (sortDirection === 'desc' ? <ArrowDown className="w-3 h-3 text-[#EA580C]" /> : <ArrowUp className="w-3 h-3 text-[#EA580C]" />) : null}
                   </div>
                 </th>
                 <th
@@ -1103,7 +1129,7 @@ export function OverviewView({
                 >
                   <div className="flex items-center justify-center gap-1">
                     <span>Customers</span>
-                    {sortCol === 'customers' ? (sortDirection === 'desc' ? <ArrowDown className="w-3 h-3 text-[#EA580C]" /> : <ArrowUp className="w-3 h-3 text-[#EA580C]" />) : <ArrowUpDown className="w-3 h-3 text-slate-400" />}
+                    {sortCol === 'customers' ? (sortDirection === 'desc' ? <ArrowDown className="w-3 h-3 text-[#EA580C]" /> : <ArrowUp className="w-3 h-3 text-[#EA580C]" />) : null}
                   </div>
                 </th>
                 <th className="py-2.5 px-3.5 whitespace-nowrap text-right font-medium">

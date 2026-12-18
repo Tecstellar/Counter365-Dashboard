@@ -5,6 +5,7 @@ import { Shop, AccountDeletion, Profile, ShopMember, Staff, Bill, Payment, Custo
 import { ShopDetailDrawer } from '../modals/ShopDetailDrawer';
 import { SortableTh } from '../common/SortableTh';
 import { nextSortState, sortByAccessors, TableSortState } from '../../utils/tableSort';
+import { Button, Tag } from 'antd';
 
 interface IncompleteSignupsViewProps {
   shops?: Shop[];
@@ -258,7 +259,7 @@ export function IncompleteSignupsView({
       </div>
 
       {/* 2. DROP-OFF SUMMARY (All 6 Cards Always Visible on Top) */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs space-y-3.5">
+      <div className="crm-panel p-5 space-y-3.5">
         <div className="text-[10.5px] font-bold tracking-wider uppercase text-slate-400">
           DROP-OFF SUMMARY
         </div>
@@ -333,7 +334,7 @@ export function IncompleteSignupsView({
       </div>
 
       {/* 3. SECTION 1: INCOMPLETE PROFILES (10 Columns Matching IronDrobe) */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden">
+      <div className="crm-panel overflow-hidden">
         <div className="px-5 py-3.5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white">
           <h2 className="text-sm font-bold text-slate-900 m-0">Incomplete profiles</h2>
           <span className="text-xs text-slate-500">
@@ -408,7 +409,7 @@ export function IncompleteSignupsView({
       </div>
 
       {/* 4. SECTION 2: OTP DROP-OFFS (8 Columns Matching IronDrobe) */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden">
+      <div className="crm-panel overflow-hidden">
         <div className="px-5 py-3.5 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div className="flex items-center gap-3 flex-wrap">
             <h2 className="text-sm font-bold text-slate-900 m-0">OTP drop-offs</h2>

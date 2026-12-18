@@ -24,6 +24,7 @@ import {
 } from '../common/SubscriptionStatusIcon';
 import { SortableTh } from '../common/SortableTh';
 import { nextSortState, sortByAccessors, TableSortState } from '../../utils/tableSort';
+import { Button } from 'antd';
 
 interface DailyUserMetricsViewProps {
   shops?: Shop[];
@@ -560,25 +561,23 @@ export function DailyUserMetricsView({
           </div>
 
           <div className="flex items-center gap-2">
-            <button
-              type="button"
+            <Button
+              size="small"
+              icon={<Download className="w-3.5 h-3.5 text-slate-600" />}
               onClick={handleExportCSV}
-              className="px-3.5 py-1.5 rounded-lg bg-white hover:bg-gray-50 border border-gray-200 text-xs font-medium text-gray-700 shadow-2xs transition-colors cursor-pointer flex items-center gap-1.5"
             >
-              <Download className="w-3.5 h-3.5 text-gray-500" />
-              <span>Export</span>
-            </button>
-            <button
-              type="button"
+              Export
+            </Button>
+            <Button
+              size="small"
+              icon={<RotateCw className="w-3.5 h-3.5 text-[#EA580C]" />}
               onClick={() => {
                 onRefresh?.();
                 onShowToast?.('Refreshed user metrics');
               }}
-              className="px-3.5 py-1.5 rounded-lg bg-white hover:bg-gray-50 border border-gray-200 text-xs font-semibold text-gray-700 shadow-2xs transition-colors cursor-pointer flex items-center gap-1.5"
             >
-              <RotateCw className="w-3.5 h-3.5 text-gray-500" />
-              <span>Refresh</span>
-            </button>
+              Refresh
+            </Button>
           </div>
         </div>
 

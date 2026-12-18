@@ -37,6 +37,7 @@ import {
 } from '../../lib/productAnalyticsService';
 import { SortableTh } from '../common/SortableTh';
 import { nextSortState, sortByAccessors, TableSortState } from '../../utils/tableSort';
+import { Button, Tag } from 'antd';
 
 interface ProductAnalyticsViewProps {
   onShowToast?: (msg: string) => void;
@@ -306,9 +307,9 @@ export function ProductAnalyticsView({
           <div>
             <div className="flex items-center gap-2">
               <h2 className="text-[26px] font-bold text-[#101318] m-0 tracking-tight">Product Analytics</h2>
-              <span className="px-2 py-0.5 rounded-md bg-[#D4621A]/10 text-[#D4621A] border border-[#D4621A]/30 text-[11px] font-mono font-bold">
+              <Tag color="orange" style={{ margin: 0, fontWeight: 700, fontSize: 11 }}>
                 Operations Console
-              </span>
+              </Tag>
             </div>
             <p className="text-[13px] text-gray-500 mt-1 m-0 max-w-3xl leading-relaxed">
               Complete product analytics engine: user journeys, funnels, engagement scores, screen analytics, interaction heat intelligence, founder insights, and Customer Success opportunities.
@@ -316,14 +317,14 @@ export function ProductAnalyticsView({
           </div>
 
           <div className="flex items-center gap-2.5">
-            <button
+            <Button
+              size="small"
+              loading={isRefreshing}
+              icon={!isRefreshing ? <RotateCw className="w-3.5 h-3.5 text-[#EA580C]" /> : undefined}
               onClick={() => loadAnalytics(true)}
-              disabled={isRefreshing}
-              className="px-3.5 py-1.5 rounded-lg bg-white hover:bg-gray-50 border border-gray-200 text-xs font-semibold text-gray-700 shadow-2xs transition-colors cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
             >
-              <RotateCw className={`w-3.5 h-3.5 text-gray-500 ${isRefreshing ? 'animate-spin text-[#D4621A]' : ''}`} />
-              <span>{isRefreshing ? 'Refreshing...' : 'Refresh'}</span>
-            </button>
+              {isRefreshing ? 'Refreshing...' : 'Refresh'}
+            </Button>
           </div>
         </div>
 

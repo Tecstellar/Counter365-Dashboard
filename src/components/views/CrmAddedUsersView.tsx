@@ -28,6 +28,7 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { SortableTh } from '../common/SortableTh';
 import { nextSortState, sortByAccessors, TableSortState } from '../../utils/tableSort';
+import { Button, Input } from 'antd';
 
 interface CrmAddedUsersViewProps {
   onOpenAddModal?: () => void;
@@ -214,23 +215,22 @@ export function CrmAddedUsersView({ onOpenAddModal, onShowToast }: CrmAddedUsers
 
         <div className="flex items-center gap-2 flex-wrap">
           {isAdminOrSuperAdmin && onOpenAddModal && (
-            <button
-              type="button"
+            <Button
+              size="small"
+              type="primary"
+              icon={<UserPlus className="w-3.5 h-3.5" />}
               onClick={onOpenAddModal}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white text-xs font-bold shadow-xs cursor-pointer"
             >
-              <UserPlus className="w-3.5 h-3.5" />
-              <span>Add User</span>
-            </button>
+              Add User
+            </Button>
           )}
-          <button
-            type="button"
+          <Button
+            size="small"
+            icon={<RefreshCw className={`w-3.5 h-3.5 text-[#EA580C] ${loading ? 'animate-spin' : ''}`} />}
             onClick={loadAccounts}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-800 hover:bg-slate-50 text-xs font-semibold shadow-2xs cursor-pointer"
           >
-            <RefreshCw className={`w-3.5 h-3.5 text-[#EA580C] ${loading ? 'animate-spin' : ''}`} />
-            <span>Refresh</span>
-          </button>
+            Refresh
+          </Button>
         </div>
       </div>
 
@@ -257,16 +257,15 @@ export function CrmAddedUsersView({ onOpenAddModal, onShowToast }: CrmAddedUsers
           ))}
         </div>
 
-        <div className="relative">
-          <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search by name or email..."
-            className="w-full sm:w-64 pl-8 pr-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-[#EA580C]"
-          />
-        </div>
+        <Input
+          size="small"
+          allowClear
+          prefix={<Search className="w-3.5 h-3.5 text-slate-400" />}
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          placeholder="Search by name or email..."
+          style={{ width: 250 }}
+        />
       </div>
 
       {/* CRM Users Table */}

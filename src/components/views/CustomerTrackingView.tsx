@@ -57,6 +57,8 @@ import { useAuth } from '../../context/AuthContext';
 import { SortableTh } from '../common/SortableTh';
 import { nextSortState, sortByAccessors, SortDir, TableSortState } from '../../utils/tableSort';
 import { isPermanentTestAccount } from '../../services/testAccountsService';
+import { Button, Input, Modal, Select, Tag } from 'antd';
+import { CustomerResponseModal } from '../modals/CustomerResponseModal';
 
 interface CustomerTrackingViewProps {
   customers?: Customer[];
@@ -298,36 +300,8 @@ export function CustomerTrackingView({
   // Photo Lightbox Modal
   const [previewPhoto, setPreviewPhoto] = useState<{ name: string; url: string } | null>(null);
 
-  // Inline Add Response Modal State
+  // Inline Add Response Modal State (delegated to Ant Design two-pane CustomerResponseModal)
   const [activeResponseRow, setActiveResponseRow] = useState<CustomerTrackingRow | null>(null);
-  const [callStatus, setCallStatus] = useState<'Answered' | 'No Answer' | 'Not Reachable'>('Answered');
-  const [responseSentiment, setResponseSentiment] = useState<'Positive' | 'Negative' | 'No Response' | ''>('');
-  const [dealTier, setDealTier] = useState<'Hot Deal' | 'Average' | 'Okay' | ''>('');
-  const [responseFormError, setResponseFormError] = useState<string>('');
-  const [leadSource, setLeadSource] = useState<string>('');
-  const [demoStatus, setDemoStatus] = useState<'WhatsApp Demo' | 'Call Demo' | 'No Demo'>('No Demo');
-  const [whatsappDemoDate, setWhatsappDemoDate] = useState<string>(() => {
-    const t = new Date();
-    t.setDate(t.getDate() + 1);
-    return t.toISOString().slice(0, 10);
-  });
-  const [whatsappDemoHour, setWhatsappDemoHour] = useState<string>('10 AM');
-  const [whatsappDemoMin, setWhatsappDemoMin] = useState<string>('00');
-  const [businessType, setBusinessType] = useState<string>('');
-  const [customerReason, setCustomerReason] = useState<string>('');
-  const [customerFeedback, setCustomerFeedback] = useState<string>('');
-  const [responseNotes, setResponseNotes] = useState<string>('');
-  const [responseDate, setResponseDate] = useState<string>(() => formatLocalDateTimeInput(new Date()));
-  const [addResponseOpenedAt, setAddResponseOpenedAt] = useState<Date | null>(null);
-  const [scheduleFollowUp, setScheduleFollowUp] = useState<boolean>(false);
-  const [followUpDate, setFollowUpDate] = useState<string>('');
-  const [followUpHour, setFollowUpHour] = useState<string>('');
-  const [followUpMin, setFollowUpMin] = useState<string>('');
-  const [followUpPriority, setFollowUpPriority] = useState<string>('Medium');
-  const [timerSeconds, setTimerSeconds] = useState<number>(0);
-  const [isSavingResponse, setIsSavingResponse] = useState<boolean>(false);
-  const [isDirty, setIsDirty] = useState<boolean>(false);
-  const [showUnsavedPrompt, setShowUnsavedPrompt] = useState<boolean>(false);
 
   const loggedInEmployeeName = useMemo(() => {
     if (user?.name && user.name.trim()) return user.name.trim();
@@ -340,15 +314,6 @@ export function CustomerTrackingView({
   }, [user, crmUsers]);
 
   const loggedInEmployeeEmail = user?.email || 'support@tecstellar.com';
-
-  // Auto-ticking Response Timer while Add Response modal is open
-  useEffect(() => {
-    if (!activeResponseRow) return;
-    const id = setInterval(() => {
-      setTimerSeconds((s) => s + 1);
-    }, 1000);
-    return () => clearInterval(id);
-  }, [activeResponseRow]);
 
   // Reset pagination whenever roster filters change
   useEffect(() => {
@@ -374,56 +339,7 @@ export function CustomerTrackingView({
   }, [callsWindow, customFromDate, customToDate, reportDateFilter, reportEmployeeFilter, reportSubTab]);
 
   const openAddResponseModal = (row: CustomerTrackingRow) => {
-    const now = new Date();
     setActiveResponseRow(row);
-    setCallStatus('Answered');
-    setResponseSentiment('');
-    setDealTier('');
-    setResponseFormError('');
-    setLeadSource('');
-    setDemoStatus('No Demo');
-    const tomorrow = new Date(now);
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    setWhatsappDemoDate(tomorrow.toISOString().slice(0, 10));
-    setWhatsappDemoHour('10 AM');
-    setWhatsappDemoMin('00');
-    setBusinessType(row.shop.shop_type || '');
-    setCustomerReason('');
-    setCustomerFeedback('');
-    setResponseNotes('');
-    setAddResponseOpenedAt(now);
-    setResponseDate(formatLocalDateTimeInput(now));
-    setScheduleFollowUp(false);
-    setFollowUpDate('');
-    setFollowUpHour('');
-    setFollowUpMin('');
-    setFollowUpPriority('Medium');
-    setTimerSeconds(0);
-    setIsDirty(false);
-    setShowUnsavedPrompt(false);
-  };
-
-  const requestCloseAddResponse = () => {
-    if (isDirty) {
-      setShowUnsavedPrompt(true);
-    } else {
-      setActiveResponseRow(null);
-      setShowUnsavedPrompt(false);
-    }
-  };
-
-  const handleSelectCallStatus = (status: 'Answered' | 'No Answer' | 'Not Reachable') => {
-    setCallStatus(status);
-    setIsDirty(true);
-    setResponseFormError('');
-    if (status === 'Answered') {
-      if (responseSentiment === 'No Response') {
-        setResponseSentiment('');
-      }
-    } else {
-      setResponseSentiment('No Response');
-      setDealTier('');
-    }
   };
 
   // Load CRM Users + Backend Customer Tracking Snapshot & Responses
@@ -1125,157 +1041,6 @@ export function CustomerTrackingView({
     };
   }, [employeePerformance]);
 
-  // Core save helper used by normal Save, Incomplete Registration button, and Unsaved Changes "Save Changes"
-  const persistModalResponse = async (markIncompleteOnly = false) => {
-    if (!activeResponseRow) return false;
-
-    let activeOutcome: 'Positive' | 'Negative' | 'No Response' =
-      callStatus !== 'Answered'
-        ? 'No Response'
-        : responseSentiment === 'Negative'
-        ? 'Negative'
-        : responseSentiment === 'No Response'
-        ? 'No Response'
-        : 'Positive';
-
-    if (markIncompleteOnly) {
-      activeOutcome = 'No Response';
-    } else if (callStatus === 'Answered' && !responseSentiment) {
-      setResponseFormError('Select Positive or Negative for Answered calls.');
-      return false;
-    }
-
-    if (!markIncompleteOnly && activeOutcome === 'Positive' && !dealTier) {
-      setResponseFormError('Please select Hot Deal, Avg, or Ok for Positive responses.');
-      return false;
-    }
-
-    const isWhatsappDemo = callStatus === 'Answered' && demoStatus === 'WhatsApp Demo';
-    if (!markIncompleteOnly && isWhatsappDemo && !whatsappDemoDate) {
-      setResponseFormError('Please select a WhatsApp demo follow-up date.');
-      return false;
-    }
-
-    setResponseFormError('');
-    setIsSavingResponse(true);
-
-    try {
-      const durationStr =
-        timerSeconds > 0
-          ? `${String(Math.floor(timerSeconds / 60)).padStart(2, '0')}:${String(
-              timerSeconds % 60
-            ).padStart(2, '0')}`
-          : '';
-
-      const notesParts: string[] = [];
-      if (markIncompleteOnly) {
-        notesParts.push('[Incomplete Registration]');
-      } else if (callStatus === 'Answered') {
-        notesParts.push(`[${activeOutcome}]`);
-        if (activeOutcome === 'Positive' && dealTier) {
-          notesParts.push(`[Deal: ${dealTier}]`);
-        }
-      } else {
-        notesParts.push(`[No Response - ${callStatus}]`);
-      }
-
-      if (!markIncompleteOnly && callStatus === 'Answered') {
-        if (demoStatus && demoStatus !== 'No Demo') {
-          notesParts.push(`Demo: ${demoStatus}`);
-          if (isWhatsappDemo && whatsappDemoDate) {
-            notesParts.push(
-              `WA Demo Follow-up: ${whatsappDemoDate} ${whatsappDemoHour}:${whatsappDemoMin}`
-            );
-          }
-        }
-        if (leadSource) notesParts.push(`Source: ${leadSource}`);
-        if (businessType) notesParts.push(`Business: ${businessType}`);
-        if (customerReason.trim()) notesParts.push(`Why: ${customerReason.trim()}`);
-        if (customerFeedback.trim()) notesParts.push(`Feedback: "${customerFeedback.trim()}"`);
-      }
-
-      if (responseNotes.trim()) notesParts.push(`Notes: ${responseNotes.trim()}`);
-      notesParts.push(`Employee: ${loggedInEmployeeName} (${loggedInEmployeeEmail})`);
-      if (durationStr) notesParts.push(`Timer: ${durationStr}`);
-      if (scheduleFollowUp && followUpDate) {
-        notesParts.push(
-          `Follow-up: ${followUpDate}${followUpHour ? ` ${followUpHour}` : ''}${
-            followUpMin ? `:${followUpMin}` : ''
-          } [${followUpPriority}]`
-        );
-      }
-
-      const openedInputStr = addResponseOpenedAt
-        ? formatLocalDateTimeInput(addResponseOpenedAt)
-        : '';
-      const parsedTime =
-        addResponseOpenedAt && responseDate === openedInputStr
-          ? addResponseOpenedAt
-          : responseDate
-          ? new Date(responseDate)
-          : new Date();
-      const exactIso = !isNaN(parsedTime.getTime())
-        ? parsedTime.toISOString()
-        : new Date().toISOString();
-
-      const saved = await submitCustomerTrackingResponse({
-        shop_id: activeResponseRow.shopId,
-        shop_name: activeResponseRow.shopName,
-        employee_name: loggedInEmployeeName,
-        employee_email: loggedInEmployeeEmail,
-        response_type: markIncompleteOnly ? 'No Answer' : callStatus,
-        outcome: activeOutcome,
-        sentiment: activeOutcome,
-        deal_tier: activeOutcome === 'Positive' ? dealTier : undefined,
-        notes: notesParts.join(' | '),
-        customer_feedback: callStatus === 'Answered' ? customerFeedback.trim() || undefined : undefined,
-        customer_reason: callStatus === 'Answered' ? customerReason.trim() || undefined : undefined,
-        business_type: callStatus === 'Answered' ? businessType || undefined : undefined,
-        incomplete_registration: markIncompleteOnly,
-        lead_source: callStatus === 'Answered' ? leadSource || undefined : undefined,
-        demo_status: callStatus === 'Answered' ? demoStatus || undefined : undefined,
-        whatsapp_demo_date: isWhatsappDemo ? whatsappDemoDate : undefined,
-        whatsapp_demo_hour: isWhatsappDemo ? whatsappDemoHour : undefined,
-        whatsapp_demo_min: isWhatsappDemo ? whatsappDemoMin : undefined,
-        timer_duration: durationStr || undefined,
-        follow_up_date:
-          scheduleFollowUp && followUpDate
-            ? followUpDate
-            : isWhatsappDemo
-            ? whatsappDemoDate
-            : undefined,
-        follow_up_priority: followUpPriority,
-        created_at: exactIso,
-      });
-
-      setResponses((prev) => [saved, ...prev.filter((r) => r.id !== saved.id)]);
-      try {
-        window.dispatchEvent(new CustomEvent('counterpro_call_response_added', { detail: saved }));
-      } catch {
-        // ignore
-      }
-
-      onShowToast?.(
-        markIncompleteOnly
-          ? `Flagged ${activeResponseRow.shopName} as Incomplete Registration`
-          : `Saved ${activeOutcome} response for ${activeResponseRow.shopName} (${loggedInEmployeeName})`
-      );
-      setActiveResponseRow(null);
-      setShowUnsavedPrompt(false);
-      setIsDirty(false);
-      setRefreshKey((k) => k + 1);
-      onRefresh?.();
-      return true;
-    } finally {
-      setIsSavingResponse(false);
-    }
-  };
-
-  const handleSaveInlineResponse = async (e: React.FormEvent) => {
-    e.preventDefault();
-    await persistModalResponse(false);
-  };
-
   // Daily Call Report inline Quick-Close dropdown (`Close…`)
   const handleQuickCloseCall = async (call: CallLog, quickOption: string) => {
     if (!quickOption || !call.shopId) return;
@@ -1436,35 +1201,35 @@ export function CustomerTrackingView({
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
-          <button
-            type="button"
+          <Button
+            size="small"
+            icon={
+              <RefreshCw
+                className={`w-3.5 h-3.5 text-[#EA580C] ${
+                  isLoading || externalLoading ? 'animate-spin' : ''
+                }`}
+              />
+            }
             onClick={() => {
               setRefreshKey((k) => k + 1);
               onRefresh?.();
             }}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 bg-white text-slate-800 hover:bg-slate-50 shadow-2xs cursor-pointer"
           >
-            <RefreshCw
-              className={`w-3.5 h-3.5 text-[#EA580C] ${
-                isLoading || externalLoading ? 'animate-spin' : ''
-              }`}
-            />
-            <span>Refresh</span>
-          </button>
+            Refresh
+          </Button>
 
-          <button
-            type="button"
+          <Button
+            size="small"
+            icon={<FileSpreadsheet className="w-3.5 h-3.5 text-[#EA580C]" />}
             onClick={handleExportCSV}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 bg-white text-slate-800 hover:bg-slate-50 shadow-2xs cursor-pointer"
           >
-            <FileSpreadsheet className="w-3.5 h-3.5 text-[#EA580C]" />
-            <span>Export CSV</span>
-          </button>
+            Export CSV
+          </Button>
         </div>
       </div>
 
       {/* 2. Top 9 Summary KPI Strip (Unified Strip Matching IronDrobe) */}
-      <div className="bg-white rounded-xl border border-slate-200/90 shadow-2xs grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 xl:grid-cols-9 divide-y sm:divide-y-0 sm:divide-x divide-slate-100 overflow-hidden">
+      <div className="crm-panel grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 xl:grid-cols-9 divide-y sm:divide-y-0 sm:divide-x divide-slate-100 overflow-hidden">
         <div className="px-3.5 py-2.5">
           <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
             TOTAL SHOPS
@@ -1671,31 +1436,27 @@ export function CustomerTrackingView({
       {activeTab === 'daily_report' ? (
         <div className="space-y-5 pt-1">
           {/* Daily Call Report Controls */}
-          <div className="flex flex-col lg:flex-row items-start lg:items-end justify-between gap-3 bg-white rounded-xl border border-slate-200/80 p-4 shadow-2xs">
+          <div className="crm-panel flex flex-col lg:flex-row items-start lg:items-end justify-between gap-3 p-4">
             <div className="flex items-center gap-4 flex-wrap">
               <div className="space-y-1">
                 <label className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500 block">
                   DATE
                 </label>
                 <div className="flex items-center gap-2">
-                  <span className="px-2.5 py-1.5 rounded-lg bg-[#FFEDD5] text-[#C2410C] text-xs font-bold">
+                  <Tag color="orange" style={{ margin: 0, fontWeight: 700 }}>
                     {callsWindowLabel}
-                  </span>
-                  <div className="relative">
+                  </Tag>
+                  <div className="flex items-center gap-1">
                     <input
                       type="date"
                       value={reportDateFilter}
                       onChange={(e) => setReportDateFilter(e.target.value)}
-                      className="w-40 py-1 px-2.5 text-xs bg-white text-slate-900 border border-slate-200 rounded-lg focus:outline-none focus:border-[#EA580C] cursor-pointer"
+                      className="w-40 h-[30px] px-2.5 text-xs bg-white text-slate-900 border border-slate-300 rounded-lg focus:outline-none focus:border-[#EA580C] cursor-pointer"
                     />
                     {reportDateFilter && (
-                      <button
-                        type="button"
-                        onClick={() => setReportDateFilter('')}
-                        className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-900 text-xs font-bold cursor-pointer"
-                      >
-                        ✕
-                      </button>
+                      <Button size="small" onClick={() => setReportDateFilter('')}>
+                        Clear
+                      </Button>
                     )}
                   </div>
                 </div>
@@ -1705,51 +1466,46 @@ export function CustomerTrackingView({
                 <label className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500 block">
                   EMPLOYEE
                 </label>
-                <select
+                <Select
+                  size="small"
                   value={reportEmployeeFilter}
-                  onChange={(e) => setReportEmployeeFilter(e.target.value)}
-                  className="min-w-44 py-1.5 px-3 text-xs bg-white text-slate-900 border border-slate-200 rounded-lg focus:outline-none focus:border-[#EA580C] cursor-pointer font-medium"
-                >
-                  <option value="all">All Employees</option>
-                  {uniqueEmployees.map((emp) => (
-                    <option key={emp} value={emp}>
-                      {emp}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(val) => setReportEmployeeFilter(val)}
+                  style={{ minWidth: 175 }}
+                  options={[
+                    { value: 'all', label: 'All Employees' },
+                    ...uniqueEmployees.map((emp) => ({ value: emp, label: emp })),
+                  ]}
+                />
               </div>
             </div>
 
             <div className="flex items-center gap-2 flex-wrap">
-              <button
-                type="button"
+              <Button
+                size="small"
+                icon={<RefreshCw className={`w-3.5 h-3.5 text-[#EA580C] ${isLoading ? 'animate-spin' : ''}`} />}
                 onClick={() => setRefreshKey((k) => k + 1)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 bg-white text-slate-900 hover:bg-slate-50 cursor-pointer"
               >
-                <RefreshCw className={`w-3.5 h-3.5 text-[#EA580C] ${isLoading ? 'animate-spin' : ''}`} />
-                <span>View Report</span>
-              </button>
-              <button
-                type="button"
+                View Report
+              </Button>
+              <Button
+                size="small"
+                icon={<FileSpreadsheet className="w-3.5 h-3.5 text-[#EA580C]" />}
                 onClick={handleExportCSV}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 bg-white text-slate-900 hover:bg-slate-50 cursor-pointer"
               >
-                <FileSpreadsheet className="w-3.5 h-3.5 text-[#EA580C]" />
-                <span>Download Excel</span>
-              </button>
-              <button
-                type="button"
+                Download Excel
+              </Button>
+              <Button
+                size="small"
+                icon={<Printer className="w-3.5 h-3.5 text-[#EA580C]" />}
                 onClick={() => window.print()}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 bg-white text-slate-900 hover:bg-slate-50 cursor-pointer"
               >
-                <Printer className="w-3.5 h-3.5 text-[#EA580C]" />
-                <span>Download PDF</span>
-              </button>
+                Download PDF
+              </Button>
             </div>
           </div>
 
           {/* 7 Daily Call Summary KPI Cards (IronDrobe Parity) */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
+          <div className="ct-kpis-row">
             {[
               { label: 'TOTAL CALLS', val: callMetrics.totalCalls, accent: 'text-slate-900' },
               { label: 'POSITIVE', val: callMetrics.positive, accent: 'text-emerald-600' },
@@ -1759,10 +1515,7 @@ export function CustomerTrackingView({
               { label: 'NOT REACHABLE', val: callMetrics.notReachable, accent: 'text-slate-900' },
               { label: 'TOTAL DURATION', val: callMetrics.totalDuration, accent: 'text-[#EA580C]' },
             ].map((m) => (
-              <div
-                key={m.label}
-                className="bg-white rounded-xl border border-slate-200 p-3 shadow-2xs"
-              >
+              <div key={m.label} className="ct-kpi-card">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
                   {m.label}
                 </span>
@@ -2120,164 +1873,156 @@ export function CustomerTrackingView({
           </div>
         </div>
       ) : (
-        <div className="bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden">
-          {/* Inline Filter Bar matching IronDrobe */}
-          <div className="px-4 py-3 border-b border-slate-100 flex items-center gap-2.5 flex-wrap bg-white">
+        <div className="crm-panel overflow-hidden">
+          {/* Inline Filter Bar matching IronDrobe (Ant Design Controls) */}
+          <div className="px-4 py-3 border-b border-slate-200/80 flex items-center gap-2.5 flex-wrap bg-white">
             {/* Search */}
             <div className="flex items-center gap-1.5">
               <span className="text-[11px] font-medium text-slate-500">Search</span>
-              <div className="relative">
-                <Search className="w-3 h-3 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Name, phone, shop id"
-                  className="pl-7 pr-2.5 py-1 text-xs rounded-md border border-slate-200 bg-white text-slate-800 w-40 focus:outline-none focus:border-[#EA580C]"
-                />
-              </div>
+              <Input
+                size="small"
+                allowClear
+                prefix={<Search className="w-3 h-3 text-slate-400" />}
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Name, phone, shop id"
+                style={{ width: 175 }}
+              />
             </div>
 
             {/* State */}
             <div className="flex items-center gap-1.5">
               <span className="text-[11px] font-medium text-slate-500">State</span>
-              <select
+              <Select
+                size="small"
                 value={stateFilter}
-                onChange={(e) => {
-                  setStateFilter(e.target.value);
+                onChange={(val) => {
+                  setStateFilter(val);
                   setCityFilter('all');
                 }}
-                className="px-2 py-1 text-xs rounded-md border border-slate-200 bg-white text-slate-800 focus:outline-none focus:border-[#EA580C] cursor-pointer"
-              >
-                <option value="all">All states</option>
-                {availableStates.map((st) => (
-                  <option key={st} value={st}>
-                    {st}
-                  </option>
-                ))}
-              </select>
+                style={{ minWidth: 110 }}
+                options={[
+                  { value: 'all', label: 'All states' },
+                  ...availableStates.map((st) => ({ value: st, label: st })),
+                ]}
+              />
             </div>
 
             {/* City */}
             <div className="flex items-center gap-1.5">
               <span className="text-[11px] font-medium text-slate-500">City</span>
-              <select
+              <Select
+                size="small"
                 value={cityFilter}
-                onChange={(e) => setCityFilter(e.target.value)}
-                className="px-2 py-1 text-xs rounded-md border border-slate-200 bg-white text-slate-800 focus:outline-none focus:border-[#EA580C] cursor-pointer"
-              >
-                <option value="all">All cities</option>
-                {availableCities.map((ct) => (
-                  <option key={ct} value={ct}>
-                    {ct}
-                  </option>
-                ))}
-              </select>
+                onChange={(val) => setCityFilter(val)}
+                style={{ minWidth: 110 }}
+                options={[
+                  { value: 'all', label: 'All cities' },
+                  ...availableCities.map((ct) => ({ value: ct, label: ct })),
+                ]}
+              />
             </div>
 
-            {/* Active (All / Active / Inactive / Paid / Free plan) */}
+            {/* Active */}
             <div className="flex items-center gap-1.5">
               <span className="text-[11px] font-medium text-slate-500">Active</span>
-              <select
+              <Select
+                size="small"
                 value={activeFilter}
-                onChange={(e) => setActiveFilter(e.target.value as any)}
-                className="px-2 py-1 text-xs rounded-md border border-slate-200 bg-white text-slate-800 focus:outline-none focus:border-[#EA580C] cursor-pointer"
-              >
-                <option value="all">All</option>
-                <option value="active">Active</option>
-                <option value="inactive">Inactive</option>
-                <option value="paid">Paid</option>
-                <option value="free">Free plan</option>
-              </select>
+                onChange={(val) => setActiveFilter(val as any)}
+                style={{ minWidth: 96 }}
+                options={[
+                  { value: 'all', label: 'All' },
+                  { value: 'active', label: 'Active' },
+                  { value: 'inactive', label: 'Inactive' },
+                  { value: 'paid', label: 'Paid' },
+                  { value: 'free', label: 'Free plan' },
+                ]}
+              />
             </div>
 
-            {/* Premium (All / Premium / Not premium) */}
+            {/* Premium */}
             <div className="flex items-center gap-1.5">
               <span className="text-[11px] font-medium text-slate-500">Premium</span>
-              <select
+              <Select
+                size="small"
                 value={premiumFilter}
-                onChange={(e) => setPremiumFilter(e.target.value as any)}
-                className="px-2 py-1 text-xs rounded-md border border-slate-200 bg-white text-slate-800 focus:outline-none focus:border-[#EA580C] cursor-pointer"
-              >
-                <option value="all">All</option>
-                <option value="premium">Premium</option>
-                <option value="free">Not premium</option>
-              </select>
+                onChange={(val) => setPremiumFilter(val as any)}
+                style={{ minWidth: 110 }}
+                options={[
+                  { value: 'all', label: 'All' },
+                  { value: 'premium', label: 'Premium' },
+                  { value: 'free', label: 'Not premium' },
+                ]}
+              />
             </div>
 
             {/* Profile setup */}
             <div className="flex items-center gap-1.5">
               <span className="text-[11px] font-medium text-slate-500">Profile setup</span>
-              <select
+              <Select
+                size="small"
                 value={profileSetupFilter}
-                onChange={(e) => setProfileSetupFilter(e.target.value as any)}
-                className="px-2 py-1 text-xs rounded-md border border-slate-200 bg-white text-slate-800 focus:outline-none focus:border-[#EA580C] cursor-pointer"
-              >
-                <option value="all">All</option>
-                <option value="complete">Complete</option>
-                <option value="incomplete">Incomplete</option>
-              </select>
+                onChange={(val) => setProfileSetupFilter(val as any)}
+                style={{ minWidth: 105 }}
+                options={[
+                  { value: 'all', label: 'All' },
+                  { value: 'complete', label: 'Complete' },
+                  { value: 'incomplete', label: 'Incomplete' },
+                ]}
+              />
             </div>
 
             {/* Deleted */}
             <div className="flex items-center gap-1.5">
               <span className="text-[11px] font-medium text-slate-500">Deleted</span>
-              <select
+              <Select
+                size="small"
                 value={deletedFilter}
-                onChange={(e) => setDeletedFilter(e.target.value as any)}
-                className={`px-2 py-1 text-xs rounded-md border focus:outline-none cursor-pointer ${
-                  deletedFilter === 'not_deleted'
-                    ? 'border-[#EA580C]/40 bg-[#FFEDD5]/40 text-[#C2410C] font-semibold'
-                    : 'border-slate-200 bg-white text-slate-800'
-                }`}
-              >
-                <option value="not_deleted">Not deleted</option>
-                <option value="all">All</option>
-                <option value="deleted">Deleted</option>
-              </select>
+                onChange={(val) => setDeletedFilter(val as any)}
+                style={{ minWidth: 112 }}
+                options={[
+                  { value: 'not_deleted', label: 'Not deleted' },
+                  { value: 'all', label: 'All' },
+                  { value: 'deleted', label: 'Deleted' },
+                ]}
+              />
             </div>
 
-            {/* Orders (0..5, 6-10, 11-15, 16-20, 21-100, Above 100) */}
+            {/* Orders */}
             <div className="flex items-center gap-1.5">
               <span className="text-[11px] font-medium text-slate-500">Orders</span>
-              <select
+              <Select
+                size="small"
                 value={ordersFilter}
-                onChange={(e) => setOrdersFilter(e.target.value as CountBucketFilter)}
-                className="px-2 py-1 text-xs rounded-md border border-slate-200 bg-white text-slate-800 focus:outline-none focus:border-[#EA580C] cursor-pointer"
-              >
-                {COUNT_BUCKET_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
+                onChange={(val) => setOrdersFilter(val as CountBucketFilter)}
+                style={{ minWidth: 96 }}
+                options={COUNT_BUCKET_OPTIONS.map((opt) => ({ value: opt.value, label: opt.label }))}
+              />
             </div>
 
-            {/* Customers (0..5, 6-10, 11-15, 16-20, 21-100, Above 100) */}
+            {/* Customers */}
             <div className="flex items-center gap-1.5">
               <span className="text-[11px] font-medium text-slate-500">Customers</span>
-              <select
+              <Select
+                size="small"
                 value={customersFilter}
-                onChange={(e) => setCustomersFilter(e.target.value as CountBucketFilter)}
-                className="px-2 py-1 text-xs rounded-md border border-slate-200 bg-white text-slate-800 focus:outline-none focus:border-[#EA580C] cursor-pointer"
-              >
-                {COUNT_BUCKET_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
+                onChange={(val) => setCustomersFilter(val as CountBucketFilter)}
+                style={{ minWidth: 96 }}
+                options={COUNT_BUCKET_OPTIONS.map((opt) => ({ value: opt.value, label: opt.label }))}
+              />
             </div>
 
             {hasCustomFilters && (
-              <button
-                type="button"
+              <Button
+                size="small"
+                type="default"
+                icon={<RotateCcw className="w-3 h-3 text-[#EA580C]" />}
                 onClick={resetAllFilters}
-                className="ml-auto inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#FFEDD5] text-[#C2410C] text-[11px] font-semibold hover:bg-[#FED7AA] cursor-pointer"
+                style={{ marginLeft: 'auto', borderColor: '#FDBA74', background: '#FFF7ED', color: '#C2410C' }}
               >
-                <RotateCcw className="w-3 h-3" />
-                <span>Reset</span>
-              </button>
+                Reset
+              </Button>
             )}
           </div>
 
@@ -2429,13 +2174,13 @@ export function CustomerTrackingView({
                               )}
                             </div>
 
-                            <button
-                              type="button"
+                            <Button
+                              size="small"
                               onClick={() => openAddResponseModal(row)}
-                              className="px-2.5 py-0.5 rounded-md border border-slate-300 bg-white hover:bg-[#FFEDD5] hover:border-[#EA580C]/50 text-slate-800 font-semibold text-[11px] transition-colors cursor-pointer"
+                              style={{ fontSize: 11, height: 24, paddingInline: 8 }}
                             >
                               Add response
-                            </button>
+                            </Button>
                           </div>
                         </td>
 
@@ -2574,665 +2319,38 @@ export function CustomerTrackingView({
         </div>
       )}
 
-      {/* INLINE ADD RESPONSE MODAL (IronDrobe Parity) */}
-      {activeResponseRow && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-3"
-          onClick={requestCloseAddResponse}
-        >
-          <div
-            className="bg-[#F8F3F0] rounded-2xl w-[94vw] max-w-[600px] h-[600px] max-h-[90vh] shadow-2xl border border-[#EA580C]/30 overflow-hidden flex flex-col"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {/* Modal Header */}
-            <div className="bg-[#EA580C] px-5 py-2.5 flex items-center justify-between shrink-0">
-              <div className="flex items-center gap-3 flex-wrap text-white">
-                <h3 className="text-sm sm:text-base font-bold tracking-tight m-0">
-                  Add response
-                </h3>
-                <div className="flex items-center gap-2 text-white/95 text-[11px] font-semibold flex-wrap">
-                  <span className="opacity-60">•</span>
-                  <span>{(activeResponseRow.shopName || activeResponseRow.ownerName || activeResponseRow.customerCode).toUpperCase()}</span>
-                  <span className="opacity-60">•</span>
-                  {activeResponseRow.phone ? (
-                    <a
-                      href={`tel:${activeResponseRow.phone}`}
-                      title={`Click to dial ${activeResponseRow.phone}`}
-                      className="underline hover:text-white inline-flex items-center gap-1"
-                    >
-                      <Phone className="w-3 h-3" />
-                      <span>{activeResponseRow.phone}</span>
-                    </a>
-                  ) : (
-                    <span>No phone</span>
-                  )}
-                  {activeResponseRow.phone && (
-                    <a
-                      href={`https://wa.me/91${activeResponseRow.phone.replace(/\D/g, '').slice(-10)}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center justify-center text-white/90 hover:text-white"
-                      title="Chat on WhatsApp"
-                    >
-                      <MessageCircle className="w-3.5 h-3.5 fill-current" />
-                    </a>
-                  )}
-                  <span className="opacity-60">•</span>
-                  <span className="text-[10.5px] opacity-90">{activeResponseRow.customerCode}</span>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={requestCloseAddResponse}
-                className="w-7 h-7 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            {/* Modal Body: Square-Proportioned Stacked Preview + Form */}
-            <div className="p-4 flex-1 min-h-0 overflow-y-auto flex flex-col gap-3 bg-[#F8F3F0] text-xs">
-              {/* Top Section: Previous Call Preview */}
-              <div className="w-full shrink-0 flex flex-col">
-                <label className="text-[11px] font-bold text-black uppercase tracking-wider mb-1 block">
-                  Preview ({activeResponseRow.responses.length})
-                </label>
-                <div className="bg-white/90 rounded-xl border border-[#EA580C]/20 p-2.5 max-h-[120px] overflow-y-auto flex flex-col gap-2">
-                  {activeResponseRow.responses.length === 0 ? (
-                    <p className="text-xs text-black/50 text-center my-auto py-8">
-                      No previous responses yet.
-                    </p>
-                  ) : (
-                    activeResponseRow.responses.map((cr) => {
-                      const cat = normalizeResponseCategory(cr) || cr.outcome;
-                      const tier = formatDealTierBadge(extractDealTier(cr));
-                      return (
-                        <div
-                          key={cr.id}
-                          className="p-2.5 rounded-lg border border-[#EA580C]/15 bg-[#F8F3F0] text-xs space-y-1 shadow-2xs"
-                        >
-                          <div className="flex items-center justify-between gap-1 flex-wrap">
-                            <div className="flex items-center gap-1 flex-wrap">
-                              <span
-                                className={`px-2 py-0.5 rounded-full text-[9.5px] font-bold uppercase tracking-wider ${
-                                  cat === 'Positive'
-                                    ? 'bg-[#EA580C] text-white'
-                                    : cat === 'No Response'
-                                    ? 'bg-slate-200 text-slate-800'
-                                    : 'bg-rose-100 text-rose-800'
-                                }`}
-                              >
-                                {cat}
-                              </span>
-                              {tier && (
-                                <span className="px-1.5 py-0.5 rounded text-[9.5px] font-bold bg-rose-600 text-white">
-                                  {tier}
-                                </span>
-                              )}
-                            </div>
-                            <span className="text-[9.5px] text-black/60">
-                              {formatLocalDisplayDateTime(cr.created_at)}
-                            </span>
-                          </div>
-                          <p className="text-[10.5px] text-black/85 leading-snug line-clamp-2 italic m-0">
-                            {cr.customer_feedback
-                              ? `"${cr.customer_feedback}"`
-                              : cr.notes?.replace(/\[.*?\]/g, '').trim() || '—'}
-                          </p>
-                          <div className="text-[9.5px] text-black/60 flex items-center justify-between pt-1 border-t border-black/5">
-                            <span>
-                              Call {cr.response_type} • {cr.employee_name || 'Support'}
-                            </span>
-                            {cr.timer_duration && (
-                              <span className="text-[#EA580C] font-semibold">
-                                ⏱ {cr.timer_duration}
-                              </span>
-                            )}
-                          </div>
-                        </div>
-                      );
-                    })
-                  )}
-                </div>
-              </div>
-
-              {/* Right Column: Conditional Form */}
-              <form
-                id="ct-add-response-form"
-                onSubmit={handleSaveInlineResponse}
-                className="flex-1 min-w-0 space-y-2.5"
-              >
-                {/* Row 1: CALL STATUS + RESPONSE / POSITIVE LEVEL + LIVE TIMER */}
-                <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-start">
-                  <div className="md:col-span-5 space-y-1">
-                    <label className="text-[10.5px] font-bold text-black uppercase tracking-wider flex items-center gap-1">
-                      <span>Call Status</span>
-                      <span className="text-[#EA580C] font-black">*</span>
-                    </label>
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      {(['Answered', 'No Answer', 'Not Reachable'] as const).map((status) => (
-                        <button
-                          key={status}
-                          type="button"
-                          onClick={() => handleSelectCallStatus(status)}
-                          className={`px-3 py-1 rounded-full text-[11px] font-semibold transition-all cursor-pointer ${
-                            callStatus === status
-                              ? 'bg-[#EA580C] text-white border border-[#EA580C] shadow-xs'
-                              : 'bg-white text-black border border-[#EA580C]/30 hover:border-[#EA580C]'
-                          }`}
-                        >
-                          {status}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {callStatus === 'Answered' ? (
-                    <div className="md:col-span-5 space-y-1">
-                      <label className="text-[10.5px] font-bold text-black uppercase tracking-wider block">
-                        Response
-                      </label>
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        {(['Positive', 'Negative'] as const).map((sent) => (
-                          <button
-                            key={sent}
-                            type="button"
-                            onClick={() => {
-                              setResponseSentiment(sent);
-                              setIsDirty(true);
-                              if (sent !== 'Positive') setDealTier('');
-                              setResponseFormError('');
-                            }}
-                            className={`px-3 py-1 rounded-full text-[11px] font-semibold transition-all cursor-pointer ${
-                              responseSentiment === sent
-                                ? sent === 'Negative'
-                                  ? 'bg-rose-600 text-white border border-rose-600'
-                                  : 'bg-[#EA580C] text-white border border-[#EA580C]'
-                                : 'bg-white text-black border border-[#EA580C]/30 hover:border-[#EA580C]'
-                            }`}
-                          >
-                            {sent}
-                          </button>
-                        ))}
-                      </div>
-                      {!responseSentiment && (
-                        <p className="text-[10px] text-slate-500 m-0 pt-0.5">
-                          Select Positive or Negative.
-                        </p>
-                      )}
-
-                      {responseSentiment === 'Positive' && (
-                        <div className="pt-1.5 flex items-center gap-1.5 flex-wrap">
-                          <span className="text-[10px] font-bold uppercase text-[#EA580C]">
-                            Positive Level *:
-                          </span>
-                          {(
-                            [
-                              { value: 'Hot Deal', label: 'Hot Deal' },
-                              { value: 'Average', label: 'Avg' },
-                              { value: 'Okay', label: 'Ok' },
-                            ] as const
-                          ).map((tier) => (
-                            <button
-                              key={tier.value}
-                              type="button"
-                              onClick={() => {
-                                setDealTier(tier.value);
-                                setIsDirty(true);
-                                setResponseFormError('');
-                              }}
-                              className={`px-2.5 py-0.5 rounded-full text-[10.5px] font-bold transition-all cursor-pointer ${
-                                dealTier === tier.value
-                                  ? tier.value === 'Hot Deal'
-                                    ? 'bg-rose-600 text-white'
-                                    : tier.value === 'Average'
-                                    ? 'bg-amber-600 text-white'
-                                    : 'bg-slate-800 text-white'
-                                  : 'bg-white text-slate-700 border border-slate-300 hover:border-[#EA580C]'
-                              }`}
-                            >
-                              {tier.label}
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  ) : (
-                    <div className="md:col-span-5 space-y-1">
-                      <label className="text-[10.5px] font-bold text-black uppercase tracking-wider block">
-                        Response Category
-                      </label>
-                      <div className="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-bold bg-slate-700 text-white">
-                        No Response ({callStatus})
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Auto-running Response Timer */}
-                  <div className="md:col-span-2 space-y-1">
-                    <label className="text-[10.5px] font-bold text-black uppercase tracking-wider block">
-                      Response Timer
-                    </label>
-                    <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg border border-[#EA580C]/30 bg-white text-xs font-bold tabular-nums">
-                      <Clock className="w-3.5 h-3.5 text-[#EA580C]" />
-                      <span>
-                        {String(Math.floor(timerSeconds / 60)).padStart(2, '0')}:
-                        {String(timerSeconds % 60).padStart(2, '0')}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Answered-Only Rich Context Fields */}
-                {callStatus === 'Answered' && (
-                  <>
-                    <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-start">
-                      {/* Source */}
-                      <div className="md:col-span-5 space-y-1">
-                        <label className="text-[10.5px] font-bold text-black uppercase tracking-wider block">
-                          How did you hear about Counter365?
-                        </label>
-                        <select
-                          value={leadSource}
-                          onChange={(e) => {
-                            setLeadSource(e.target.value);
-                            setIsDirty(true);
-                          }}
-                          className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[#EA580C]/30 bg-white text-black focus:outline-none focus:border-[#EA580C] cursor-pointer"
-                        >
-                          <option value="">Select source</option>
-                          {SOURCE_OPTIONS.map((opt) => (
-                            <option key={opt} value={opt}>
-                              {opt}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-
-                      {/* Demo Status */}
-                      <div className="md:col-span-7 space-y-1">
-                        <label className="text-[10.5px] font-bold text-black uppercase tracking-wider block">
-                          Demo Status
-                        </label>
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          {(['WhatsApp Demo', 'Call Demo', 'No Demo'] as const).map((dm) => (
-                            <button
-                              key={dm}
-                              type="button"
-                              onClick={() => {
-                                setDemoStatus(dm);
-                                setIsDirty(true);
-                              }}
-                              className={`px-3 py-1 rounded-full text-[11px] font-semibold transition-all cursor-pointer ${
-                                demoStatus === dm
-                                  ? 'bg-[#EA580C] text-white'
-                                  : 'bg-white text-black border border-[#EA580C]/30 hover:border-[#EA580C]'
-                              }`}
-                            >
-                              {dm}
-                            </button>
-                          ))}
-                        </div>
-
-                        {demoStatus === 'WhatsApp Demo' && (
-                          <div className="grid grid-cols-3 gap-2 pt-1.5">
-                            <input
-                              type="date"
-                              value={whatsappDemoDate}
-                              onChange={(e) => {
-                                setWhatsappDemoDate(e.target.value);
-                                setIsDirty(true);
-                              }}
-                              className="px-2 py-1 text-[11px] rounded-md border border-[#EA580C]/30 bg-white cursor-pointer"
-                            />
-                            <select
-                              value={whatsappDemoHour}
-                              onChange={(e) => {
-                                setWhatsappDemoHour(e.target.value);
-                                setIsDirty(true);
-                              }}
-                              className="px-2 py-1 text-[11px] rounded-md border border-[#EA580C]/30 bg-white cursor-pointer"
-                            >
-                              {[
-                                '09 AM',
-                                '10 AM',
-                                '11 AM',
-                                '12 PM',
-                                '01 PM',
-                                '02 PM',
-                                '03 PM',
-                                '04 PM',
-                                '05 PM',
-                                '06 PM',
-                                '07 PM',
-                                '08 PM',
-                                '09 PM',
-                              ].map((h) => (
-                                <option key={h} value={h}>
-                                  {h}
-                                </option>
-                              ))}
-                            </select>
-                            <select
-                              value={whatsappDemoMin}
-                              onChange={(e) => {
-                                setWhatsappDemoMin(e.target.value);
-                                setIsDirty(true);
-                              }}
-                              className="px-2 py-1 text-[11px] rounded-md border border-[#EA580C]/30 bg-white cursor-pointer"
-                            >
-                              {['00', '15', '30', '45'].map((m) => (
-                                <option key={m} value={m}>
-                                  :{m}
-                                </option>
-                              ))}
-                            </select>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Counter365 Business Type + Why using Counter365 */}
-                    <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-start">
-                      <div className="md:col-span-5 space-y-1">
-                        <label className="text-[10.5px] font-bold text-black uppercase tracking-wider block">
-                          Business / Shop Type
-                        </label>
-                        <select
-                          value={businessType}
-                          onChange={(e) => {
-                            setBusinessType(e.target.value);
-                            setIsDirty(true);
-                          }}
-                          className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[#EA580C]/30 bg-white text-black focus:outline-none focus:border-[#EA580C] cursor-pointer"
-                        >
-                          <option value="">Select shop category...</option>
-                          {BUSINESS_TYPES.map((bt) => (
-                            <option key={bt} value={bt}>
-                              {bt}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-
-                      <div className="md:col-span-7 space-y-1">
-                        <label className="text-[10.5px] font-bold text-black uppercase tracking-wider block">
-                          Why is the customer using Counter365?
-                        </label>
-                        <input
-                          type="text"
-                          placeholder="e.g. Fast POS billing, thermal receipt, daily sales tracking..."
-                          value={customerReason}
-                          onChange={(e) => {
-                            setCustomerReason(e.target.value);
-                            setIsDirty(true);
-                          }}
-                          className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[#EA580C]/30 bg-white text-black focus:outline-none focus:border-[#EA580C]"
-                        />
-                      </div>
-                    </div>
-                  </>
-                )}
-
-                {/* Customer Feedback (Answered) + Notes (Always visible) */}
-                <div className={`grid grid-cols-1 ${callStatus === 'Answered' ? 'md:grid-cols-2' : ''} gap-3`}>
-                  {callStatus === 'Answered' && (
-                    <div className="space-y-1">
-                      <label className="text-[10.5px] font-bold text-black uppercase tracking-wider block">
-                        Customer Feedback
-                      </label>
-                      <textarea
-                        rows={2}
-                        placeholder="Short quote or merchant reaction..."
-                        value={customerFeedback}
-                        onChange={(e) => {
-                          setCustomerFeedback(e.target.value);
-                          setIsDirty(true);
-                        }}
-                        className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[#EA580C]/30 bg-white text-black focus:outline-none focus:border-[#EA580C] resize-none"
-                      />
-                    </div>
-                  )}
-
-                  <div className="space-y-1">
-                    <label className="text-[10.5px] font-bold text-black uppercase tracking-wider block">
-                      Notes
-                    </label>
-                    <textarea
-                      rows={2}
-                      placeholder="Internal call summary / next action..."
-                      value={responseNotes}
-                      onChange={(e) => {
-                        setResponseNotes(e.target.value);
-                        setIsDirty(true);
-                      }}
-                      className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[#EA580C]/30 bg-white text-black focus:outline-none focus:border-[#EA580C] resize-none"
-                    />
-                  </div>
-                </div>
-
-                {/* Response Date, Locked Reported By, Schedule Follow-up */}
-                <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-start">
-                  <div className="md:col-span-3 space-y-1">
-                    <label className="text-[10.5px] font-bold text-black uppercase tracking-wider block">
-                      Response Date
-                    </label>
-                    <input
-                      type="datetime-local"
-                      required
-                      value={responseDate}
-                      onChange={(e) => {
-                        setResponseDate(e.target.value);
-                        setIsDirty(true);
-                      }}
-                      className="w-full px-2 py-1.5 text-[11px] rounded-lg border border-[#EA580C]/30 bg-white text-black font-medium focus:outline-none focus:border-[#EA580C]"
-                    />
-                  </div>
-
-                  <div className="md:col-span-3 space-y-1">
-                    <label className="text-[10.5px] font-bold text-black uppercase tracking-wider block">
-                      Reported By
-                    </label>
-                    <select
-                      disabled
-                      value={loggedInEmployeeName}
-                      className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[#EA580C]/30 bg-amber-50/70 text-black font-semibold cursor-not-allowed opacity-90"
-                    >
-                      <option value={loggedInEmployeeName}>{loggedInEmployeeName}</option>
-                    </select>
-                  </div>
-
-                  <div className="md:col-span-6 rounded-xl border border-[#EA580C]/20 bg-white/85 px-3 py-2 space-y-1.5">
-                    <label className="flex items-center gap-1.5 cursor-pointer select-none">
-                      <input
-                        type="checkbox"
-                        checked={scheduleFollowUp}
-                        onChange={(e) => {
-                          setScheduleFollowUp(e.target.checked);
-                          setIsDirty(true);
-                        }}
-                        className="w-3.5 h-3.5 rounded accent-[#EA580C] cursor-pointer"
-                      />
-                      <span className="text-[11px] font-bold text-black">
-                        Schedule follow-up
-                      </span>
-                    </label>
-
-                    {scheduleFollowUp && (
-                      <div className="grid grid-cols-12 gap-1.5">
-                        <input
-                          type="date"
-                          required
-                          value={followUpDate}
-                          onChange={(e) => {
-                            setFollowUpDate(e.target.value);
-                            setIsDirty(true);
-                          }}
-                          className="col-span-4 px-1.5 py-1 text-[11px] rounded-md border border-[#EA580C]/30 bg-white cursor-pointer"
-                        />
-                        <select
-                          value={followUpHour}
-                          onChange={(e) => {
-                            setFollowUpHour(e.target.value);
-                            setIsDirty(true);
-                          }}
-                          className="col-span-3 px-1.5 py-1 text-[11px] rounded-md border border-[#EA580C]/30 bg-white cursor-pointer"
-                        >
-                          <option value="">Hour</option>
-                          {[
-                            '09 AM',
-                            '10 AM',
-                            '11 AM',
-                            '12 PM',
-                            '01 PM',
-                            '02 PM',
-                            '03 PM',
-                            '04 PM',
-                            '05 PM',
-                            '06 PM',
-                            '07 PM',
-                            '08 PM',
-                            '09 PM',
-                          ].map((h) => (
-                            <option key={h} value={h}>
-                              {h}
-                            </option>
-                          ))}
-                        </select>
-                        <select
-                          value={followUpMin}
-                          onChange={(e) => {
-                            setFollowUpMin(e.target.value);
-                            setIsDirty(true);
-                          }}
-                          className="col-span-2 px-1.5 py-1 text-[11px] rounded-md border border-[#EA580C]/30 bg-white cursor-pointer"
-                        >
-                          <option value="">Min</option>
-                          {['00', '15', '30', '45'].map((m) => (
-                            <option key={m} value={m}>
-                              :{m}
-                            </option>
-                          ))}
-                        </select>
-                        <select
-                          value={followUpPriority}
-                          onChange={(e) => {
-                            setFollowUpPriority(e.target.value);
-                            setIsDirty(true);
-                          }}
-                          className="col-span-3 px-1.5 py-1 text-[11px] rounded-md border border-[#EA580C]/30 bg-white cursor-pointer"
-                        >
-                          <option value="High">High</option>
-                          <option value="Medium">Medium</option>
-                          <option value="Low">Low</option>
-                        </select>
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                {responseFormError && (
-                  <div className="px-3 py-1.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
-                    {responseFormError}
-                  </div>
-                )}
-              </form>
-            </div>
-
-            {/* Footer Actions (Includes Conditional Incomplete Registration Button) */}
-            <div className="px-5 py-2.5 bg-white border-t border-[#EA580C]/20 flex items-center justify-between gap-2.5 shrink-0 flex-wrap">
-              <div className="flex items-center gap-2">
-                {!activeResponseRow.profileSetup && (
-                  <button
-                    type="button"
-                    disabled={isSavingResponse}
-                    onClick={() => persistModalResponse(true)}
-                    className="px-3.5 py-1.5 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-bold cursor-pointer transition-colors disabled:opacity-50"
-                  >
-                    Incomplete Registration
-                  </button>
-                )}
-                <span className="text-[11px] text-black/60 font-medium hidden sm:inline">
-                  Recording as <strong className="text-black">{loggedInEmployeeName}</strong>
-                </span>
-              </div>
-
-              <div className="flex items-center gap-2.5 ml-auto">
-                <button
-                  type="button"
-                  onClick={requestCloseAddResponse}
-                  className="px-5 py-1.5 rounded-lg text-xs font-semibold text-black/75 bg-[#F8F3F0] border border-[#EA580C]/30 hover:bg-[#EA580C]/10 cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  form="ct-add-response-form"
-                  disabled={isSavingResponse}
-                  className="px-6 py-1.5 rounded-lg text-xs font-bold text-white bg-[#EA580C] hover:bg-[#C2410C] shadow-xs cursor-pointer disabled:opacity-50"
-                >
-                  {isSavingResponse ? 'Saving...' : 'Save'}
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* UNSAVED CHANGES GUARD MODAL */}
-      {showUnsavedPrompt && (
-        <div
-          className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
-          onClick={() => setShowUnsavedPrompt(false)}
-        >
-          <div
-            className="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border border-slate-200 space-y-4"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-start gap-3">
-              <div className="p-2 rounded-xl bg-amber-100 text-amber-700 shrink-0">
-                <AlertTriangle className="w-5 h-5" />
-              </div>
-              <div>
-                <h4 className="text-sm font-bold text-slate-900 m-0">Unsaved Changes</h4>
-                <p className="text-xs text-slate-600 mt-1 m-0">
-                  You have unsaved changes in this call response form. Would you like to save them before closing?
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setShowUnsavedPrompt(false)}
-                className="px-3.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 text-xs font-semibold cursor-pointer"
-              >
-                Keep Editing
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setShowUnsavedPrompt(false);
-                  setIsDirty(false);
-                  setActiveResponseRow(null);
-                }}
-                className="px-3.5 py-1.5 rounded-lg border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 text-xs font-semibold cursor-pointer"
-              >
-                Discard Changes
-              </button>
-              <button
-                type="button"
-                disabled={isSavingResponse}
-                onClick={() => persistModalResponse(false)}
-                className="px-4 py-1.5 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white text-xs font-bold cursor-pointer disabled:opacity-50"
-              >
-                Save Changes
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* SHARED ANT DESIGN TWO-PANE ADD RESPONSE MODAL (IronDrobe Parity) */}
+      <CustomerResponseModal
+        open={Boolean(activeResponseRow)}
+        shopId={activeResponseRow?.shopId || ''}
+        shopName={activeResponseRow?.shopName || ''}
+        ownerName={activeResponseRow?.ownerName || ''}
+        customerCode={activeResponseRow?.customerCode || ''}
+        phone={activeResponseRow?.phone || ''}
+        defaultBusinessType={activeResponseRow?.shop.shop_type || ''}
+        previousResponses={activeResponseRow?.responses || []}
+        loggedInEmployeeName={loggedInEmployeeName}
+        loggedInEmployeeEmail={loggedInEmployeeEmail}
+        showMarkIncomplete
+        onClose={() => setActiveResponseRow(null)}
+        onError={(msg) => onShowToast?.(msg)}
+        onSaved={(saved, { markIncompleteOnly }) => {
+          setResponses((prev) => [saved, ...prev.filter((r) => r.id !== saved.id)]);
+          try {
+            window.dispatchEvent(new CustomEvent('counterpro_call_response_added', { detail: saved }));
+          } catch {
+            // ignore
+          }
+          onShowToast?.(
+            markIncompleteOnly
+              ? `Flagged ${activeResponseRow?.shopName || activeResponseRow?.customerCode} as Incomplete Registration`
+              : `Saved ${saved.outcome} response for ${activeResponseRow?.shopName || activeResponseRow?.customerCode} (${loggedInEmployeeName})`
+          );
+          setActiveResponseRow(null);
+          setRefreshKey((k) => k + 1);
+          onRefresh?.();
+        }}
+      />
 
       {/* IN-PAGE SHOP DETAIL DRAWER (Preserves Customer Tracking Filters & Page) */}
       <ShopDetailDrawer
@@ -3251,38 +2369,29 @@ export function CustomerTrackingView({
       />
 
       {/* PHOTO LIGHTBOX MODAL */}
-      {previewPhoto && (
-        <div
-          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4"
-          onClick={() => setPreviewPhoto(null)}
-        >
-          <div
-            className="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl border border-slate-200"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="px-4 py-3 bg-[#181311] text-white flex items-center justify-between">
-              <div className="flex items-center gap-2 text-xs font-bold">
-                <ImageIcon className="w-4 h-4 text-[#EA580C]" />
-                <span>{previewPhoto.name}</span>
-              </div>
-              <button
-                type="button"
-                onClick={() => setPreviewPhoto(null)}
-                className="p-1 rounded-full bg-white/10 hover:bg-white/20 text-white cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="p-4 bg-[#F8F3F0] flex items-center justify-center">
-              <img
-                src={previewPhoto.url}
-                alt={previewPhoto.name}
-                className="max-h-[65vh] w-auto rounded-xl object-contain shadow-md"
-              />
-            </div>
+      <Modal
+        open={Boolean(previewPhoto)}
+        onCancel={() => setPreviewPhoto(null)}
+        footer={null}
+        centered
+        width={480}
+        title={
+          <span className="flex items-center gap-2 text-xs font-bold text-slate-900">
+            <ImageIcon className="w-4 h-4 text-[#EA580C]" />
+            <span>{previewPhoto?.name || 'Shop Photo'}</span>
+          </span>
+        }
+      >
+        {previewPhoto ? (
+          <div className="p-2 bg-slate-50 rounded-lg flex items-center justify-center">
+            <img
+              src={previewPhoto.url}
+              alt={previewPhoto.name}
+              className="max-h-[65vh] w-auto rounded-lg object-contain shadow-sm"
+            />
           </div>
-        </div>
-      )}
+        ) : null}
+      </Modal>
     </div>
   );
 }

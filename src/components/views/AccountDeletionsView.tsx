@@ -15,6 +15,7 @@ import { getShopSubscriptionState, SubscriptionBadgeState } from '../../utils/su
 import { SubscriptionStatusIcon } from '../common/SubscriptionStatusIcon';
 import { SortableTh } from '../common/SortableTh';
 import { nextSortState, sortByAccessors, TableSortState } from '../../utils/tableSort';
+import { Button, Select } from 'antd';
 
 interface AccountDeletionsViewProps {
   deletions: AccountDeletion[];
@@ -216,71 +217,71 @@ export const AccountDeletionsView: React.FC<AccountDeletionsViewProps> = ({
           </p>
         </div>
 
-        <button
+        <Button
+          size="small"
+          icon={<RotateCcw className="w-3.5 h-3.5 text-[#EA580C]" />}
           onClick={() => (onRefresh ? onRefresh() : window.location.reload())}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-neutral-300 hover:border-neutral-400 text-neutral-700 text-xs font-semibold rounded-lg shadow-2xs transition-colors cursor-pointer self-start sm:self-auto"
           title="Refresh Data"
         >
-          <RotateCcw className="w-3.5 h-3.5" />
-          <span>Refresh</span>
-        </button>
+          Refresh
+        </Button>
       </div>
 
       {/* TOP DELETION SUMMARY PANEL */}
-      <div className="bg-[#F8F3F0] border border-[#D4621A]/20 rounded-2xl p-4 sm:p-5">
-        <div className="text-[10px] font-bold uppercase tracking-wider text-black/60 mb-3 font-mono">
+      <div className="crm-panel p-4 sm:p-5">
+        <div className="text-[10.5px] font-bold uppercase tracking-wider text-slate-400 mb-3">
           DELETION SUMMARY
         </div>
 
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           {/* 1. DELETED */}
-          <div className="bg-[#F8F3F0] border border-[#D4621A]/30 rounded-xl p-3.5 shadow-2xs">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-black">
+          <div className="crm-panel p-3.5">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
               DELETED
             </div>
-            <div className="text-2xl sm:text-3xl font-extrabold text-black mt-1 font-mono">
+            <div className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1 tabular-nums">
               {totalDeletedCount}
             </div>
-            <div className="text-[11px] text-black/50 mt-0.5">
+            <div className="text-[11px] text-slate-400 mt-0.5">
               In selected period
             </div>
           </div>
 
           {/* 2. SELF-DELETED */}
-          <div className="bg-[#F8F3F0] border border-[#D4621A]/20 rounded-xl p-3.5 shadow-2xs">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-black/80">
+          <div className="crm-panel p-3.5">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
               SELF-DELETED
             </div>
-            <div className="text-2xl sm:text-3xl font-extrabold text-black mt-1 font-mono">
+            <div className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1 tabular-nums">
               {selfDeletedCount}
             </div>
-            <div className="text-[11px] text-black/50 mt-0.5">
+            <div className="text-[11px] text-slate-400 mt-0.5">
               From the app
             </div>
           </div>
 
           {/* 3. ADMIN-DELETED */}
-          <div className="bg-[#F8F3F0] border border-[#D4621A]/20 rounded-xl p-3.5 shadow-2xs">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-black/80">
+          <div className="crm-panel p-3.5">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
               ADMIN-DELETED
             </div>
-            <div className="text-2xl sm:text-3xl font-extrabold text-black mt-1 font-mono">
+            <div className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1 tabular-nums">
               {adminDeletedCount}
             </div>
-            <div className="text-[11px] text-black/50 mt-0.5">
+            <div className="text-[11px] text-slate-400 mt-0.5">
               From CRM
             </div>
           </div>
 
           {/* 4. WERE PREMIUM */}
-          <div className="bg-[#F8F3F0] border border-[#D4621A]/20 rounded-xl p-3.5 shadow-2xs">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-[#D4621A]">
+          <div className="crm-panel p-3.5">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-[#EA580C]">
               WERE PREMIUM
             </div>
-            <div className="text-2xl sm:text-3xl font-extrabold text-[#D4621A] mt-1 font-mono">
+            <div className="text-2xl sm:text-3xl font-extrabold text-[#EA580C] mt-1 tabular-nums">
               {werePremiumCount}
             </div>
-            <div className="text-[11px] text-[#D4621A]/80 mt-0.5">
+            <div className="text-[11px] text-slate-400 mt-0.5">
               Had active subscription
             </div>
           </div>
@@ -335,38 +336,40 @@ export const AccountDeletionsView: React.FC<AccountDeletionsViewProps> = ({
           </div>
 
           {/* Source Dropdown */}
-          <select
+          <Select
+            size="small"
             value={sourceFilter}
-            onChange={(e) => setSourceFilter(e.target.value as any)}
-            className="text-xs px-3 py-1.5 rounded-lg border border-[#D4621A]/20 bg-[#F8F3F0] text-black focus:outline-none cursor-pointer"
-          >
-            <option value="all">All sources</option>
-            <option value="self">Self (app)</option>
-            <option value="admin">Admin (CRM)</option>
-          </select>
+            onChange={(val) => setSourceFilter(val as any)}
+            style={{ minWidth: 130 }}
+            options={[
+              { value: 'all', label: 'All sources' },
+              { value: 'self', label: 'Self (app)' },
+              { value: 'admin', label: 'Admin (CRM)' },
+            ]}
+          />
 
           {/* Export CSV Button */}
-          <button
+          <Button
+            size="small"
+            icon={<Download className="w-3.5 h-3.5 text-[#EA580C]" />}
             onClick={handleExportCSV}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#D4621A]/20 bg-[#F8F3F0] hover:bg-[#D4621A]/10 text-black text-xs font-semibold shadow-2xs transition-colors cursor-pointer"
           >
-            <Download className="w-3.5 h-3.5" />
-            <span>Export CSV</span>
-          </button>
+            Export CSV
+          </Button>
         </div>
 
         {/* Real Scan Status Summary */}
-        <div className="text-xs text-black/60 font-mono">
+        <div className="text-xs text-slate-500">
           {filteredDeletions.length} shops · scanned {deletions.length} archives
         </div>
       </div>
 
       {/* DELETED USERS TABLE (100% REAL SUPABASE DATA) */}
-      <div className="bg-[#F8F3F0] rounded-xl border border-[#D4621A]/20 shadow-2xs overflow-hidden">
+      <div className="crm-panel overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-xs text-left">
             <thead>
-              <tr className="border-b border-[#D4621A]/20 text-[10px] font-bold uppercase tracking-wider text-black/70 bg-[#D4621A]/5 font-mono">
+              <tr className="border-b border-slate-200 text-[10.5px] font-bold uppercase tracking-wider text-slate-500 bg-slate-50/80">
                 <SortableTh label="SHOP" sortKey="shop" sort={tableSort} onSort={(k, d) => setTableSort((s) => nextSortState(s, k, d))} defaultDir="asc" className="py-3 px-3.5" />
                 <SortableTh label="PHONE" sortKey="phone" sort={tableSort} onSort={(k, d) => setTableSort((s) => nextSortState(s, k, d))} defaultDir="asc" className="py-3 px-3" />
                 <SortableTh label="CITY" sortKey="city" sort={tableSort} onSort={(k, d) => setTableSort((s) => nextSortState(s, k, d))} defaultDir="asc" className="py-3 px-3" />

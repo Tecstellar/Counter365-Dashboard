@@ -5,13 +5,13 @@
 @tailwind utilities;
 
 :root {
-  --color-ground: #F8F3F0;
+  --color-ground: #F1F5F9;
   --color-surface: #FFFFFF;
   --color-raised: #FFFFFF;
   --color-active: #FFEDD5;
   --color-border: #E2E8F0;
   --color-rule: #F1F5F9;
-  --color-text: #1E293B;
+  --color-text: #0F172A;
   --color-muted: #64748B;
   --color-accent: #EA580C;
   --color-accent-hover: #C2410C;
@@ -25,8 +25,8 @@ html,
 body {
   margin: 0;
   padding: 0;
-  background-color: #F8F3F0;
-  color: #1E293B;
+  background-color: #F1F5F9;
+  color: #0F172A;
   font-family: var(--font-sans);
   font-feature-settings: 'tnum' 1;
   font-variant-numeric: tabular-nums;
@@ -92,4 +92,394 @@ input:-webkit-autofill:active {
   -webkit-text-fill-color: #1E293B !important;
   box-shadow: 0 0 0 50px #ffffff inset !important;
   color: #1E293B !important;
+}
+
+
+/* ==========================================================================
+   Ant Design + IronDrobe CRM Parity Styles (Containers, Tables, Modals)
+   ========================================================================== */
+
+.crm-panel {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.crm-ant-table .ant-table-container {
+  border-radius: 0 !important;
+}
+
+.crm-ant-table .ant-table-thead > tr > th {
+  background: #f8fafc !important;
+  color: #475569 !important;
+  font-size: 10.5px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.05em !important;
+  text-transform: uppercase !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+  white-space: nowrap;
+}
+
+.crm-ant-table .ant-table-tbody > tr > td {
+  font-size: 12.5px;
+  color: #0f172a;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.crm-ant-table .ant-table-tbody > tr:hover > td {
+  background: #fff7ed !important;
+}
+
+.crm-ant-table .ant-pagination {
+  padding: 10px 14px !important;
+  margin: 0 !important;
+  background: #f8fafc;
+  border-top: 1px solid #e2e8f0;
+}
+
+/* IronDrobe Two-Pane Add Response Modal (.cr-modal) */
+.cr-ant-modal .ant-modal-container,
+.cr-ant-modal .ant-modal-content {
+  padding: 0 !important;
+  overflow: hidden !important;
+  border-radius: 16px !important;
+  box-shadow: 0 20px 25px -5px rgba(15, 23, 42, 0.22), 0 8px 10px -6px rgba(15, 23, 42, 0.12) !important;
+}
+
+.cr-ant-modal .ant-modal-body {
+  padding: 0 !important;
+}
+
+.cr-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-shrink: 0;
+  background: linear-gradient(135deg, #c2410c 0%, #ea580c 55%, #f97316 100%);
+  padding: 14px 20px;
+  color: #ffffff;
+}
+
+.cr-modal-head h3 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.cr-modal-subtitle {
+  margin: 3px 0 0 0;
+  color: rgba(255, 255, 255, 0.94);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.cr-modal-close-btn {
+  background: rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  color: #ffffff;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  flex-shrink: 0;
+}
+
+.cr-modal-close-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.32);
+  transform: scale(1.04);
+}
+
+.cr-modal-body {
+  display: grid;
+  grid-template-columns: 205px minmax(0, 1fr);
+  gap: 18px;
+  flex: 1;
+  min-height: 0;
+  max-height: calc(88vh - 135px);
+  align-items: stretch;
+  padding: 18px 20px;
+  overflow-y: auto;
+  background: #ffffff;
+}
+
+.cr-modal-side {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.cr-modal-main {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  align-content: start;
+  min-width: 0;
+}
+
+.cr-prev-history {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: stretch;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  height: 100%;
+  min-height: 280px;
+}
+
+.cr-prev-history-head h4 {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.cr-prev-history-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 2px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  max-height: 440px;
+  overflow-y: auto;
+}
+
+.cr-prev-history-item {
+  padding: 7px 9px;
+  border-radius: 9px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  display: grid;
+  gap: 3px;
+}
+
+.cr-prev-history-item--positive {
+  border-color: #a7f3d0;
+  background: #f0fdf4;
+}
+
+.cr-prev-history-item--negative {
+  border-color: #fecaca;
+  background: #fff1f2;
+}
+
+.cr-prev-history-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.cr-prev-history-when {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: #475569;
+}
+
+.cr-prev-history-notes {
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.3;
+  color: #1e293b;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.cr-prev-history-meta {
+  margin: 0;
+  font-size: 0.68rem;
+  color: #64748b;
+}
+
+.cr-section-label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #0f172a;
+  margin-bottom: 6px;
+  display: block;
+}
+
+.cr-two-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.cr-two-col--call-status {
+  grid-template-columns: 1.34fr 0.86fr;
+  gap: 16px;
+}
+
+.cr-two-col--services {
+  grid-template-columns: 1.25fr 0.95fr;
+  gap: 16px;
+}
+
+.cr-pill-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.cr-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 10px;
+  border-radius: 9999px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  font-size: 0.73rem;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  user-select: none;
+}
+
+.cr-pill-btn:hover:not(:disabled) {
+  border-color: #94a3b8;
+  background: #f8fafc;
+}
+
+.cr-pill-btn--active {
+  border-color: #ea580c !important;
+  background: #fff7ed !important;
+  color: #c2410c !important;
+  font-weight: 600;
+  box-shadow: 0 0 0 1px #ea580c;
+}
+
+.cr-pill-btn--positive.cr-pill-btn--active {
+  border-color: #059669 !important;
+  background: #ecfdf5 !important;
+  color: #047857 !important;
+  box-shadow: 0 0 0 1px #059669;
+}
+
+.cr-pill-btn--negative.cr-pill-btn--active {
+  border-color: #dc2626 !important;
+  background: #fef2f2 !important;
+  color: #b91c1c !important;
+  box-shadow: 0 0 0 1px #dc2626;
+}
+
+.cr-timer-box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 10px;
+  border-radius: 7px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #0f172a;
+  letter-spacing: 0.05em;
+  min-width: 64px;
+}
+
+.cr-followup-card {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cr-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 12px 20px;
+  background: #ffffff;
+  border-top: 1px solid #e2e8f0;
+}
+
+@media (max-width: 720px) {
+  .cr-modal-body {
+    grid-template-columns: 1fr;
+  }
+  .cr-two-col,
+  .cr-two-col--call-status,
+  .cr-two-col--services {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* IronDrobe Daily Call Report (.ct-*) */
+.ct-kpis-row {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (max-width: 1200px) {
+  .ct-kpis-row {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .ct-kpis-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.ct-kpi-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  min-width: 0;
+}
+
+.ct-kpi-label {
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #64748b;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ct-kpi-value {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #0f172a;
+  line-height: 1.2;
 }

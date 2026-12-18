@@ -5,6 +5,7 @@ import { Sidebar } from '../components/Sidebar';
 import { LoginView } from '../components/auth/LoginView';
 import { ResetPasswordModal } from '../components/modals/ResetPasswordModal';
 import { AddUserAccountModal } from '../components/modals/AddUserAccountModal';
+import { ShopDetailDrawer } from '../components/modals/ShopDetailDrawer';
 
 // Views
 import { DashboardView } from '../components/views/DashboardView';
@@ -135,6 +136,7 @@ function MainDashboardContent() {
   const [currentView, setCurrentView] = useState<NavView>('dashboard');
   const [salonsTab, setSalonsTab] = useState<'directory' | 'staff'>('directory');
   const [viewingShopDetail, setViewingShopDetail] = useState<Shop | null>(null);
+  const [popupShopDetail, setPopupShopDetail] = useState<Shop | null>(null);
   const [originViewBeforeDetail, setOriginViewBeforeDetail] = useState<NavView | null>(null);
 
   const [isResetModalOpen, setIsResetModalOpen] = useState(false);
@@ -639,7 +641,7 @@ function MainDashboardContent() {
   const currentMeta = viewMeta[currentView] || ['Founder Dashboard', 'Counter365 Platform'];
 
   return (
-    <div className="min-h-screen flex bg-[#F8F3F0] text-[#101318]">
+    <div className="min-h-screen flex bg-[#F1F5F9] text-[#0F172A]">
       {/* Sticky Left Sidebar */}
       <Sidebar
         currentView={currentView}
@@ -753,7 +755,7 @@ function MainDashboardContent() {
                   payments={productionPayments}
                   customers={productionCustomers}
                   subscriptions={productionSubscriptions}
-                  onOpenShopDrawer={handleSelectSalonDrilldown}
+                  onOpenShopDrawer={(shop) => setPopupShopDetail(shop)}
                   onRefresh={handleManualRefresh}
                   onShowToast={showToast}
                 />
@@ -794,7 +796,7 @@ function MainDashboardContent() {
                   shopMembers={productionShopMembers}
                   period="Month"
                   testAccountIds={testAccountIds}
-                  onOpenShopDrawer={handleSelectSalonDrilldown}
+                  onOpenShopDrawer={(shop) => setPopupShopDetail(shop)}
                   onRefresh={handleManualRefresh}
                   onShowToast={showToast}
                   onNavigate={(v) => setCurrentView(v as NavView)}
@@ -809,7 +811,7 @@ function MainDashboardContent() {
                   bills={productionBills}
                   payments={productionPayments}
                   subscriptions={productionSubscriptions}
-                  onOpenShopDrawer={handleSelectSalonDrilldown}
+                  onOpenShopDrawer={(shop) => setPopupShopDetail(shop)}
                   onShowToast={showToast}
                 />
               )}
@@ -840,7 +842,7 @@ function MainDashboardContent() {
                   bills={productionBills}
                   subscriptions={productionSubscriptions}
                   currentUserLabel={user?.name || user?.email || 'Admin'}
-                  onOpenShopDrawer={handleSelectSalonDrilldown}
+                  onOpenShopDrawer={(shop) => setPopupShopDetail(shop)}
                   onRefresh={handleManualRefresh}
                   onShowToast={showToast}
                 />
@@ -860,7 +862,7 @@ function MainDashboardContent() {
                   deletions={productionDeletions}
                   testAccountIds={testAccountIds}
                   loading={loading || isRefreshing}
-                  onOpenShopDrawer={handleSelectSalonDrilldown}
+                  onOpenShopDrawer={(shop) => setPopupShopDetail(shop)}
                   onRefresh={handleManualRefresh}
                   onShowToast={showToast}
                 />
@@ -878,7 +880,7 @@ function MainDashboardContent() {
                   payments={productionPayments}
                   subscriptions={productionSubscriptions}
                   accountDeletions={productionDeletions}
-                  onOpenShopDrawer={handleSelectSalonDrilldown}
+                  onOpenShopDrawer={(shop) => setPopupShopDetail(shop)}
                   onRefresh={handleManualRefresh}
                   onShowToast={showToast}
                 />
@@ -1038,7 +1040,7 @@ function MainDashboardContent() {
                   subscriptions={subscriptions}
                   testAccounts={testAccounts}
                   onRefreshTestAccounts={() => fetchTestAccounts().then(setTestAccounts)}
-                  onOpenShopDrawer={handleSelectSalonDrilldown}
+                  onOpenShopDrawer={(shop) => setPopupShopDetail(shop)}
                   onShowToast={showToast}
                   currentUserLabel={user?.name || user?.email || 'Founder'}
                 />
@@ -1064,6 +1066,19 @@ function MainDashboardContent() {
           )}
         </div>
       </main>
+
+      {/* In-Page Shop Detail Pop-up (from Overview) */}
+      <ShopDetailDrawer
+        shop={popupShopDetail}
+        profiles={profiles}
+        staff={staff}
+        customers={customers}
+        bills={bills}
+        payments={payments}
+        subscriptions={subscriptions}
+        onClose={() => setPopupShopDetail(null)}
+        onRefresh={handleManualRefresh}
+      />
 
       {/* Reset Account Password Modal */}
       <ResetPasswordModal

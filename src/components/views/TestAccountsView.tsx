@@ -24,6 +24,7 @@ import {
   markShopAsTestAccount,
   unmarkShopAsTestAccount,
 } from '../../services/testAccountsService';
+import { Input } from 'antd';
 import { getShopSubscriptionState, resolveShopOwnerName } from '../../utils/subscriptionStatus';
 import { SubscriptionStatusIcon, SubscriptionBadgeLegend } from '../common/SubscriptionStatusIcon';
 import { SortableTh } from '../common/SortableTh';
@@ -201,7 +202,7 @@ export function TestAccountsView({
   return (
     <div className="space-y-5 font-sans text-slate-900 pb-12">
       {/* Header */}
-      <div className="bg-white rounded-xl border border-slate-200/80 p-5 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="crm-panel p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-start gap-3">
           <div className="w-10 h-10 rounded-xl bg-amber-50 border border-amber-200 text-[#EA580C] flex items-center justify-center shrink-0">
             <FlaskConical className="w-5 h-5" />
@@ -263,7 +264,7 @@ export function TestAccountsView({
       </div>
 
       {/* 1. Flagged Test Accounts Ledger */}
-      <div className="bg-white rounded-xl border border-slate-200/80 shadow-2xs overflow-hidden">
+      <div className="crm-panel overflow-hidden">
         <div className="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h2 className="text-sm font-bold text-slate-900 m-0">
@@ -274,16 +275,15 @@ export function TestAccountsView({
             </p>
           </div>
 
-          <div className="relative w-full sm:w-72">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search flagged test accounts..."
-              className="w-full pl-8 pr-3 py-1.5 rounded-lg border border-slate-200 text-xs focus:outline-none focus:border-[#EA580C]"
-            />
-          </div>
+          <Input
+            size="small"
+            allowClear
+            prefix={<Search className="w-3.5 h-3.5 text-slate-400" />}
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search flagged test accounts..."
+            style={{ width: 260 }}
+          />
         </div>
 
         <div className="overflow-x-auto">

@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
+import { ArrowDown, ArrowUp } from 'lucide-react';
 import { SortDir, TableSortState } from '../../utils/tableSort';
 
 interface SortableThProps<K extends string = string> {
@@ -55,9 +55,7 @@ export function SortableTh<K extends string = string>({
           ) : (
             <ArrowDown className="w-3 h-3 text-[#EA580C] shrink-0" />
           )
-        ) : (
-          <ArrowUpDown className="w-3 h-3 text-slate-400/80 shrink-0" />
-        )}
+        ) : null}
       </span>
     </th>
   );

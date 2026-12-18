@@ -5,6 +5,7 @@ import { Subscription, Shop } from '../../types/database';
 import { formatINR } from '../../lib/adminData';
 import { SortableTh } from '../common/SortableTh';
 import { nextSortState, sortByAccessors, TableSortState } from '../../utils/tableSort';
+import { Select } from 'antd';
 
 interface RevenueTrendViewProps {
   subscriptions?: Subscription[];
@@ -284,7 +285,7 @@ export function RevenueTrendView({
   return (
     <div className="space-y-6 font-sans select-none animate-in fade-in duration-150">
       {/* Main Revenue Growth Card Wrapper Matching IronDrobe */}
-      <div className="bg-white rounded-2xl p-6 sm:p-8 border border-gray-200/80 shadow-2xs">
+      <div className="crm-panel p-6 sm:p-8">
         {/* Header Title & Subtitle */}
         <div className="flex flex-col gap-1 mb-6">
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#101318] m-0">
@@ -335,66 +336,62 @@ export function RevenueTrendView({
           <div className="flex items-center gap-2.5 flex-wrap">
             {/* Year Dropdown */}
             <div className="flex flex-col">
-              <span className="text-[10px] text-gray-400 font-medium mb-0.5">Year</span>
-              <select
+              <span className="text-[10px] text-slate-400 font-medium mb-0.5">Year</span>
+              <Select
+                size="small"
                 value={selectedYear}
-                onChange={(e) => setSelectedYear(e.target.value)}
-                className="text-xs py-1.5 px-3 rounded-lg border border-gray-200 bg-white text-gray-700 font-medium focus:border-[#D4621A] focus:outline-hidden cursor-pointer min-w-[75px]"
-              >
-                <option value="2026">2026</option>
-                <option value="2025">2025</option>
-              </select>
+                onChange={(val) => setSelectedYear(val)}
+                style={{ minWidth: 85 }}
+                options={[
+                  { value: '2026', label: '2026' },
+                  { value: '2025', label: '2025' },
+                ]}
+              />
             </div>
 
             {/* Month Dropdown */}
             <div className="flex flex-col">
-              <span className="text-[10px] text-gray-400 font-medium mb-0.5">Month</span>
-              <select
+              <span className="text-[10px] text-slate-400 font-medium mb-0.5">Month</span>
+              <Select
+                size="small"
                 value={selectedMonth}
-                onChange={(e) => setSelectedMonth(e.target.value)}
+                onChange={(val) => setSelectedMonth(val)}
                 disabled={granularity === 'month'}
-                className={`text-xs py-1.5 px-3 rounded-lg border border-gray-200 bg-white text-gray-700 font-medium focus:border-[#D4621A] focus:outline-hidden cursor-pointer min-w-[75px] ${
-                  granularity === 'month' ? 'opacity-50 cursor-not-allowed bg-gray-50' : ''
-                }`}
-              >
-                {monthNames.map((m, idx) => (
-                  <option key={m} value={String(idx + 1).padStart(2, '0')}>
-                    {m}
-                  </option>
-                ))}
-              </select>
+                style={{ minWidth: 85 }}
+                options={monthNames.map((m, idx) => ({
+                  value: String(idx + 1).padStart(2, '0'),
+                  label: m,
+                }))}
+              />
             </div>
 
             {/* Calendar Week Dropdown */}
             <div className="flex flex-col">
-              <span className="text-[10px] text-gray-400 font-medium mb-0.5">Calendar week</span>
-              <select
+              <span className="text-[10px] text-slate-400 font-medium mb-0.5">Calendar week</span>
+              <Select
+                size="small"
                 value={selectedWeek}
-                onChange={(e) => setSelectedWeek(e.target.value)}
+                onChange={(val) => setSelectedWeek(val)}
                 disabled={granularity !== 'day'}
-                className={`text-xs py-1.5 px-3 rounded-lg border border-gray-200 bg-white text-gray-700 font-medium focus:border-[#D4621A] focus:outline-hidden cursor-pointer min-w-[75px] ${
-                  granularity !== 'day' ? 'opacity-50 cursor-not-allowed bg-gray-50' : ''
-                }`}
-              >
-                <option value="W42">W42</option>
-                <option value="W41">W41</option>
-                <option value="W40">W40</option>
-                <option value="W39">W39</option>
-              </select>
+                style={{ minWidth: 85 }}
+                options={['W42', 'W41', 'W40', 'W39'].map((w) => ({ value: w, label: w }))}
+              />
             </div>
 
             {/* Compare Dropdown */}
             <div className="flex flex-col">
-              <span className="text-[10px] text-gray-400 font-medium mb-0.5">Compare</span>
-              <select
+              <span className="text-[10px] text-slate-400 font-medium mb-0.5">Compare</span>
+              <Select
+                size="small"
                 value={compareMode}
-                onChange={(e) => setCompareMode(e.target.value)}
-                className="text-xs py-1.5 px-3 rounded-lg border border-gray-200 bg-white text-gray-700 font-medium focus:border-[#D4621A] focus:outline-hidden cursor-pointer min-w-[130px]"
-              >
-                <option value="previous">Previous period</option>
-                <option value="year">Previous year</option>
-                <option value="none">None</option>
-              </select>
+                onChange={(val) => setCompareMode(val)}
+                style={{ minWidth: 145 }}
+                options={[
+                  { value: 'previous', label: 'Previous period' },
+                  { value: 'year', label: 'Previous year' },
+                  { value: 'none', label: 'None' },
+                ]}
+              />
             </div>
           </div>
         </div>
