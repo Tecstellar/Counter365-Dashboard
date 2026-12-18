@@ -116,8 +116,8 @@ export async function GET(req: NextRequest) {
     const activeShopIds = new Set<string>();
     shops.forEach((s) => {
       if (isExcludedDemoShopName(s.name)) return;
-      activeShopIds.add(s.id);
       if (testExclusion.isShopExcluded(s)) return;
+      activeShopIds.add(s.id);
       const p10 = normalizePhone10(s.phone);
       if (p10) activeShopPhones.add(p10);
     });
@@ -217,6 +217,7 @@ export async function GET(req: NextRequest) {
     rawOtpSessions.forEach((sess) => {
       const p10 = normalizePhone10(sess.phone);
       if (!p10) return;
+      if (testExclusion.testPhones.has(p10)) return;
       if (activeShopPhones.has(p10) || deletedPhones.has(p10)) return;
       if (dismissedKeys.has(`p:${p10}`) || (sess.id && dismissedKeys.has(`id:${sess.id}`))) return;
       if (!isWithinPeriod(sess.otp_sent_at || sess.created_at, period)) return;

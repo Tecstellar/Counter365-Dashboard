@@ -50,6 +50,8 @@ import { nextSortState, sortByAccessors, TableSortState } from '../../utils/tabl
 interface BroadcastNotificationsViewProps {
   type?: 'broadcast' | 'popup' | 'scheduled' | 'push';
   shops: Shop[];
+  excludedShopIds?: Set<string>;
+  excludedProfileIds?: Set<string>;
   onShowToast: (msg: string) => void;
 }
 
@@ -93,6 +95,8 @@ function toLocalDateTimeInput(iso?: string | null): string {
 export function BroadcastNotificationsView({
   type: initialType = 'broadcast',
   shops,
+  excludedShopIds,
+  excludedProfileIds,
   onShowToast,
 }: BroadcastNotificationsViewProps) {
   // Main Channel/Tab: In-App Pop-up vs Push Notification vs Scheduled Pushes
@@ -208,7 +212,7 @@ export function BroadcastNotificationsView({
     try {
       const [broadcastsList, tokenStats] = await Promise.all([
         fetchBroadcasts(),
-        getActiveDeviceTokensCount(),
+        getActiveDeviceTokensCount(excludedShopIds, excludedProfileIds),
       ]);
       setBroadcasts(broadcastsList);
       setDeviceTokens(tokenStats);
@@ -217,7 +221,7 @@ export function BroadcastNotificationsView({
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [excludedShopIds, excludedProfileIds]);
 
   useEffect(() => {
     loadData();

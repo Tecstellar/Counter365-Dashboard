@@ -205,7 +205,13 @@ export async function fetchProductAnalyticsData(forceRefresh = false): Promise<P
   const profiles = rawProfiles.filter((p) => !testExclusion.isProfileExcluded(p));
   const shopMembers = rawShopMembers.filter((m) => validShopIds.has(m.shop_id));
   const accountDeletions = rawAccountDeletions.filter((d) => !testExclusion.isDeletionExcluded(d));
-  const telemetryEvents = rawTelemetryEvents.filter((ev) => !ev?.shop_id || validShopIds.has(ev.shop_id));
+  const telemetryEvents = rawTelemetryEvents.filter((ev) => {
+    if (ev?.shop_id && !validShopIds.has(ev.shop_id)) return false;
+    if (ev?.user_id && testExclusion.testProfileIds.has(ev.user_id)) return false;
+    const p10 = String(ev?.phone || '').replace(/\D/g, '').slice(-10);
+    if (p10 && testExclusion.testPhones.has(p10)) return false;
+    return true;
+  });
 
   const validBills = bills;
   const completedBills = validBills.filter((b) => !b.is_cancelled && !b.is_deleted && b.status !== 'cancelled' && b.status !== 'deleted');

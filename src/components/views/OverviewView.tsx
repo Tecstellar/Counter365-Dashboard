@@ -305,6 +305,7 @@ export function OverviewView({
         'Moved from Overview to Test Accounts'
       );
       onShowToast?.(`Moved "${shop.name}" to Test Accounts`);
+      await onRefresh?.();
     } finally {
       setMovingTestShopId(null);
     }
@@ -968,16 +969,6 @@ export function OverviewView({
 
         <div className="flex items-center gap-3 flex-wrap">
           <SubscriptionBadgeLegend />
-          {excludedTestCount > 0 && onNavigate && (
-            <button
-              type="button"
-              onClick={() => onNavigate('test_accounts')}
-              className="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 hover:bg-amber-100 transition-colors cursor-pointer"
-              title="View flagged test accounts"
-            >
-              {excludedTestCount} Test Account{excludedTestCount === 1 ? '' : 's'} hidden &rarr;
-            </button>
-          )}
           <div className="text-xs text-gray-500 font-medium">
             Showing <strong className="text-gray-900 font-mono tabular-nums">{filteredShops.length}</strong> of <span className="font-mono tabular-nums">{totalRegistered}</span> shops
           </div>

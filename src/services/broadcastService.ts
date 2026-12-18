@@ -408,19 +408,28 @@ export async function archiveBroadcast(id: string): Promise<boolean> {
   }
 }
 
-export async function getActiveDeviceTokensCount(): Promise<{ total: number; android: number; ios: number; web: number }> {
+export async function getActiveDeviceTokensCount(
+  excludedShopIds?: Set<string>,
+  excludedProfileIds?: Set<string>
+): Promise<{ total: number; android: number; ios: number; web: number }> {
   try {
     const { data, error } = await supabase
       .from('device_push_tokens')
-      .select('platform')
+      .select('*')
       .eq('is_active', true);
 
     if (error || !data) {
       return { total: 0, android: 0, ios: 0, web: 0 };
     }
 
-    const counts = { total: data.length, android: 0, ios: 0, web: 0 };
-    data.forEach((d) => {
+    const filtered = data.filter((d: any) => {
+      if (excludedShopIds && d.shop_id && excludedShopIds.has(d.shop_id)) return false;
+      if (excludedProfileIds && d.user_id && excludedProfileIds.has(d.user_id)) return false;
+      return true;
+    });
+
+    const counts = { total: filtered.length, android: 0, ios: 0, web: 0 };
+    filtered.forEach((d: any) => {
       const p = (d.platform || '').toLowerCase();
       if (p.includes('android')) counts.android++;
       else if (p.includes('ios')) counts.ios++;

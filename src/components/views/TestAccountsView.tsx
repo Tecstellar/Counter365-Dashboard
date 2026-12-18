@@ -350,9 +350,10 @@ export function TestAccountsView({
                         <button
                           type="button"
                           onClick={() => onOpenShopDrawer(shop)}
-                          className="px-2.5 py-1 rounded-md border border-slate-200 text-slate-700 hover:bg-slate-100 font-semibold cursor-pointer"
+                          className="px-2.5 py-1 rounded-md border border-[#EA580C]/30 bg-orange-50/70 text-[#C2410C] hover:bg-orange-100 font-semibold cursor-pointer"
+                          title="Open shop overview from Test Accounts"
                         >
-                          Inspect
+                          Overview
                         </button>
                         {isPermanent ? (
                           <span

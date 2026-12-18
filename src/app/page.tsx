@@ -425,7 +425,7 @@ function MainDashboardContent() {
     let name = 'counterpro';
 
     if (currentView === 'dashboard' || currentView === 'daily_bills') {
-      exportItems = bills.map((b) => ({
+      exportItems = productionBills.map((b) => ({
         'Invoice Number': b.invoice_number || b.bill_number,
         'Shop': b.shop?.name || b.shop_id,
         'Customer': b.customer?.name || b.customer_name || 'Walk-in',
@@ -439,7 +439,7 @@ function MainDashboardContent() {
       }));
       name = 'counterpro-sales-report';
     } else if (currentView === 'salons_360') {
-      exportItems = shops.map((s) => ({
+      exportItems = productionShops.map((s) => ({
         'Shop ID': s.id,
         'Shop Name': s.name,
         'Phone': s.phone || '—',
@@ -450,7 +450,7 @@ function MainDashboardContent() {
       }));
       name = 'counterpro-shops-directory';
     } else if (currentView === 'daily_user_metrics') {
-      exportItems = shops.map((s) => ({
+      exportItems = productionShops.map((s) => ({
         'Shop Name': s.name,
         'Phone': s.phone || '—',
         'City': s.city || 'Tamil Nadu',
@@ -459,7 +459,7 @@ function MainDashboardContent() {
       }));
       name = 'counterpro-daily-user-metrics';
     } else if (currentView === 'account_deletions') {
-      exportItems = deletions.map((d) => ({
+      exportItems = productionDeletions.map((d) => ({
         'Shop Name': d.shop_name || '—',
         'Phone': d.phone || '—',
         'Reason': d.reason || '—',
@@ -467,7 +467,7 @@ function MainDashboardContent() {
       }));
       name = 'counterpro-deleted-users';
     } else {
-      exportItems = shops.map((s) => ({
+      exportItems = productionShops.map((s) => ({
         'Shop Name': s.name,
         'Phone': s.phone || '—',
         'City': s.city || 'Tamil Nadu',
@@ -624,7 +624,7 @@ function MainDashboardContent() {
     ],
     user_details: [
       'User Details',
-      `${profiles.length} registered profiles authenticated via Supabase`,
+      `${productionProfiles.length} registered profiles authenticated via Supabase`,
     ],
     privacy: [
       'Privacy Policy Documentation',
@@ -784,7 +784,7 @@ function MainDashboardContent() {
               {/* 5. Overview */}
               {currentView === 'overview' && (
                 <OverviewView
-                  shops={shops}
+                  shops={productionShops}
                   bills={productionBills}
                   billItems={[]}
                   subscriptions={productionSubscriptions}
@@ -937,6 +937,8 @@ function MainDashboardContent() {
                 <BroadcastNotificationsView
                   type="broadcast"
                   shops={productionShops}
+                  excludedShopIds={testExclusion.testShopIds}
+                  excludedProfileIds={testExclusion.testProfileIds}
                   onShowToast={showToast}
                 />
               )}
@@ -946,6 +948,8 @@ function MainDashboardContent() {
                 <BroadcastNotificationsView
                   type="popup"
                   shops={productionShops}
+                  excludedShopIds={testExclusion.testShopIds}
+                  excludedProfileIds={testExclusion.testProfileIds}
                   onShowToast={showToast}
                 />
               )}
@@ -955,6 +959,8 @@ function MainDashboardContent() {
                 <BroadcastNotificationsView
                   type="push"
                   shops={productionShops}
+                  excludedShopIds={testExclusion.testShopIds}
+                  excludedProfileIds={testExclusion.testProfileIds}
                   onShowToast={showToast}
                 />
               )}
@@ -964,6 +970,8 @@ function MainDashboardContent() {
                 <BroadcastNotificationsView
                   type="scheduled"
                   shops={productionShops}
+                  excludedShopIds={testExclusion.testShopIds}
+                  excludedProfileIds={testExclusion.testProfileIds}
                   onShowToast={showToast}
                 />
               )}
