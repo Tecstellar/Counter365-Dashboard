@@ -1169,7 +1169,7 @@ export function OverviewView({
                     <td className="py-2.5 px-3.5 font-medium text-slate-900 whitespace-nowrap group">
                       <span className="inline-flex items-center gap-1.5">
                         <span className="underline decoration-slate-300 underline-offset-2 group-hover:text-[#EA580C] group-hover:decoration-[#EA580C] transition-colors">
-                          {item.ownerName}
+                          {item.ownerName && item.ownerName.toLowerCase() !== 'shop owner' ? item.ownerName : '-'}
                         </span>
                         <SubscriptionStatusIcon state={item.subState} size="sm" />
                       </span>
@@ -1182,7 +1182,7 @@ export function OverviewView({
                     >
                       <div className="flex items-center gap-1.5">
                         <span className="truncate underline decoration-slate-300 underline-offset-2 group-hover:text-[#EA580C] group-hover:decoration-[#EA580C] transition-colors">
-                          {item.shopName}
+                          {item.shopName && item.shopName.trim() ? item.shopName : '-'}
                         </span>
                         <SubscriptionStatusIcon state={item.subState} size="xs" />
                       </div>

@@ -153,8 +153,14 @@ export async function GET(req: NextRequest) {
         }${String(idx + 1).padStart(4, '0')}`;
         const uid = s.owner_profile_id || s.id;
         seenUids.add(uid);
+        const cleanShopName = !isPlaceholderName ? n : '';
+        const cleanOwnerName =
+          owner && owner.toLowerCase() !== 'shop owner' && owner.toLowerCase() !== 'owner'
+            ? owner
+            : '';
         incompleteProfiles.push({
           uid,
+          ownerName: cleanShopName || cleanOwnerName || '',
           phone: phone10 ? formatIndianPhone(phone10) : '—',
           email: s.email || '—',
           shopId: s.id,
@@ -182,8 +188,17 @@ export async function GET(req: NextRequest) {
         !isNaN(dt.getTime()) ? String(dt.getMonth() + 1).padStart(2, '0') : '01'
       }${String(idx + 1).padStart(4, '0')}`;
 
+      const rawProfName = String(p.full_name || (p as any).name || '').trim();
+      const cleanProfName =
+        rawProfName &&
+        rawProfName.toLowerCase() !== 'shop owner' &&
+        rawProfName.toLowerCase() !== 'owner'
+          ? rawProfName
+          : '';
+
       incompleteProfiles.push({
         uid: p.id,
+        ownerName: cleanProfName,
         phone: p10 ? formatIndianPhone(p10) : '—',
         email: (p as any).email || '—',
         shopId: null,

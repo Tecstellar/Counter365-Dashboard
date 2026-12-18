@@ -24,6 +24,7 @@ interface IncompleteSignupsViewProps {
 
 interface IncompleteProfileRow {
   uid: string;
+  ownerName?: string;
   phone: string;
   email: string;
   shopId: string | null;
@@ -144,6 +145,7 @@ export function IncompleteSignupsView({
     () =>
       sortByAccessors(incompleteProfiles, profileSort, {
         uid: (r) => r.uid,
+        ownerName: (r) => r.ownerName || '',
         phone: (r) => r.phone,
         email: (r) => r.email,
         shopCode: (r) => r.shopCode,
@@ -347,6 +349,7 @@ export function IncompleteSignupsView({
             <thead>
               <tr className="border-b border-slate-200 bg-slate-50/70 text-[10.5px] font-bold uppercase tracking-wider text-slate-500">
                 <SortableTh label="UID" sortKey="uid" sort={profileSort} onSort={(k, d) => setProfileSort((s) => nextSortState(s, k, d))} defaultDir="asc" className="py-3 px-4" />
+                <SortableTh label="NAME / OWNER" sortKey="ownerName" sort={profileSort} onSort={(k, d) => setProfileSort((s) => nextSortState(s, k, d))} defaultDir="asc" className="py-3 px-3" />
                 <SortableTh label="PHONE" sortKey="phone" sort={profileSort} onSort={(k, d) => setProfileSort((s) => nextSortState(s, k, d))} defaultDir="asc" className="py-3 px-3" />
                 <SortableTh label="EMAIL" sortKey="email" sort={profileSort} onSort={(k, d) => setProfileSort((s) => nextSortState(s, k, d))} defaultDir="asc" className="py-3 px-3" />
                 <SortableTh label="SHOP ID" sortKey="shopCode" sort={profileSort} onSort={(k, d) => setProfileSort((s) => nextSortState(s, k, d))} defaultDir="asc" className="py-3 px-3" />
@@ -361,7 +364,7 @@ export function IncompleteSignupsView({
             <tbody className="divide-y divide-slate-100">
               {sortedProfiles.length === 0 ? (
                 <tr>
-                  <td colSpan={10} className="py-10 text-center text-slate-400">
+                  <td colSpan={11} className="py-10 text-center text-slate-400">
                     {isLoading ? 'Loading incomplete profiles...' : 'No incomplete user profiles found.'}
                   </td>
                 </tr>
@@ -372,6 +375,16 @@ export function IncompleteSignupsView({
                       <div className="truncate font-semibold text-slate-800" title={row.uid}>
                         {row.uid}
                       </div>
+                    </td>
+                    <td className="py-3 px-3 whitespace-nowrap">
+                      <button
+                        type="button"
+                        onClick={() => handleOpenProfile(row)}
+                        title="View incomplete signup details"
+                        className="text-left font-bold text-[#EA580C] hover:text-[#C2410C] hover:underline cursor-pointer"
+                      >
+                        {row.ownerName && row.ownerName.trim() ? row.ownerName : '-'}
+                      </button>
                     </td>
                     <td className="py-3 px-3 whitespace-nowrap text-slate-700">{row.phone}</td>
                     <td className="py-3 px-3 whitespace-nowrap text-slate-600">{row.email}</td>

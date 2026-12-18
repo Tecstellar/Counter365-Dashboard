@@ -2077,7 +2077,7 @@ export function CustomerTrackingView({
                           {row.customerCode}
                         </td>
 
-                        {/* NAME + OWNER SUBLINE (Left blank when unfilled; never displays 'Shop Owner' or placeholder hyphens) */}
+                        {/* NAME + OWNER SUBLINE (Shows clickable hyphen '-' when incomplete signup has no shop/owner name) */}
                         <td className="py-3 px-3 min-w-[180px]">
                           <div className="flex flex-col">
                             {row.shopName || row.ownerName ? (
@@ -2110,7 +2110,14 @@ export function CustomerTrackingView({
                                 ) : null}
                               </>
                             ) : (
-                              <span className="inline-block min-h-[16px]" />
+                              <button
+                                type="button"
+                                onClick={() => setDrawerShop(row.shop)}
+                                title="View incomplete signup details"
+                                className="text-left font-bold text-[#EA580C] hover:text-[#C2410C] hover:underline cursor-pointer inline-flex items-center w-fit px-1"
+                              >
+                                -
+                              </button>
                             )}
                           </div>
                         </td>
