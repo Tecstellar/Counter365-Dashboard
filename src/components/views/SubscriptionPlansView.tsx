@@ -318,7 +318,11 @@ export function SubscriptionPlansView({
   );
 
   const handleCopyReminder = (salon: SalonQuotaSummary) => {
-    const text = `Hi ${salon.name},\n\nYou have completed ${salon.salesDone} out of your 100 free sales on CounterPro (${salon.salesRemaining} free sales remaining).\n\nTo ensure your billing continues uninterrupted, upgrade to CounterPro Unlimited:\n• 3 Months: ₹2,999\n• 6 Months: ₹2,799\n• 1 Year: ₹4,999\n\n👉 Contact: support@tecstellar.com\n\nThank you for choosing CounterPro!`;
+    const isWithin30 = salon.daysActive < 30;
+    const pricingLines = isWithin30
+      ? '• 3 Months (50% Offer): ₹1,499\n• 6 Months (50% Offer): ₹2,999\n• 12 Months (50% Offer): ₹4,999'
+      : '• 3 Months: ₹2,999\n• 6 Months: ₹5,499\n• 12 Months: ₹9,999';
+    const text = `Hi ${salon.name},\n\nYou have completed ${salon.salesDone} out of your 100 free sales on Counter365 (${salon.salesRemaining} free sales remaining).\n\nTo ensure your billing continues uninterrupted, upgrade to Counter365 Unlimited:\n${pricingLines}\n\n👉 Contact: support@tecstellar.com\n\nThank you for choosing Counter365!`;
     navigator.clipboard.writeText(text);
     setCopiedShopName(salon.name);
     setTimeout(() => setCopiedShopName(null), 3000);
@@ -344,10 +348,10 @@ export function SubscriptionPlansView({
       case 'upgraded':
         const planName =
           salon.upgradedPlan === '3m'
-            ? 'PRO 3M (₹2,999)'
+            ? (salon.daysActive < 30 ? 'PRO 3M (₹1,499)' : 'PRO 3M (₹2,999)')
             : salon.upgradedPlan === '6m'
-            ? 'PRO 6M (₹2,799)'
-            : 'PRO 1Y (₹4,999)';
+            ? (salon.daysActive < 30 ? 'PRO 6M (₹2,999)' : 'PRO 6M (₹5,499)')
+            : (salon.daysActive < 30 ? 'PRO 1Y (₹4,999)' : 'PRO 1Y (₹9,999)');
         return (
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-[#D4621A] text-white border border-teal-700 shadow-xs">
             <Crown className="w-3.5 h-3.5 text-white fill-white" />

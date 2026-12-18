@@ -127,31 +127,42 @@ export async function fetchSubscriptions(): Promise<{ data: any[]; error: string
   try {
     const { data, error } = await supabase
       .from('subscriptions')
-      .select('*, shop:shops(id, name, city)')
-      .order('created_at', { ascending: false });
+      .select('*, shop:shops(id, name, city, created_at)')
+      .order('updated_at', { ascending: false });
 
     const dbSubs: any[] = (data || [])
       .filter((s: any) => !isExcludedDemoShopName(s.shop?.name))
-      .map((s: any) => ({
-      ...s,
-      plan_name: s.plan_name || (s.plan === 'pro' ? 'Pro Plan (3 Months)' : 'Free Plan (100 Quota)'),
-      amount_minor: s.amount_minor || Math.round(Number(s.amount || 0) * 100),
-      subscription_start_date: s.subscription_start_at || s.current_period_start || s.created_at,
-      subscription_end_date: s.subscription_end_at || s.current_period_end,
-    }));
+      .map((s: any) => {
+        const amtRupees = Number(s.amount || 0);
+        const isPaid = String(s.plan || '').toLowerCase() !== 'free' && amtRupees > 0;
+        return {
+          ...s,
+          amount: amtRupees,
+          amount_minor: typeof s.amount_minor === 'number' ? s.amount_minor : Math.round(amtRupees * 100),
+          plan_name:
+            s.plan_name ||
+            (isPaid ? `${s.interval || 'Pro'} Plan` : 'Free Plan (100 Quota)'),
+          subscription_start_date: s.subscription_start_at || s.current_period_start || s.created_at,
+          subscription_end_date: s.subscription_end_at || s.current_period_end,
+          payment_type: s.payment_method || 'MANUAL',
+        };
+      });
 
-    // Merge any manual subscriptions stored in localStorage
+    // Only overlay localStorage cache if it is strictly newer than the live Supabase row
     try {
       if (typeof window !== 'undefined') {
         const raw = localStorage.getItem('counterpro_manual_subscriptions_registry');
         if (raw) {
           const manualMap: Record<string, any> = JSON.parse(raw);
           Object.values(manualMap).forEach((mSub: any) => {
+            if (!mSub?.shop_id) return;
             const idx = dbSubs.findIndex((s) => s.shop_id === mSub.shop_id);
             if (idx >= 0) {
-              dbSubs[idx] = { ...dbSubs[idx], ...mSub };
-            } else {
-              dbSubs.push(mSub);
+              const dbTs = new Date(dbSubs[idx].updated_at || dbSubs[idx].created_at || 0).getTime();
+              const localTs = new Date(mSub.updated_at || mSub.created_at || 0).getTime();
+              if (localTs > dbTs) {
+                dbSubs[idx] = { ...dbSubs[idx], ...mSub };
+              }
             }
           });
         }
@@ -198,37 +209,76 @@ export async function saveManualSubscription(subscription: {
   shop_id: string;
   plan_id: string;
   plan_name?: string;
+  duration_months?: number;
   status: string;
   subscription_start_date: string;
   subscription_end_date: string;
-  amount_minor: number;
+  amount?: number;
+  amount_minor?: number;
+  base_amount?: number;
   currency?: string;
   cashfree_order_id?: string;
   discount_type?: string;
   discount_value?: number;
+  discount_amount?: number;
   payment_type?: string;
   payment_status?: string;
+  payment_reference?: string;
+  is_launch_offer?: boolean;
   note?: string;
-}): Promise<{ success: boolean; data?: any; error: string | null }> {
+  updated_by?: string;
+}): Promise<{ success: boolean; data?: any; eligibility?: any; error: string | null }> {
   try {
-    const payload = {
-      ...subscription,
-      id: `sub-manual-${subscription.shop_id}-${Date.now()}`,
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    };
+    const amountRupees =
+      typeof subscription.amount === 'number' && !isNaN(subscription.amount)
+        ? subscription.amount
+        : typeof subscription.amount_minor === 'number' && !isNaN(subscription.amount_minor)
+        ? Math.round(subscription.amount_minor / 100)
+        : 0;
 
-    if (typeof window !== 'undefined') {
-      const raw = localStorage.getItem('counterpro_manual_subscriptions_registry') || '{}';
-      const map = JSON.parse(raw);
-      map[subscription.shop_id] = payload;
-      localStorage.setItem('counterpro_manual_subscriptions_registry', JSON.stringify(map));
-      window.dispatchEvent(new CustomEvent('counterpro_subscription_updated'));
+    const res = await fetch('/api/admin/subscriptions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        ...subscription,
+        amount: amountRupees,
+        amount_minor: Math.round(amountRupees * 100),
+      }),
+    });
+
+    const json = await res.json();
+    if (!res.ok || !json?.success) {
+      return {
+        success: false,
+        error: json?.error || `Failed to persist subscription to database (HTTP ${res.status})`,
+      };
     }
 
-    return { success: true, data: payload, error: null };
+    const saved = json.subscription;
+
+    // Clear stale localStorage shadow for this shop now that DB has the authoritative record
+    if (typeof window !== 'undefined') {
+      try {
+        const raw = localStorage.getItem('counterpro_manual_subscriptions_registry');
+        if (raw) {
+          const map = JSON.parse(raw);
+          delete map[subscription.shop_id];
+          localStorage.setItem('counterpro_manual_subscriptions_registry', JSON.stringify(map));
+        }
+      } catch {
+        // Ignore storage error
+      }
+      window.dispatchEvent(new CustomEvent('counterpro_subscription_updated', { detail: saved }));
+    }
+
+    return {
+      success: true,
+      data: saved,
+      eligibility: json.eligibility,
+      error: null,
+    };
   } catch (err: any) {
     console.error('Error saving manual subscription:', err);
-    return { success: false, error: err.message || 'Failed to save manual subscription' };
+    return { success: false, error: err?.message || 'Failed to save manual subscription' };
   }
 }

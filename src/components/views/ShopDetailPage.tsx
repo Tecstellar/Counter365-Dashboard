@@ -51,6 +51,14 @@ import { getShopSubscriptionState, resolveShopOwnerName } from '../../utils/subs
 import { SubscriptionStatusIcon } from '../common/SubscriptionStatusIcon';
 import { SortableTh } from '../common/SortableTh';
 import { nextSortState, sortByAccessors, TableSortState } from '../../utils/tableSort';
+import {
+  COUNTER365_PLAN_CATALOG,
+  getManualPlanAmount,
+  getPlanConfigByKey,
+  isShopWithinLaunchOfferWindow,
+  normalizeManualPlanKey,
+  resolveSubscriptionRupees,
+} from '../../constants/subscriptionPricing';
 
 function formatLocalDateTimeInput(d: Date = new Date()): string {
   const yyyy = d.getFullYear();
@@ -59,6 +67,17 @@ function formatLocalDateTimeInput(d: Date = new Date()): string {
   const hh = String(d.getHours()).padStart(2, '0');
   const mi = String(d.getMinutes()).padStart(2, '0');
   return `${yyyy}-${mm}-${dd}T${hh}:${mi}`;
+}
+
+function formatDate(dateStr?: string | null): string {
+  if (!dateStr) return '—';
+  try {
+    const d = new Date(dateStr);
+    if (isNaN(d.getTime())) return '—';
+    return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  } catch {
+    return '—';
+  }
 }
 
 function formatLocalDisplayDateTime(dateStr?: string): string {
@@ -227,11 +246,37 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
   const [followUpPriority, setFollowUpPriority] = useState('Medium');
   const [isSavingResponse, setIsSavingResponse] = useState(false);
 
-  // Manual Plan Upgrade State (matching operations console UI)
-  const [upgradePlan, setUpgradePlan] = useState<string>('monthly');
+  // Manual Plan Upgrade State (synced with Counter365 Android Launch Offer & Regular Pricing)
+  const localLaunchEligibility = useMemo(
+    () => isShopWithinLaunchOfferWindow(shop.created_at),
+    [shop.created_at]
+  );
+  const [serverLaunchElig, setServerLaunchElig] = useState<{
+    isEligible: boolean;
+    daysSinceRegistration: number;
+    daysRemaining: number;
+  } | null>(null);
+  const isLaunchOfferEligible = serverLaunchElig
+    ? serverLaunchElig.isEligible
+    : localLaunchEligibility.isEligible;
+  const daysSinceRegistration = serverLaunchElig
+    ? serverLaunchElig.daysSinceRegistration
+    : localLaunchEligibility.daysSinceRegistration;
+  const offerDaysRemaining = serverLaunchElig
+    ? serverLaunchElig.daysRemaining
+    : localLaunchEligibility.daysRemaining;
+
+  const [pricingTierMode, setPricingTierMode] = useState<'offer' | 'regular'>(() =>
+    localLaunchEligibility.isEligible ? 'offer' : 'regular'
+  );
+  const useOfferPricing = pricingTierMode === 'offer';
+
+  const [upgradePlan, setUpgradePlan] = useState<string>('3_months');
   const [upgradeNote, setUpgradeNote] = useState<string>('');
-  const [upgradeDurationMonths, setUpgradeDurationMonths] = useState<number>(1);
-  const [upgradeBaseAmount, setUpgradeBaseAmount] = useState<number>(499);
+  const [upgradeDurationMonths, setUpgradeDurationMonths] = useState<number>(3);
+  const [upgradeBaseAmount, setUpgradeBaseAmount] = useState<number>(() =>
+    getManualPlanAmount('3_months', localLaunchEligibility.isEligible)
+  );
   const [upgradeDiscountType, setUpgradeDiscountType] = useState<'None' | 'Percentage' | 'Flat'>('None');
   const [upgradeDiscountValue, setUpgradeDiscountValue] = useState<number>(0);
   const [upgradePaymentType, setUpgradePaymentType] = useState<string>('MANUAL');
@@ -241,42 +286,69 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
   });
   const [upgradeEndDate, setUpgradeEndDate] = useState<string>(() => {
     const d = new Date();
-    d.setMonth(d.getMonth() + 1);
+    d.setMonth(d.getMonth() + 3);
     return d.toISOString().slice(0, 10);
   });
   const [isUpgradingPlan, setIsUpgradingPlan] = useState<boolean>(false);
   const [upgradeSuccessMsg, setUpgradeSuccessMsg] = useState<string>('');
   const [manualSubOverride, setManualSubOverride] = useState<any | null>(null);
 
-  const handleUpgradePlanSelect = (selected: string) => {
-    setUpgradePlan(selected);
-    let months = 1;
-    let base = 499;
-    if (selected === 'monthly') {
-      months = 1;
-      base = 499;
-    } else if (selected === '3_months') {
-      months = 3;
-      base = 2999;
-    } else if (selected === 'quarterly') {
-      months = 3;
-      base = 1299;
-    } else if (selected === '6_months') {
-      months = 6;
-      base = 2499;
-    } else if (selected === '12_months') {
-      months = 12;
-      base = 5999;
-    } else if (selected === 'free') {
-      months = 0;
-      base = 0;
-    }
-    setUpgradeDurationMonths(months);
+  // Sync server launch eligibility & reset form amount when shop changes
+  useEffect(() => {
+    let active = true;
+    const localElig = isShopWithinLaunchOfferWindow(shop.created_at);
+    const defaultTier: 'offer' | 'regular' = localElig.isEligible ? 'offer' : 'regular';
+    setServerLaunchElig(null);
+    setPricingTierMode(defaultTier);
+    setManualSubOverride(null);
+    setUpgradeSuccessMsg('');
+    const cfg = getPlanConfigByKey(upgradePlan);
+    setUpgradeDurationMonths(cfg.durationMonths);
+    setUpgradeBaseAmount(localElig.isEligible ? cfg.offerPrice : cfg.regularPrice);
+
+    fetch(`/api/admin/subscriptions?shop_id=${encodeURIComponent(shop.id)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json) => {
+        if (!active || !json?.success) return;
+        if (json.eligibility) {
+          setServerLaunchElig(json.eligibility);
+          const serverOffer = Boolean(json.eligibility.isEligible);
+          setPricingTierMode(serverOffer ? 'offer' : 'regular');
+          setUpgradeBaseAmount(getManualPlanAmount(upgradePlan, serverOffer));
+        }
+        if (json.subscription) {
+          setManualSubOverride(json.subscription);
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      active = false;
+    };
+  }, [shop.id, shop.created_at]);
+
+  const applyPlanAndTier = (selectedPlanKey: string, useOffer: boolean) => {
+    const normalizedKey = normalizeManualPlanKey(selectedPlanKey);
+    const cfg = getPlanConfigByKey(normalizedKey);
+    const base = normalizedKey === 'free' ? 0 : useOffer ? cfg.offerPrice : cfg.regularPrice;
+    setUpgradePlan(normalizedKey);
+    setUpgradeDurationMonths(cfg.durationMonths);
     setUpgradeBaseAmount(base);
 
     const d = new Date(upgradeStartDate || Date.now());
-    d.setMonth(d.getMonth() + months);
-    setUpgradeEndDate(d.toISOString().slice(0, 10));
+    if (!isNaN(d.getTime())) {
+      d.setMonth(d.getMonth() + cfg.durationMonths);
+      setUpgradeEndDate(d.toISOString().slice(0, 10));
+    }
+  };
+
+  const handleUpgradePlanSelect = (selected: string) => {
+    applyPlanAndTier(selected, useOfferPricing);
+  };
+
+  const handlePricingTierChange = (tier: 'offer' | 'regular') => {
+    setPricingTierMode(tier);
+    applyPlanAndTier(upgradePlan, tier === 'offer');
   };
 
   const handleDurationChange = (months: number) => {
@@ -510,16 +582,23 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
   } = useMemo(() => {
     // 0. Priority: check manualSubOverride for instant reactive updates
     if (manualSubOverride) {
-      const isAct = manualSubOverride.status === 'active' && manualSubOverride.plan_id !== 'free';
-      const startD = manualSubOverride.subscription_start_date ? formatDate(manualSubOverride.subscription_start_date) : 'Today';
-      const endD = isAct ? formatDate(manualSubOverride.subscription_end_date) : 'N/A (Free Quota)';
-      const rawAmtMinor = manualSubOverride.amount_minor || 0;
-      const amt = `₹${(rawAmtMinor >= 10000 ? Math.round(rawAmtMinor / 100) : rawAmtMinor).toLocaleString('en-IN')}`;
-      const pName = manualSubOverride.plan_name || (isAct ? 'Pro Plan' : 'Free Plan (100 Quota)');
+      const mPlan = String(manualSubOverride.plan || manualSubOverride.plan_id || '').toLowerCase();
+      const mStatus = String(manualSubOverride.status || '').toLowerCase();
+      const isAct = mPlan !== 'free' && (mStatus === 'active' || mStatus === 'paid');
+      const startD = (manualSubOverride.subscription_start_date || manualSubOverride.subscription_start_at || manualSubOverride.current_period_start)
+        ? formatDate(manualSubOverride.subscription_start_date || manualSubOverride.subscription_start_at || manualSubOverride.current_period_start)
+        : 'Today';
+      const endRaw = manualSubOverride.subscription_end_date || manualSubOverride.subscription_end_at || manualSubOverride.current_period_end;
+      const endD = isAct && endRaw ? formatDate(endRaw) : 'Quota Based (100 Bills)';
+      const rupees = resolveSubscriptionRupees(manualSubOverride);
+      const amt = `₹${rupees.toLocaleString('en-IN')}`;
+      const pName =
+        manualSubOverride.plan_name ||
+        (isAct ? `${manualSubOverride.interval || 'Pro'} Plan` : 'Free Plan (100 Quota)');
       return {
         isSubscriber: isAct,
         planExpiry: endD,
-        paymentStatus: isAct ? 'Paid (Active Pro)' : 'Free Tier (Unpaid)',
+        paymentStatus: isAct ? 'Paid (Active Pro)' : 'Free Tier (100 Quota)',
         planLabel: pName,
         subscribedDateText: isAct ? startD : 'Not Subscribed',
         subscriptionAmountText: amt,
@@ -535,7 +614,7 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
       rawSub &&
       (rawSub.status === 'active' || rawSub.status === 'paid') &&
       (rawSub.plan || '').toLowerCase() !== 'free' &&
-      ((rawSub.plan || '').toLowerCase().includes('pro') || Number(rawSub.amount || rawSub.amount_minor || 0) > 0)
+      ((rawSub.plan || '').toLowerCase().includes('pro') || resolveSubscriptionRupees(rawSub) > 0)
     );
 
     let expiryText = 'Quota Based (100 Bills)';
@@ -545,11 +624,11 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
     let payStatus = 'Free Tier (Unpaid)';
 
     if (hasRealPaidPro && rawSub) {
-      pLabel = rawSub.plan_name || (rawSub.plan === 'pro' ? 'Pro Plan' : `Plan: ${rawSub.plan}`);
+      pLabel = rawSub.plan_name || (rawSub.plan === 'pro' ? `${rawSub.interval || 'Pro'} Plan` : `Plan: ${rawSub.plan}`);
       payStatus = 'Paid (Active Pro)';
 
-      if (rawSub.subscription_end_date || rawSub.current_period_end || rawSub.expires_at) {
-        const rawEnd = rawSub.subscription_end_date || rawSub.current_period_end || rawSub.expires_at;
+      if (rawSub.subscription_end_date || rawSub.subscription_end_at || rawSub.current_period_end || rawSub.expires_at) {
+        const rawEnd = rawSub.subscription_end_date || rawSub.subscription_end_at || rawSub.current_period_end || rawSub.expires_at;
         expiryText = new Date(rawEnd).toLocaleDateString('en-GB', {
           day: 'numeric',
           month: 'short',
@@ -559,8 +638,8 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
         expiryText = 'Active (Auto-Renews)';
       }
 
-      if (rawSub.subscription_start_date || rawSub.current_period_start || rawSub.created_at) {
-        const rawStart = rawSub.subscription_start_date || rawSub.current_period_start || rawSub.created_at;
+      if (rawSub.subscription_start_date || rawSub.subscription_start_at || rawSub.current_period_start || rawSub.created_at) {
+        const rawStart = rawSub.subscription_start_date || rawSub.subscription_start_at || rawSub.current_period_start || rawSub.created_at;
         subDateText = new Date(rawStart).toLocaleDateString('en-GB', {
           day: 'numeric',
           month: 'short',
@@ -568,9 +647,7 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
         });
       }
 
-      const rawAmount = typeof rawSub.amount_minor === 'number' && rawSub.amount_minor > 0
-        ? (rawSub.amount_minor >= 10000 ? Math.round(rawSub.amount_minor / 100) : rawSub.amount_minor)
-        : (typeof rawSub.amount === 'number' && rawSub.amount > 0 ? rawSub.amount : 0);
+      const rawAmount = resolveSubscriptionRupees(rawSub);
       amtText = `₹${rawAmount.toLocaleString('en-IN')}`;
     }
 
@@ -690,18 +767,6 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
       isMounted = false;
     };
   }, [shop.id, salonBills]);
-
-  // Friendly date formatter
-  const formatDate = (dateStr?: string | null): string => {
-    if (!dateStr) return '—';
-    try {
-      const d = new Date(dateStr);
-      if (isNaN(d.getTime())) return '—';
-      return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-    } catch {
-      return '—';
-    }
-  };
 
   // Handle Saving New Call Response / Notes
   const handleSaveResponse = async (e: React.FormEvent) => {
@@ -893,45 +958,50 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
     setUpgradeSuccessMsg('');
 
     try {
-      const isFree = upgradePlan === 'free';
-      const planLabelMap: Record<string, string> = {
-        monthly: 'Monthly',
-        '3_months': 'Pro 3M',
-        quarterly: 'Quarterly',
-        '6_months': 'Half Yearly',
-        '12_months': 'Annual (1 Year)',
-        free: 'Free Plan',
-      };
-      const planName = planLabelMap[upgradePlan] || upgradePlan;
+      const normalizedKey = normalizeManualPlanKey(upgradePlan);
+      const isFree = normalizedKey === 'free';
+      const cfg = getPlanConfigByKey(normalizedKey);
+      const offerTag = !isFree && useOfferPricing ? ' (50% Offer)' : '';
+      const planName = isFree ? 'Free Plan (100 Quota)' : `${cfg.shortLabel}${offerTag}`;
+      const finalRupees = isFree ? 0 : upgradeFinalAmount;
 
       const subData = {
         shop_id: shop.id,
-        plan_id: upgradePlan,
+        plan_id: normalizedKey,
         plan_name: planName,
-        status: isFree ? 'expired' : upgradePaymentStatus === 'Success' ? 'active' : 'pending',
+        duration_months: isFree ? 0 : upgradeDurationMonths,
+        status: isFree ? 'active' : upgradePaymentStatus === 'Success' ? 'active' : 'past_due',
         subscription_start_date: new Date(upgradeStartDate).toISOString(),
         subscription_end_date: isFree ? new Date().toISOString() : new Date(upgradeEndDate).toISOString(),
-        amount_minor: upgradeFinalAmount,
+        amount: finalRupees,
+        amount_minor: Math.round(finalRupees * 100),
+        base_amount: isFree ? 0 : upgradeBaseAmount,
         currency: 'INR',
-        cashfree_order_id: `manual-admin-${upgradePaymentType.toLowerCase()}`,
+        cashfree_order_id: isFree ? undefined : `manual-admin-${upgradePaymentType.toLowerCase()}`,
         discount_type: upgradeDiscountType,
         discount_value: upgradeDiscountValue,
         discount_amount: upgradeDiscountAmount,
-        base_amount: upgradeBaseAmount,
         payment_type: upgradePaymentType,
         payment_status: upgradePaymentStatus,
+        is_launch_offer: !isFree && useOfferPricing,
         note: upgradeNote.trim() || undefined,
+        updated_by: loggedInEmployeeName,
       };
 
       const res = await saveManualSubscription(subData);
 
       if (res.success) {
-        setManualSubOverride(subData);
-        setUpgradeSuccessMsg(`✓ Successfully upgraded to ${planName}!`);
-        if (onRefresh) onRefresh();
-        setTimeout(() => setUpgradeSuccessMsg(''), 6000);
+        const savedSub = res.data || subData;
+        setManualSubOverride(savedSub);
+        setUpgradeSuccessMsg(
+          isFree
+            ? '✓ Moved shop back to Free Tier (100 Quota) in Supabase and mobile app!'
+            : `✓ Upgraded to ${planName} (₹${finalRupees.toLocaleString('en-IN')}) — synced to Supabase & mobile app!`
+        );
+        if (onRefresh) await onRefresh();
+        setTimeout(() => setUpgradeSuccessMsg(''), 7000);
       } else {
-        alert(res.error || 'Failed to update subscription');
+        alert(res.error || 'Failed to update subscription in database');
       }
     } catch (err: any) {
       console.error('Error during manual plan upgrade:', err);
@@ -1005,8 +1075,10 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
 
   const subBadgeState = useMemo(() => {
     if (manualSubOverride) {
-      const isAct = manualSubOverride.status === 'active' && manualSubOverride.plan_id !== 'free';
-      return isAct ? 'active' : 'inactive';
+      const mPlan = String(manualSubOverride.plan || manualSubOverride.plan_id || '').toLowerCase();
+      const mStatus = String(manualSubOverride.status || '').toLowerCase();
+      const isAct = mPlan !== 'free' && (mStatus === 'active' || mStatus === 'paid');
+      return isAct ? 'active' : 'never';
     }
     return getShopSubscriptionState(shop.id, subscriptions, shop, payments);
   }, [manualSubOverride, shop, subscriptions, payments]);
@@ -1435,16 +1507,49 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
               Manual plan upgrade
             </h3>
             <p className="text-xs text-neutral-600 mt-0.5">
-              Grant Pro or move back to Free without Razorpay Autopay. Admin only.
+              Grant Pro or move back to Free directly in Supabase — syncs immediately to the mobile app.
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
-            <span className="px-3 py-1 rounded-full text-xs font-semibold bg-[#D4621A]/10 text-[#D4621A] border border-[#D4621A]/30 font-medium">
-              Current: {isSubscriber ? (planLabel.replace(/\(.*?\)/g, '').trim() || 'Monthly') : 'Free Plan'}
+          <div className="flex items-center gap-2 flex-wrap">
+            <span
+              className={`px-3 py-1 rounded-full text-xs font-semibold border ${
+                isLaunchOfferEligible
+                  ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                  : 'bg-slate-100 text-slate-700 border-slate-200'
+              }`}
+              title="Launch offer eligibility is 30 days from shop registration date"
+            >
+              {isLaunchOfferEligible
+                ? `50% Launch Offer Eligible (Day ${daysSinceRegistration}/30 • ${offerDaysRemaining}d left)`
+                : `After 30 Days (${daysSinceRegistration}d since signup) • Regular Pricing`}
             </span>
-            <span className="text-xs font-semibold text-neutral-600">
-              {isSubscriber ? 'Subscribed' : 'Free Tier'}
+            <div className="inline-flex rounded-lg border border-neutral-300 bg-white p-0.5 text-[11px] font-semibold">
+              <button
+                type="button"
+                onClick={() => handlePricingTierChange('offer')}
+                className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
+                  useOfferPricing
+                    ? 'bg-[#D4621A] text-white'
+                    : 'text-neutral-600 hover:text-black'
+                }`}
+              >
+                50% Offer (&le;30d)
+              </button>
+              <button
+                type="button"
+                onClick={() => handlePricingTierChange('regular')}
+                className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
+                  !useOfferPricing
+                    ? 'bg-slate-900 text-white'
+                    : 'text-neutral-600 hover:text-black'
+                }`}
+              >
+                Regular (&gt;30d)
+              </button>
+            </div>
+            <span className="px-3 py-1 rounded-full text-xs font-semibold bg-[#D4621A]/10 text-[#D4621A] border border-[#D4621A]/30">
+              Current: {isSubscriber ? (planLabel.replace(/\(.*?\)/g, '').trim() || 'Pro') : 'Free Plan'}
             </span>
           </div>
         </div>
@@ -1476,11 +1581,18 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
                 onChange={(e) => handleUpgradePlanSelect(e.target.value)}
                 className="w-full py-1.5 px-2 text-xs bg-white text-black border border-neutral-300 rounded-md focus:outline-none focus:border-[#D4621A] cursor-pointer"
               >
-                <option value="monthly">Monthly (1 month) - ₹499</option>
-                <option value="3_months">Pro 3M (3 months) - ₹2999</option>
-                <option value="quarterly">Quarterly (3 months) - ₹1299</option>
-                <option value="6_months">Half Yearly (6 months) - ₹2499</option>
-                <option value="12_months">Annual (12 months) - ₹5999</option>
+                <option value="monthly">
+                  Monthly (1M) - ₹{(useOfferPricing ? COUNTER365_PLAN_CATALOG.monthly.offerPrice : COUNTER365_PLAN_CATALOG.monthly.regularPrice).toLocaleString('en-IN')} {useOfferPricing ? '(50% Offer • Reg ₹999)' : '(Regular)'}
+                </option>
+                <option value="3_months">
+                  Pro / Quarterly (3M) - ₹{(useOfferPricing ? COUNTER365_PLAN_CATALOG['3_months'].offerPrice : COUNTER365_PLAN_CATALOG['3_months'].regularPrice).toLocaleString('en-IN')} {useOfferPricing ? '(50% Offer • Reg ₹2,999)' : '(Regular)'}
+                </option>
+                <option value="6_months">
+                  Half Yearly (6M) - ₹{(useOfferPricing ? COUNTER365_PLAN_CATALOG['6_months'].offerPrice : COUNTER365_PLAN_CATALOG['6_months'].regularPrice).toLocaleString('en-IN')} {useOfferPricing ? '(50% Offer • Reg ₹5,499)' : '(Regular)'}
+                </option>
+                <option value="12_months">
+                  Annual (12M) - ₹{(useOfferPricing ? COUNTER365_PLAN_CATALOG['12_months'].offerPrice : COUNTER365_PLAN_CATALOG['12_months'].regularPrice).toLocaleString('en-IN')} {useOfferPricing ? '(50% Offer • Reg ₹9,999)' : '(Regular)'}
+                </option>
                 <option value="free">Free (Move back to Free) - ₹0</option>
               </select>
             </div>
@@ -1691,7 +1803,11 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
             </div>
             <div>
               <span className="text-[10px] font-mono text-neutral-500 block uppercase">Base amount</span>
-              <div className="font-bold text-black mt-0.5 font-mono">{subscriptionAmountText}</div>
+              <div className="font-bold text-black mt-0.5 font-mono">
+                {activeSubRecord?.base_amount != null
+                  ? `₹${Number(activeSubRecord.base_amount).toLocaleString('en-IN')}`
+                  : subscriptionAmountText}
+              </div>
             </div>
             <div>
               <span className="text-[10px] font-mono text-neutral-500 block uppercase">Discount</span>
