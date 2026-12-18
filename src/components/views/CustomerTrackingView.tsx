@@ -71,6 +71,7 @@ interface CustomerTrackingViewProps {
   payments?: Payment[];
   deletions?: AccountDeletion[];
   testAccountIds?: Set<string>;
+  testPhoneNumbers?: Iterable<string>;
   loading?: boolean;
   onOpenShopDrawer?: (shop: Shop) => void;
   onSelectSalon?: (shop: Shop) => void;
@@ -245,6 +246,7 @@ export function CustomerTrackingView({
   payments = [],
   deletions = [],
   testAccountIds = new Set<string>(),
+  testPhoneNumbers = [],
   loading: externalLoading = false,
   onRefresh,
   onShowToast,
@@ -421,6 +423,7 @@ export function CustomerTrackingView({
         deletions,
         responses,
         testAccountIds,
+        testPhoneNumbers,
       });
     }
     if (serverRoster && serverRoster.length > 0) {
@@ -445,6 +448,7 @@ export function CustomerTrackingView({
             deletions,
             responses: latestList,
             testAccountIds,
+            testPhoneNumbers,
           })[0] || row
         );
       });
@@ -461,6 +465,7 @@ export function CustomerTrackingView({
     deletions,
     responses,
     testAccountIds,
+    testPhoneNumbers,
     serverRoster,
   ]);
 

@@ -3,6 +3,7 @@ import { PRODUCT_ANALYTICS_CONFIG } from '../config/productAnalyticsConfig';
 import { Shop, Bill, Customer, MenuItem, Subscription, Profile, ShopMember } from '../types/database';
 import { buildTestExclusionContext } from './testAccountFilter';
 import { readSafeJsonArray } from './safeJsonStore';
+import { TEST_PHONES_FILE, normalizeTestPhone10 } from './serverTestAccounts';
 
 export interface FunnelRow {
   step: string;
@@ -170,16 +171,36 @@ export async function fetchProductAnalyticsData(forceRefresh = false): Promise<P
   const rawTelemetryEvents: any[] = eventsRes.data || [];
 
   const testIdSet = new Set<string>();
+  const testPhoneSet = new Set<string>();
   readSafeJsonArray<any>('test-accounts.json').forEach((t) => {
     if (t?.shop_id) testIdSet.add(t.shop_id);
   });
+  readSafeJsonArray<any>(TEST_PHONES_FILE).forEach((p) => {
+    const p10 = normalizeTestPhone10(typeof p === 'string' ? p : p?.phone);
+    if (p10) testPhoneSet.add(p10);
+  });
   (testAccountsRes?.data || []).forEach((row: any) => {
     if (row?.shop_id) testIdSet.add(row.shop_id);
+    const p10 = normalizeTestPhone10(row?.phone);
+    if (p10) testPhoneSet.add(p10);
   });
   auditLogs
-    .filter((l: any) => l.action === 'test_account.added' || l.action === 'test_account.removed')
+    .filter(
+      (l: any) =>
+        l.action === 'test_account.added' ||
+        l.action === 'test_account.removed' ||
+        l.action === 'test_phone.added' ||
+        l.action === 'test_phone.removed'
+    )
     .sort((a: any, b: any) => new Date(a.created_at || 0).getTime() - new Date(b.created_at || 0).getTime())
     .forEach((l: any) => {
+      if (l.action === 'test_phone.added' || l.action === 'test_phone.removed') {
+        const p10 = normalizeTestPhone10(l.entity_id || l.metadata?.phone);
+        if (!p10) return;
+        if (l.action === 'test_phone.removed') testPhoneSet.delete(p10);
+        else testPhoneSet.add(p10);
+        return;
+      }
       const sid = l.shop_id || l.metadata?.shop_id;
       if (!sid) return;
       if (l.action === 'test_account.removed') testIdSet.delete(sid);
@@ -192,6 +213,7 @@ export async function fetchProductAnalyticsData(forceRefresh = false): Promise<P
     shopMembers: rawShopMembers,
     bills: rawBills,
     testAccountIds: testIdSet,
+    testPhoneNumbers: testPhoneSet,
   });
 
   // Exclude internal test/audit shops & test profiles from all analytics metrics

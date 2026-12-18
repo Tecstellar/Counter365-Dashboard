@@ -27,6 +27,7 @@ interface SpendOnAdsViewProps {
   shopMembers?: ShopMember[];
   bills?: Bill[];
   testAccountIds?: Set<string>;
+  testPhoneNumbers?: Iterable<string>;
   currentUserLabel?: string;
   onShowToast?: (msg: string) => void;
 }
@@ -92,6 +93,7 @@ export function SpendOnAdsView({
   shopMembers = [],
   bills = [],
   testAccountIds = new Set<string>(),
+  testPhoneNumbers = [],
   currentUserLabel = 'Super Admin',
   onShowToast,
 }: SpendOnAdsViewProps) {
@@ -128,6 +130,8 @@ export function SpendOnAdsView({
     return () => window.removeEventListener('counterpro_ad_spend_updated', onUpdate);
   }, [loadSpendEntries]);
 
+  const testPhoneSet = useMemo(() => new Set(testPhoneNumbers), [testPhoneNumbers]);
+
   // Exclude test accounts so acquisition metrics reflect genuine merchants
   const productionShops = useMemo(() => {
     return shops.filter(
@@ -135,10 +139,11 @@ export function SpendOnAdsView({
         !isShopTestAccount(
           s,
           testAccountIds,
-          resolveShopOwnerName(s, profiles, shopMembers, bills)
+          resolveShopOwnerName(s, profiles, shopMembers, bills),
+          testPhoneSet
         )
     );
-  }, [shops, testAccountIds, profiles, shopMembers, bills]);
+  }, [shops, testAccountIds, testPhoneSet, profiles, shopMembers, bills]);
 
   const entryByDate = useMemo(() => {
     const map = new Map<string, AdSpendEntry>();

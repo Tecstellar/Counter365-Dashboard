@@ -40,7 +40,12 @@ import { ShopDetailPage } from '../components/views/ShopDetailPage';
 import { DateFilterProvider, useDateFilter } from '../context/DateFilterContext';
 import { AuthProvider, useAuth } from '../context/AuthContext';
 import { fetchShops } from '../services/shopsService';
-import { fetchTestAccounts, isShopTestAccount, TestAccountEntry } from '../services/testAccountsService';
+import {
+  fetchTestAccountState,
+  isShopTestAccount,
+  TestAccountEntry,
+  TestPhoneEntry,
+} from '../services/testAccountsService';
 import { buildTestExclusionContext } from '../lib/testAccountFilter';
 import { resolveShopOwnerName } from '../utils/subscriptionStatus';
 import { fetchProfiles, fetchStaff, fetchCustomers, fetchShopMembers } from '../services/usersService';
@@ -160,10 +165,16 @@ function MainDashboardContent() {
   const [systemHealthRecords, setSystemHealthRecords] = useState<SystemHealthRecord[]>([]);
   const [systemLogs, setSystemLogs] = useState<SystemLogRecord[]>([]);
   const [testAccounts, setTestAccounts] = useState<TestAccountEntry[]>([]);
+  const [testPhones, setTestPhones] = useState<TestPhoneEntry[]>([]);
 
   const testAccountIds = useMemo(
     () => new Set(testAccounts.map((t) => t.shop_id)),
     [testAccounts]
+  );
+
+  const testPhoneSet = useMemo(
+    () => new Set(testPhones.map((t) => t.phone)),
+    [testPhones]
   );
 
   const testExclusion = useMemo(
@@ -174,21 +185,29 @@ function MainDashboardContent() {
         shopMembers,
         bills,
         testAccountIds,
+        testPhoneNumbers: testPhoneSet,
       }),
-    [shops, profiles, shopMembers, bills, testAccountIds]
+    [shops, profiles, shopMembers, bills, testAccountIds, testPhoneSet]
   );
 
-  const effectiveTestAccountsCount = useMemo(
-    () =>
-      shops.filter((s) =>
-        isShopTestAccount(
-          s,
-          testAccountIds,
-          resolveShopOwnerName(s, profiles, shopMembers, bills)
-        )
-      ).length,
-    [shops, testAccountIds, profiles, shopMembers, bills]
-  );
+  const effectiveTestAccountsCount = useMemo(() => {
+    const matchedShopsCount = shops.filter((s) =>
+      isShopTestAccount(
+        s,
+        testAccountIds,
+        resolveShopOwnerName(s, profiles, shopMembers, bills),
+        testPhoneSet
+      )
+    ).length;
+    const matchedPhoneSet = new Set<string>();
+    shops.forEach((s) => {
+      if (!testExclusion.isShopExcluded(s)) return;
+      const digits = String(s.phone || '').replace(/\D/g, '').slice(-10);
+      if (digits.length === 10) matchedPhoneSet.add(digits);
+    });
+    const pendingPhonesCount = testPhones.filter((p) => !matchedPhoneSet.has(p.phone)).length;
+    return matchedShopsCount + pendingPhonesCount;
+  }, [shops, testAccountIds, testPhoneSet, testPhones, testExclusion, profiles, shopMembers, bills]);
 
   // Strict production-only datasets so test accounts never appear outside Test Access page
   const productionShops = useMemo(
@@ -298,7 +317,7 @@ function MainDashboardContent() {
         fetchTelemetryRecords(),
         fetchSystemHealthRecords(),
         fetchSystemLogs(),
-        fetchTestAccounts(),
+        fetchTestAccountState(),
       ]);
 
       setShops(shopsRes.data || []);
@@ -314,7 +333,8 @@ function MainDashboardContent() {
       setTelemetryRecords(telemetryRes.data || []);
       setSystemHealthRecords(healthRes.data || []);
       setSystemLogs(logsRes.data || []);
-      setTestAccounts(testAccountsRes || []);
+      setTestAccounts(testAccountsRes?.testAccounts || []);
+      setTestPhones(testAccountsRes?.testPhones || []);
     } catch (err: any) {
       console.error('Data sync error:', err);
       showToast('Error syncing with Supabase');
@@ -347,7 +367,10 @@ function MainDashboardContent() {
     });
 
     const handleTestAccountsUpdated = () => {
-      fetchTestAccounts().then(setTestAccounts);
+      fetchTestAccountState().then((state) => {
+        setTestAccounts(state.testAccounts);
+        setTestPhones(state.testPhones);
+      });
     };
     window.addEventListener('counterpro_test_accounts_updated', handleTestAccountsUpdated);
 
@@ -778,6 +801,7 @@ function MainDashboardContent() {
                   shopMembers={productionShopMembers}
                   bills={productionBills}
                   testAccountIds={testAccountIds}
+                  testPhoneNumbers={testPhoneSet}
                   currentUserLabel={user?.name || user?.email || 'Super Admin'}
                   onShowToast={showToast}
                 />
@@ -796,6 +820,7 @@ function MainDashboardContent() {
                   shopMembers={productionShopMembers}
                   period="Month"
                   testAccountIds={testAccountIds}
+                  testPhoneNumbers={testPhoneSet}
                   onOpenShopDrawer={(shop) => setPopupShopDetail(shop)}
                   onRefresh={handleManualRefresh}
                   onShowToast={showToast}
@@ -861,6 +886,7 @@ function MainDashboardContent() {
                   payments={productionPayments}
                   deletions={productionDeletions}
                   testAccountIds={testAccountIds}
+                  testPhoneNumbers={testPhoneSet}
                   loading={loading || isRefreshing}
                   onOpenShopDrawer={(shop) => setPopupShopDetail(shop)}
                   onRefresh={handleManualRefresh}
@@ -1039,7 +1065,8 @@ function MainDashboardContent() {
                   payments={payments}
                   subscriptions={subscriptions}
                   testAccounts={testAccounts}
-                  onRefreshTestAccounts={() => fetchTestAccounts().then(setTestAccounts)}
+                  testPhones={testPhones}
+                  onRefreshTestAccounts={handleManualRefresh}
                   onOpenShopDrawer={(shop) => setPopupShopDetail(shop)}
                   onShowToast={showToast}
                   currentUserLabel={user?.name || user?.email || 'Founder'}

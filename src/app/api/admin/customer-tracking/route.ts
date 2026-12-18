@@ -12,6 +12,7 @@ import {
   getLocalDateKey,
 } from '../../../../services/customerTrackingService';
 import { buildTestExclusionContext } from '../../../../lib/testAccountFilter';
+import { loadServerTestAccountRegistry } from '../../../../lib/serverTestAccounts';
 import { isPermanentTestAccount } from '../../../../services/testAccountsService';
 
 export const dynamic = 'force-dynamic';
@@ -33,8 +34,6 @@ export async function GET(req: NextRequest) {
       paymentsRes,
       deletionsRes,
       responses,
-      testAccountsRes,
-      testAuditRes,
     ] = await Promise.allSettled([
       supabase.from('shops').select('*').order('created_at', { ascending: false }),
       supabase.from('profiles').select('*'),
@@ -47,12 +46,6 @@ export async function GET(req: NextRequest) {
       supabase.from('payments').select('id, shop_id, status, amount, amount_minor, created_at'),
       supabase.from('account_deletions').select('*').order('deleted_at', { ascending: false }),
       getMergedServerResponses(),
-      supabase.from('test_accounts').select('shop_id'),
-      supabase
-        .from('audit_logs')
-        .select('*')
-        .in('action', ['test_account.added', 'test_account.removed'])
-        .order('created_at', { ascending: true }),
     ]);
 
     const shops =
@@ -81,32 +74,21 @@ export async function GET(req: NextRequest) {
         : [];
     const mergedResponses = responses.status === 'fulfilled' ? responses.value || [] : [];
 
-    // Resolve test account IDs from file + audit_logs replay
-    const testAccountIds = new Set<string>();
-    const localTests = readSafeJsonArray<any>('test-accounts.json');
-    localTests.forEach((t) => {
-      if (t?.shop_id) testAccountIds.add(t.shop_id);
+    // Resolve centralized test account IDs + designated mobile numbers from backend registry
+    const registry = await loadServerTestAccountRegistry(undefined, {
+      shops,
+      profiles,
+      shopMembers,
+      persistSync: true,
     });
-    if (testAccountsRes.status === 'fulfilled' && !testAccountsRes.value.error && testAccountsRes.value.data) {
-      testAccountsRes.value.data.forEach((row: any) => {
-        if (row?.shop_id) testAccountIds.add(row.shop_id);
-      });
-    }
-    if (testAuditRes.status === 'fulfilled' && !testAuditRes.value.error && testAuditRes.value.data) {
-      testAuditRes.value.data.forEach((row: any) => {
-        const sid = row.shop_id || row.metadata?.shop_id;
-        if (!sid) return;
-        if (row.action === 'test_account.removed') testAccountIds.delete(sid);
-        else testAccountIds.add(sid);
-      });
-    }
 
     const testExclusion = buildTestExclusionContext({
       shops,
       profiles,
       shopMembers,
       bills,
-      testAccountIds,
+      testAccountIds: registry.testAccountIdSet,
+      testPhoneNumbers: registry.testPhoneSet,
     });
 
     const productionResponses = mergedResponses.filter((r: any) => {
@@ -135,7 +117,8 @@ export async function GET(req: NextRequest) {
       payments,
       deletions,
       responses: productionResponses,
-      testAccountIds,
+      testAccountIds: registry.testAccountIdSet,
+      testPhoneNumbers: registry.testPhoneSet,
     });
 
     const summary = computeCustomerTrackingSummary(roster, callsWindow, customFrom, customTo);

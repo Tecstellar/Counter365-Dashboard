@@ -31,7 +31,6 @@ import {
   Compass,
   PhoneCall,
   Clock,
-  FlaskConical,
   Flame,
   X,
   User,
@@ -51,7 +50,7 @@ import {
 } from '../../services/responseService';
 import { getShopSubscriptionState, resolveShopOwnerName } from '../../utils/subscriptionStatus';
 import { SubscriptionStatusIcon } from '../common/SubscriptionStatusIcon';
-import { isShopTestAccount, markShopAsTestAccount } from '../../services/testAccountsService';
+import { isShopTestAccount } from '../../services/testAccountsService';
 import { Button, Dropdown, Input, Modal, Select, Tag } from 'antd';
 
 interface OverviewViewProps {
@@ -64,6 +63,7 @@ interface OverviewViewProps {
   profiles?: Profile[];
   shopMembers?: ShopMember[];
   testAccountIds?: Set<string>;
+  testPhoneNumbers?: Iterable<string>;
   period?: string;
   onOpenShopDrawer: (shop: Shop) => void;
   onRefresh?: () => Promise<void> | void;
@@ -121,6 +121,7 @@ export function OverviewView({
   profiles = [],
   shopMembers = [],
   testAccountIds = new Set<string>(),
+  testPhoneNumbers = [],
   onOpenShopDrawer,
   onRefresh,
   onShowToast,
@@ -134,7 +135,6 @@ export function OverviewView({
   const [sortCol, setSortCol] = useState<SortColumn>('registered');
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
   const [allResponses, setAllResponses] = useState<AdminResponse[]>([]);
-  const [movingTestShopId, setMovingTestShopId] = useState<string | null>(null);
   const [responseModalShop, setResponseModalShop] = useState<{ shop: Shop; ownerName: string; responses: AdminResponse[] } | null>(null);
 
   // Three-dot action menu + Edit / Delete modal state
@@ -284,34 +284,21 @@ export function OverviewView({
     return map;
   }, [allResponses]);
 
+  const testPhoneSet = useMemo(() => new Set(testPhoneNumbers), [testPhoneNumbers]);
+
   const { productionShops, excludedTestCount } = useMemo(() => {
     const prod: Shop[] = [];
     let excluded = 0;
     shops.forEach((shop) => {
       const resolvedOwner = resolveShopOwnerName(shop, profiles, shopMembers, bills);
-      if (isShopTestAccount(shop, testAccountIds, resolvedOwner)) {
+      if (isShopTestAccount(shop, testAccountIds, resolvedOwner, testPhoneSet)) {
         excluded += 1;
       } else {
         prod.push(shop);
       }
     });
     return { productionShops: prod, excludedTestCount: excluded };
-  }, [shops, testAccountIds, profiles, shopMembers, bills]);
-
-  const handleMoveToTestAccount = async (shop: Shop) => {
-    setMovingTestShopId(shop.id);
-    try {
-      await markShopAsTestAccount(
-        shop,
-        currentUserLabel || 'Admin',
-        'Moved from Overview to Test Accounts'
-      );
-      onShowToast?.(`Moved "${shop.name}" to Test Accounts`);
-      await onRefresh?.();
-    } finally {
-      setMovingTestShopId(null);
-    }
-  };
+  }, [shops, testAccountIds, testPhoneSet, profiles, shopMembers, bills]);
 
   // Pre-calculate per-shop stats strictly from real production merchant records (Test Accounts excluded)
   const shopDataList = useMemo(() => {
@@ -1132,9 +1119,6 @@ export function OverviewView({
                     {sortCol === 'customers' ? (sortDirection === 'desc' ? <ArrowDown className="w-3 h-3 text-[#EA580C]" /> : <ArrowUp className="w-3 h-3 text-[#EA580C]" />) : null}
                   </div>
                 </th>
-                <th className="py-2.5 px-3.5 whitespace-nowrap text-right font-medium">
-                  Test Account
-                </th>
                 <th className="py-2.5 px-3.5 whitespace-nowrap text-center font-medium">
                   Actions
                 </th>
@@ -1144,7 +1128,7 @@ export function OverviewView({
             <tbody className="divide-y divide-slate-100">
               {filteredShops.length === 0 ? (
                 <tr>
-                  <td colSpan={15} className="py-12 text-center text-slate-400 text-xs">
+                  <td colSpan={14} className="py-12 text-center text-slate-400 text-xs">
                     <div className="flex flex-col items-center justify-center gap-1.5">
                       <span className="font-medium text-slate-600">No shops match the selected criteria.</span>
                       <span className="text-[11px] text-slate-400">
@@ -1352,24 +1336,7 @@ export function OverviewView({
                       </span>
                     </td>
 
-                    {/* 13. MOVE TO TEST ACCOUNT */}
-                    <td className="py-2.5 px-3.5 whitespace-nowrap text-right">
-                      <button
-                        type="button"
-                        disabled={movingTestShopId === item.shop.id}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleMoveToTestAccount(item.shop);
-                        }}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-amber-200 bg-amber-50/70 text-[#C2410C] hover:bg-amber-100 text-[11px] font-semibold transition-colors cursor-pointer disabled:opacity-50"
-                        title="Move this shop from Overview to Test Accounts"
-                      >
-                        <FlaskConical className="w-3 h-3" />
-                        <span>{movingTestShopId === item.shop.id ? 'Moving...' : 'Move to Test'}</span>
-                      </button>
-                    </td>
-
-                    {/* 14. THREE-DOT ACTIONS MENU (Edit / Delete) */}
+                    {/* 13. THREE-DOT ACTIONS MENU (Edit / Delete) */}
                     <td
                       className="py-2.5 px-3.5 whitespace-nowrap text-center"
                       onClick={(e) => e.stopPropagation()}

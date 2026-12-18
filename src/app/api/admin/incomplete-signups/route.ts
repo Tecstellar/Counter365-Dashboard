@@ -3,6 +3,7 @@ import { supabase } from '../../../../lib/supabase';
 import { readSafeJsonArray, writeSafeJsonArray } from '../../../../lib/safeJsonStore';
 import { isExcludedDemoShopName } from '../../../../services/shopsService';
 import { buildTestExclusionContext, isDummyOrAuditAccount } from '../../../../lib/testAccountFilter';
+import { loadServerTestAccountRegistry } from '../../../../lib/serverTestAccounts';
 
 export const dynamic = 'force-dynamic';
 
@@ -43,7 +44,6 @@ export async function GET(req: NextRequest) {
       deletionsRes,
       otpTableRes,
       auditRes,
-      testAccountsRes,
     ] = await Promise.allSettled([
       supabase.from('shops').select('*').order('created_at', { ascending: false }),
       supabase.from('profiles').select('*').order('created_at', { ascending: false }),
@@ -53,9 +53,8 @@ export async function GET(req: NextRequest) {
       supabase
         .from('audit_logs')
         .select('*')
-        .in('action', ['otp_session.logged', 'incomplete_signup.dismissed', 'test_account.added', 'test_account.removed'])
+        .in('action', ['otp_session.logged', 'incomplete_signup.dismissed'])
         .order('created_at', { ascending: true }),
-      supabase.from('test_accounts').select('*'),
     ]);
 
     const shops: any[] =
@@ -71,29 +70,18 @@ export async function GET(req: NextRequest) {
         ? deletionsRes.value.data || []
         : [];
 
-    const testAccountIdSet = new Set<string>();
-    readSafeJsonArray<any>('test-accounts.json').forEach((t) => {
-      if (t?.shop_id) testAccountIdSet.add(t.shop_id);
+    const registry = await loadServerTestAccountRegistry(undefined, {
+      shops,
+      profiles,
+      shopMembers,
+      persistSync: true,
     });
-    if (testAccountsRes.status === 'fulfilled' && !testAccountsRes.value.error && Array.isArray(testAccountsRes.value.data)) {
-      testAccountsRes.value.data.forEach((t: any) => {
-        if (t?.shop_id) testAccountIdSet.add(t.shop_id);
-      });
-    }
-    if (auditRes.status === 'fulfilled' && !auditRes.value.error && auditRes.value.data) {
-      auditRes.value.data.forEach((log: any) => {
-        if (log.action === 'test_account.added' && log.metadata?.shop_id) {
-          testAccountIdSet.add(log.metadata.shop_id);
-        } else if (log.action === 'test_account.removed' && log.metadata?.shop_id) {
-          testAccountIdSet.delete(log.metadata.shop_id);
-        }
-      });
-    }
     const testExclusion = buildTestExclusionContext({
       shops,
       profiles,
       shopMembers,
-      testAccountIds: testAccountIdSet,
+      testAccountIds: registry.testAccountIdSet,
+      testPhoneNumbers: registry.testPhoneSet,
     });
 
     // Dismissed phone / session IDs (never touches profiles table)

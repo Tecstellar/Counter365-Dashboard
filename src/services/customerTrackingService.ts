@@ -166,6 +166,7 @@ export function buildCustomerTrackingRoster(params: {
   deletions?: AccountDeletion[];
   responses?: AdminResponse[];
   testAccountIds?: Set<string>;
+  testPhoneNumbers?: Iterable<string>;
 }): CustomerTrackingRow[] {
   const {
     shops = [],
@@ -178,6 +179,7 @@ export function buildCustomerTrackingRoster(params: {
     deletions = [],
     responses = [],
     testAccountIds = new Set<string>(),
+    testPhoneNumbers = [],
   } = params;
 
   // Group responses by shop_id
@@ -195,6 +197,7 @@ export function buildCustomerTrackingRoster(params: {
     shopMembers,
     bills,
     testAccountIds,
+    testPhoneNumbers,
   });
 
   // Deduplicate real deletion records (ignoring synthetic test/demo entries)

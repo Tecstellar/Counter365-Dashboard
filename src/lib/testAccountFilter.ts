@@ -56,6 +56,7 @@ export function buildTestExclusionContext(params: {
   shopMembers?: ShopMember[];
   bills?: Bill[];
   testAccountIds?: Set<string>;
+  testPhoneNumbers?: Iterable<string>;
 }): TestExclusionContext {
   const {
     shops = [],
@@ -63,23 +64,42 @@ export function buildTestExclusionContext(params: {
     shopMembers = [],
     bills = [],
     testAccountIds = new Set<string>(),
+    testPhoneNumbers = [],
   } = params;
 
   const testShopIds = new Set<string>(testAccountIds);
   const testPhones = new Set<string>();
+  Array.from(testPhoneNumbers).forEach((rawPhone) => {
+    const p10 = normalizePhone10(rawPhone);
+    if (p10) testPhones.add(p10);
+  });
   const rawTestOwnerIds = new Set<string>();
   const rawProdOwnerIds = new Set<string>();
+
+  // Pre-collect profile phone map so owner profiles matching designated test phones flag their shops
+  const profilePhoneById = new Map<string, string>();
+  profiles.forEach((p) => {
+    const p10 = normalizePhone10(p?.phone);
+    if (p?.id && p10) profilePhoneById.set(p.id, p10);
+  });
 
   // First identify all test shops and production shops
   shops.forEach((shop) => {
     if (!shop?.id) return;
     const ownerName = resolveShopOwnerName(shop, profiles, shopMembers, bills);
-    const isTest =
-      isExcludedDemoShopName(shop.name) ||
-      isShopTestAccount(shop, testAccountIds, ownerName);
-
     const p10 = normalizePhone10(shop.phone);
     const ownerIds = [shop.owner_profile_id, (shop as any).owner_id].filter(Boolean) as string[];
+    const ownerMatchesTestPhone = ownerIds.some((oid) => {
+      const op = profilePhoneById.get(oid);
+      return Boolean(op && testPhones.has(op));
+    });
+    const isTest =
+      isExcludedDemoShopName(shop.name) ||
+      isDummyOrAuditAccount(shop.name, shop.phone) ||
+      isDummyOrAuditAccount(ownerName, shop.phone) ||
+      (Boolean(p10) && testPhones.has(p10)) ||
+      ownerMatchesTestPhone ||
+      isShopTestAccount(shop, testAccountIds, ownerName, testPhones);
 
     if (isTest) {
       testShopIds.add(shop.id);
@@ -95,10 +115,14 @@ export function buildTestExclusionContext(params: {
     }
   });
 
-  // Collect member profile IDs
+  // Propagate test status if a shop_member belongs to a designated test phone or test shop
   shopMembers.forEach((m) => {
     const pid = m.profile_id || m.user_id;
     if (!pid) return;
+    const memberPhone = profilePhoneById.get(pid);
+    if (memberPhone && testPhones.has(memberPhone) && m.shop_id) {
+      testShopIds.add(m.shop_id);
+    }
     if (testShopIds.has(m.shop_id)) {
       rawTestOwnerIds.add(pid);
     } else {
@@ -130,7 +154,8 @@ export function buildTestExclusionContext(params: {
       isShopTestAccount(
         shop as Shop,
         testShopIds,
-        ownerName || (shop as any).owner_name || undefined
+        ownerName || (shop as any).owner_name || undefined,
+        testPhones
       )
     ) {
       return true;
@@ -154,7 +179,8 @@ export function buildTestExclusionContext(params: {
       isShopTestAccount(
         { id: profile.id || '', name: fullName, is_active: true, created_at: '' } as Shop,
         testShopIds,
-        fullName
+        fullName,
+        testPhones
       )
     ) {
       return true;
