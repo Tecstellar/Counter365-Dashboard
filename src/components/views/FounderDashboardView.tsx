@@ -35,6 +35,8 @@ import {
   ShieldCheck,
   Globe,
 } from 'lucide-react';
+import { SortableTh } from '../common/SortableTh';
+import { nextSortState, sortByAccessors, TableSortState } from '../../utils/tableSort';
 
 interface FounderDashboardViewProps {
   shops: Shop[];
@@ -70,6 +72,7 @@ export function FounderDashboardView({
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [recentSort, setRecentSort] = useState<TableSortState>({ key: 'time', dir: 'desc' });
 
   const handleResetSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -671,16 +674,23 @@ export function FounderDashboardView({
             <table className="w-full text-left text-xs border-collapse">
               <thead>
                 <tr className="border-b border-gray-100 text-gray-400 font-bold uppercase text-[10.5px] tracking-wider">
-                  <th className="pb-3 px-2">Bill #</th>
-                  <th className="pb-3 px-2">Shop</th>
-                  <th className="pb-3 px-2">Customer</th>
-                  <th className="pb-3 px-2">Payment Mode</th>
-                  <th className="pb-3 px-2 text-right">Amount (₹)</th>
-                  <th className="pb-3 px-2 text-right">Timestamp</th>
+                  <SortableTh label="Bill #" sortKey="bill" sort={recentSort} onSort={(k, d) => setRecentSort((prev) => nextSortState(prev, k, d))} className="pb-3 px-2" />
+                  <SortableTh label="Shop" sortKey="shop" sort={recentSort} onSort={(k, d) => setRecentSort((prev) => nextSortState(prev, k, d))} className="pb-3 px-2" />
+                  <SortableTh label="Customer" sortKey="customer" sort={recentSort} onSort={(k, d) => setRecentSort((prev) => nextSortState(prev, k, d))} className="pb-3 px-2" />
+                  <SortableTh label="Payment Mode" sortKey="payment" sort={recentSort} onSort={(k, d) => setRecentSort((prev) => nextSortState(prev, k, d))} className="pb-3 px-2" />
+                  <SortableTh label="Amount (₹)" sortKey="amount" sort={recentSort} onSort={(k, d) => setRecentSort((prev) => nextSortState(prev, k, d))} defaultDir="desc" align="right" className="pb-3 px-2" />
+                  <SortableTh label="Timestamp" sortKey="time" sort={recentSort} onSort={(k, d) => setRecentSort((prev) => nextSortState(prev, k, d))} defaultDir="desc" align="right" className="pb-3 px-2" />
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
-                {bills.slice(0, 6).map((bill) => {
+                {sortByAccessors(bills.slice(0, 6), recentSort, {
+                  bill: (bill) => bill.invoice_number || bill.bill_number || bill.id,
+                  shop: (bill) => shops.find((s) => s.id === bill.shop_id)?.name || '',
+                  customer: (bill) => bill.customer?.name || bill.customer_name || 'Walk-in',
+                  payment: (bill) => bill.payment_mode || '',
+                  amount: (bill) => Number(bill.total_amount ?? (bill.total_minor ? bill.total_minor / 100 : 0)),
+                  time: (bill) => new Date(bill.issued_at || bill.completed_at || bill.created_at).getTime(),
+                }).map((bill) => {
                   const shop = shops.find((s) => s.id === bill.shop_id);
                   const isPending = (bill.payment_mode || '').toLowerCase().includes('pending');
                   return (

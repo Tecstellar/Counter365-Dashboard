@@ -44,6 +44,8 @@ import {
   Filter,
   Zap,
 } from 'lucide-react';
+import { SortableTh } from '../common/SortableTh';
+import { nextSortState, sortByAccessors, TableSortState } from '../../utils/tableSort';
 
 interface BroadcastNotificationsViewProps {
   type?: 'broadcast' | 'popup' | 'scheduled' | 'push';
@@ -156,6 +158,9 @@ export function BroadcastNotificationsView({
   // ==================== SCHEDULED PUSHES FILTERS ====================
   const [scheduledStatusFilter, setScheduledStatusFilter] = useState<'all' | 'pending' | 'sending' | 'sent'>('all');
   const [scheduledDateFilter, setScheduledDateFilter] = useState<string>('');
+  const [popupSort, setPopupSort] = useState<TableSortState>({ key: 'created', dir: 'desc' });
+  const [pushSort, setPushSort] = useState<TableSortState>({ key: 'created', dir: 'desc' });
+  const [scheduledSort, setScheduledSort] = useState<TableSortState>({ key: 'scheduled', dir: 'desc' });
 
   // ==================== EDIT MODALS ====================
   // 1. In-App Pop-up Edit
@@ -264,15 +269,34 @@ export function BroadcastNotificationsView({
 
   // Filtered Ledgers
   const popupLedger = useMemo(() => {
-    return broadcasts.filter((b) => b.type === 'popup' || b.type === 'in_app');
-  }, [broadcasts]);
+    const list = broadcasts.filter((b) => b.type === 'popup' || b.type === 'in_app');
+    return sortByAccessors(list, popupSort, {
+      title: (b) => b.title || '',
+      audience: (b) => b.target_audience || '',
+      placement: (b) => b.placement || '',
+      type: (b) => b.display_type || '',
+      frequency: (b) => b.frequency || '',
+      images: (b) => (b.images?.length ?? (b.image_url ? 1 : 0)),
+      views: (b) => b.interactions_count?.viewed || 0,
+      status: (b) => (b.is_active ? 1 : 0),
+      schedule: (b) => (b.scheduled_for ? new Date(b.scheduled_for).getTime() : 0),
+      created: (b) => (b.created_at ? new Date(b.created_at).getTime() : 0),
+    });
+  }, [broadcasts, popupSort]);
 
   const pushHistoryLedger = useMemo(() => {
-    return broadcasts.filter((b) => b.type === 'push' && b.status !== 'scheduled');
-  }, [broadcasts]);
+    const list = broadcasts.filter((b) => b.type === 'push' && b.status !== 'scheduled');
+    return sortByAccessors(list, pushSort, {
+      title: (b) => `${b.title || ''} ${b.message || ''}`,
+      audience: (b) => b.target_audience || '',
+      status: (b) => b.status || '',
+      delivery: (b) => b.interactions_count?.viewed || 0,
+      created: (b) => (b.sent_at || b.created_at ? new Date(b.sent_at || b.created_at!).getTime() : 0),
+    });
+  }, [broadcasts, pushSort]);
 
   const scheduledLedger = useMemo(() => {
-    return broadcasts.filter((b) => {
+    const list = broadcasts.filter((b) => {
       if (b.type !== 'push') return false;
       const isSched = b.status === 'scheduled' || Boolean(b.scheduled_for);
       if (!isSched) return false;
@@ -290,7 +314,16 @@ export function BroadcastNotificationsView({
 
       return true;
     });
-  }, [broadcasts, scheduledStatusFilter, scheduledDateFilter]);
+    return sortByAccessors(list, scheduledSort, {
+      id: (b) => b.id || '',
+      scheduled: (b) => (b.scheduled_for ? new Date(b.scheduled_for).getTime() : 0),
+      status: (b) => b.status || '',
+      title: (b) => b.title || '',
+      audience: (b) => b.target_audience || '',
+      delivery: (b) => b.interactions_count?.viewed || 0,
+      created_by: (b) => (b as any).created_by || '',
+    });
+  }, [broadcasts, scheduledStatusFilter, scheduledDateFilter, scheduledSort]);
 
   // File Upload Processing (In-App Popups)
   const handleFilesSelected = (fileList: FileList | null) => {
@@ -1425,16 +1458,16 @@ export function BroadcastNotificationsView({
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
                     <tr className="border-b border-neutral-200 bg-neutral-50 text-[10.5px] font-mono font-bold text-neutral-600 uppercase">
-                      <th className="py-2 px-2.5">Title</th>
-                      <th className="py-2 px-2.5">Audience</th>
-                      <th className="py-2 px-2.5">Placement</th>
-                      <th className="py-2 px-2.5">Type</th>
-                      <th className="py-2 px-2.5">Frequency</th>
-                      <th className="py-2 px-2.5 text-center">Images</th>
-                      <th className="py-2 px-2.5 text-center">Views</th>
-                      <th className="py-2 px-2.5 text-center">Status</th>
-                      <th className="py-2 px-2.5">Schedule</th>
-                      <th className="py-2 px-2.5">Created</th>
+                      <SortableTh label="Title" sortKey="title" sort={popupSort} onSort={(k, d) => setPopupSort((prev) => nextSortState(prev, k, d))} className="py-2 px-2.5" />
+                      <SortableTh label="Audience" sortKey="audience" sort={popupSort} onSort={(k, d) => setPopupSort((prev) => nextSortState(prev, k, d))} className="py-2 px-2.5" />
+                      <SortableTh label="Placement" sortKey="placement" sort={popupSort} onSort={(k, d) => setPopupSort((prev) => nextSortState(prev, k, d))} className="py-2 px-2.5" />
+                      <SortableTh label="Type" sortKey="type" sort={popupSort} onSort={(k, d) => setPopupSort((prev) => nextSortState(prev, k, d))} className="py-2 px-2.5" />
+                      <SortableTh label="Frequency" sortKey="frequency" sort={popupSort} onSort={(k, d) => setPopupSort((prev) => nextSortState(prev, k, d))} className="py-2 px-2.5" />
+                      <SortableTh label="Images" sortKey="images" sort={popupSort} onSort={(k, d) => setPopupSort((prev) => nextSortState(prev, k, d))} defaultDir="desc" align="center" className="py-2 px-2.5" />
+                      <SortableTh label="Views" sortKey="views" sort={popupSort} onSort={(k, d) => setPopupSort((prev) => nextSortState(prev, k, d))} defaultDir="desc" align="center" className="py-2 px-2.5" />
+                      <SortableTh label="Status" sortKey="status" sort={popupSort} onSort={(k, d) => setPopupSort((prev) => nextSortState(prev, k, d))} defaultDir="desc" align="center" className="py-2 px-2.5" />
+                      <SortableTh label="Schedule" sortKey="schedule" sort={popupSort} onSort={(k, d) => setPopupSort((prev) => nextSortState(prev, k, d))} defaultDir="desc" className="py-2 px-2.5" />
+                      <SortableTh label="Created" sortKey="created" sort={popupSort} onSort={(k, d) => setPopupSort((prev) => nextSortState(prev, k, d))} defaultDir="desc" className="py-2 px-2.5" />
                       <th className="py-2 px-2.5 text-right">Actions</th>
                     </tr>
                   </thead>
@@ -1952,11 +1985,11 @@ export function BroadcastNotificationsView({
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
                     <tr className="border-b border-neutral-200 bg-neutral-50 text-[10.5px] font-mono font-bold text-neutral-600 uppercase">
-                      <th className="py-2 px-2.5">Title &amp; Message</th>
-                      <th className="py-2 px-2.5">Audience</th>
-                      <th className="py-2 px-2.5 text-center">Status</th>
-                      <th className="py-2 px-2.5 text-center">Delivery</th>
-                      <th className="py-2 px-2.5">Sent / Created</th>
+                      <SortableTh label="Title & Message" sortKey="title" sort={pushSort} onSort={(k, d) => setPushSort((prev) => nextSortState(prev, k, d))} className="py-2 px-2.5" />
+                      <SortableTh label="Audience" sortKey="audience" sort={pushSort} onSort={(k, d) => setPushSort((prev) => nextSortState(prev, k, d))} className="py-2 px-2.5" />
+                      <SortableTh label="Status" sortKey="status" sort={pushSort} onSort={(k, d) => setPushSort((prev) => nextSortState(prev, k, d))} align="center" className="py-2 px-2.5" />
+                      <SortableTh label="Delivery" sortKey="delivery" sort={pushSort} onSort={(k, d) => setPushSort((prev) => nextSortState(prev, k, d))} defaultDir="desc" align="center" className="py-2 px-2.5" />
+                      <SortableTh label="Sent / Created" sortKey="created" sort={pushSort} onSort={(k, d) => setPushSort((prev) => nextSortState(prev, k, d))} defaultDir="desc" className="py-2 px-2.5" />
                       <th className="py-2 px-2.5 text-right">Actions</th>
                     </tr>
                   </thead>
@@ -2160,13 +2193,13 @@ export function BroadcastNotificationsView({
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
                     <tr className="border-b border-neutral-200 bg-neutral-50 text-[10.5px] font-mono font-bold text-neutral-600 uppercase">
-                      <th className="py-2.5 px-3">ID</th>
-                      <th className="py-2.5 px-3">Scheduled At</th>
-                      <th className="py-2.5 px-3 text-center">Status</th>
-                      <th className="py-2.5 px-3">Title</th>
-                      <th className="py-2.5 px-3">Audience</th>
-                      <th className="py-2.5 px-3 text-center">Send Or Failed</th>
-                      <th className="py-2.5 px-3">Created By</th>
+                      <SortableTh label="ID" sortKey="id" sort={scheduledSort} onSort={(k, d) => setScheduledSort((prev) => nextSortState(prev, k, d))} className="py-2.5 px-3" />
+                      <SortableTh label="Scheduled At" sortKey="scheduled" sort={scheduledSort} onSort={(k, d) => setScheduledSort((prev) => nextSortState(prev, k, d))} defaultDir="desc" className="py-2.5 px-3" />
+                      <SortableTh label="Status" sortKey="status" sort={scheduledSort} onSort={(k, d) => setScheduledSort((prev) => nextSortState(prev, k, d))} align="center" className="py-2.5 px-3" />
+                      <SortableTh label="Title" sortKey="title" sort={scheduledSort} onSort={(k, d) => setScheduledSort((prev) => nextSortState(prev, k, d))} className="py-2.5 px-3" />
+                      <SortableTh label="Audience" sortKey="audience" sort={scheduledSort} onSort={(k, d) => setScheduledSort((prev) => nextSortState(prev, k, d))} className="py-2.5 px-3" />
+                      <SortableTh label="Send Or Failed" sortKey="delivery" sort={scheduledSort} onSort={(k, d) => setScheduledSort((prev) => nextSortState(prev, k, d))} defaultDir="desc" align="center" className="py-2.5 px-3" />
+                      <SortableTh label="Created By" sortKey="created_by" sort={scheduledSort} onSort={(k, d) => setScheduledSort((prev) => nextSortState(prev, k, d))} className="py-2.5 px-3" />
                       <th className="py-2.5 px-3 text-right">Actions</th>
                     </tr>
                   </thead>

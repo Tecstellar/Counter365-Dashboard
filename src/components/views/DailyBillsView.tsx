@@ -16,6 +16,8 @@ import { Bill, Shop, Payment, Customer } from '../../types/database';
 import { formatINR } from '../../lib/adminData';
 import { getShopSubscriptionState } from '../../utils/subscriptionStatus';
 import { SubscriptionStatusIcon } from '../common/SubscriptionStatusIcon';
+import { SortableTh } from '../common/SortableTh';
+import { nextSortState, sortByAccessors, TableSortState } from '../../utils/tableSort';
 
 interface DailyBillsViewProps {
   bills: Bill[];
@@ -84,6 +86,9 @@ export function DailyBillsView({
 }: DailyBillsViewProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedMonth, setSelectedMonth] = useState<string>('all');
+  const [tableSort, setTableSort] = useState<TableSortState<string>>({ key: 'rawDate', dir: 'desc' });
+  const [popupShopSort, setPopupShopSort] = useState<TableSortState<string>>({ key: 'totalOrders', dir: 'desc' });
+  const [ordersPopupSort, setOrdersPopupSort] = useState<TableSortState<string>>({ key: 'ts', dir: 'desc' });
   const [selectedPopupDate, setSelectedPopupDate] = useState<DayMetricsRow | null>(null);
   const [selectedOrdersPopup, setSelectedOrdersPopup] = useState<{
     title: string;
@@ -372,9 +377,9 @@ export function DailyBillsView({
     return Array.from(set);
   }, [allDailyRows]);
 
-  // Filtered rows by month & search
+  // Filtered + sorted rows by month & search
   const filteredRows = useMemo(() => {
-    return allDailyRows.filter((r) => {
+    const base = allDailyRows.filter((r) => {
       if (selectedMonth !== 'all' && r.monthKey !== selectedMonth) return false;
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
@@ -389,7 +394,18 @@ export function DailyBillsView({
       }
       return true;
     });
-  }, [allDailyRows, selectedMonth, searchQuery]);
+    return sortByAccessors(base, tableSort, {
+      rawDate: (r) => r.rawDate,
+      totalOrders: (r) => r.totalOrders,
+      completedCount: (r) => r.completedCount,
+      cashCount: (r) => r.cashCount,
+      upiCount: (r) => r.upiCount,
+      partialCount: (r) => r.partialCount,
+      contactsCount: (r) => r.contactsCount,
+      servicesCount: (r) => r.servicesCount,
+      revenue: (r) => r.revenue,
+    });
+  }, [allDailyRows, selectedMonth, searchQuery, tableSort]);
 
   // Overall summary KPI calculations
   const summary = useMemo(() => {
@@ -471,16 +487,26 @@ export function DailyBillsView({
   const filteredPopupBills = useMemo(() => {
     if (!selectedOrdersPopup) return [];
     const q = ordersPopupSearch.trim().toLowerCase();
-    if (!q) return selectedOrdersPopup.bills;
-    return selectedOrdersPopup.bills.filter((b) => {
-      const sName = (b.shop?.name || shopMap.get(b.shop_id)?.name || '').toLowerCase();
-      const inv = (b.invoice_number || b.bill_number || b.id).toLowerCase();
-      const cust = (b.customer?.name || b.customer_name || '').toLowerCase();
-      const phone = (b.customer?.phone || b.customer_phone || '').toLowerCase();
-      const mode = getBillPaymentMode(b).toLowerCase();
-      return sName.includes(q) || inv.includes(q) || cust.includes(q) || phone.includes(q) || mode.includes(q);
+    const base = !q
+      ? selectedOrdersPopup.bills
+      : selectedOrdersPopup.bills.filter((b) => {
+          const sName = (b.shop?.name || shopMap.get(b.shop_id)?.name || '').toLowerCase();
+          const inv = (b.invoice_number || b.bill_number || b.id).toLowerCase();
+          const cust = (b.customer?.name || b.customer_name || '').toLowerCase();
+          const phone = (b.customer?.phone || b.customer_phone || '').toLowerCase();
+          const mode = getBillPaymentMode(b).toLowerCase();
+          return sName.includes(q) || inv.includes(q) || cust.includes(q) || phone.includes(q) || mode.includes(q);
+        });
+    return sortByAccessors(base, ordersPopupSort, {
+      invoice: (b) => b.invoice_number || b.bill_number || b.id,
+      shop: (b) => b.shop?.name || shopMap.get(b.shop_id)?.name || '',
+      customer: (b) => b.customer?.name || b.customer_name || '',
+      ts: (b) => new Date(b.issued_at || b.completed_at || b.created_at || 0).getTime(),
+      mode: (b) => getBillPaymentMode(b),
+      amount: (b) => Number(b.total_amount ?? (b.total_minor ? Math.round(b.total_minor / 100) : 0)),
+      status: (b) => (getBillDueRupees(b) > 0 ? 'Pending' : b.status || 'Completed'),
     });
-  }, [selectedOrdersPopup, ordersPopupSearch, shopMap, paymentByBillId]);
+  }, [selectedOrdersPopup, ordersPopupSearch, ordersPopupSort, shopMap, paymentByBillId]);
 
   // CSV Export
   const handleExportCSV = () => {
@@ -730,15 +756,15 @@ export function DailyBillsView({
             <table className="w-full text-xs text-left">
               <thead>
                 <tr className="border-b border-slate-200 text-[10px] font-bold uppercase tracking-wider text-slate-500 bg-slate-50/80">
-                  <th className="py-3 px-4">DATE</th>
-                  <th className="py-3 px-3 text-center">TOTAL ORDERS</th>
-                  <th className="py-3 px-3 text-center">COMPLETED</th>
-                  <th className="py-3 px-3 text-center">CASH</th>
-                  <th className="py-3 px-3 text-center">UPI / ONLINE</th>
-                  <th className="py-3 px-3 text-center">PENDING / DUE</th>
-                  <th className="py-3 px-3 text-center">CONTACTS</th>
-                  <th className="py-3 px-3 text-center">ITEMS</th>
-                  <th className="py-3 px-4 text-right">REVENUE</th>
+                  <SortableTh label="DATE" sortKey="rawDate" sort={tableSort} onSort={(k, d) => setTableSort((s) => nextSortState(s, k, d))} className="py-3 px-4" />
+                  <SortableTh label="TOTAL ORDERS" sortKey="totalOrders" sort={tableSort} onSort={(k, d) => setTableSort((s) => nextSortState(s, k, d))} align="center" className="py-3 px-3" />
+                  <SortableTh label="COMPLETED" sortKey="completedCount" sort={tableSort} onSort={(k, d) => setTableSort((s) => nextSortState(s, k, d))} align="center" className="py-3 px-3" />
+                  <SortableTh label="CASH" sortKey="cashCount" sort={tableSort} onSort={(k, d) => setTableSort((s) => nextSortState(s, k, d))} align="center" className="py-3 px-3" />
+                  <SortableTh label="UPI / ONLINE" sortKey="upiCount" sort={tableSort} onSort={(k, d) => setTableSort((s) => nextSortState(s, k, d))} align="center" className="py-3 px-3" />
+                  <SortableTh label="PENDING / DUE" sortKey="partialCount" sort={tableSort} onSort={(k, d) => setTableSort((s) => nextSortState(s, k, d))} align="center" className="py-3 px-3" />
+                  <SortableTh label="CONTACTS" sortKey="contactsCount" sort={tableSort} onSort={(k, d) => setTableSort((s) => nextSortState(s, k, d))} align="center" className="py-3 px-3" />
+                  <SortableTh label="ITEMS" sortKey="servicesCount" sort={tableSort} onSort={(k, d) => setTableSort((s) => nextSortState(s, k, d))} align="center" className="py-3 px-3" />
+                  <SortableTh label="REVENUE" sortKey="revenue" sort={tableSort} onSort={(k, d) => setTableSort((s) => nextSortState(s, k, d))} align="right" className="py-3 px-4" />
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-slate-800">
@@ -958,19 +984,28 @@ export function DailyBillsView({
               <table className="w-full text-xs text-left">
                 <thead>
                   <tr className="border-b border-slate-200 text-[10px] font-bold uppercase tracking-wider text-slate-700 bg-slate-100/70 font-mono">
-                    <th className="py-3 px-3">SHOP NAME</th>
-                    <th className="py-3 px-3">PHONE & CITY</th>
-                    <th className="py-3 px-3 text-center">TOTAL ORDERS</th>
-                    <th className="py-3 px-3 text-center">CASH</th>
-                    <th className="py-3 px-3 text-center">UPI</th>
-                    <th className="py-3 px-3 text-center">PARTIAL / DUE</th>
-                    <th className="py-3 px-3">ITEMS / SERVICES</th>
-                    <th className="py-3 px-3 text-right">REVENUE</th>
+                    <SortableTh label="SHOP NAME" sortKey="shopName" sort={popupShopSort} onSort={(k, d) => setPopupShopSort((s) => nextSortState(s, k, d))} defaultDir="asc" className="py-3 px-3" />
+                    <SortableTh label="PHONE & CITY" sortKey="city" sort={popupShopSort} onSort={(k, d) => setPopupShopSort((s) => nextSortState(s, k, d))} defaultDir="asc" className="py-3 px-3" />
+                    <SortableTh label="TOTAL ORDERS" sortKey="totalOrders" sort={popupShopSort} onSort={(k, d) => setPopupShopSort((s) => nextSortState(s, k, d))} align="center" className="py-3 px-3" />
+                    <SortableTh label="CASH" sortKey="cashCount" sort={popupShopSort} onSort={(k, d) => setPopupShopSort((s) => nextSortState(s, k, d))} align="center" className="py-3 px-3" />
+                    <SortableTh label="UPI" sortKey="upiCount" sort={popupShopSort} onSort={(k, d) => setPopupShopSort((s) => nextSortState(s, k, d))} align="center" className="py-3 px-3" />
+                    <SortableTh label="PARTIAL / DUE" sortKey="partialCount" sort={popupShopSort} onSort={(k, d) => setPopupShopSort((s) => nextSortState(s, k, d))} align="center" className="py-3 px-3" />
+                    <SortableTh label="ITEMS / SERVICES" sortKey="servicesCount" sort={popupShopSort} onSort={(k, d) => setPopupShopSort((s) => nextSortState(s, k, d))} className="py-3 px-3" />
+                    <SortableTh label="REVENUE" sortKey="revenue" sort={popupShopSort} onSort={(k, d) => setPopupShopSort((s) => nextSortState(s, k, d))} align="right" className="py-3 px-3" />
                     <th className="py-3 px-3 text-center">ACTION</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-slate-900">
-                  {selectedPopupDate.shops.map((s) => (
+                  {sortByAccessors(selectedPopupDate.shops, popupShopSort, {
+                    shopName: (s) => s.shopName,
+                    city: (s) => s.city,
+                    totalOrders: (s) => s.totalOrders,
+                    cashCount: (s) => s.cashCount,
+                    upiCount: (s) => s.upiCount,
+                    partialCount: (s) => s.partialCount,
+                    servicesCount: (s) => s.servicesCount,
+                    revenue: (s) => s.revenue,
+                  }).map((s) => (
                     <tr key={s.shopId} className="hover:bg-[#F8F3F0]/20 transition-colors">
                       {/* SHOP NAME */}
                       <td className="py-3 px-3 font-bold text-slate-900">
@@ -1137,13 +1172,13 @@ export function DailyBillsView({
                 <table className="w-full text-xs text-left border-collapse">
                   <thead className="sticky top-0 bg-slate-50 border-b border-slate-200 text-[10.5px] font-bold uppercase tracking-wider text-slate-600 font-mono z-10">
                     <tr>
-                      <th className="py-2.5 px-3.5">Invoice #</th>
-                      <th className="py-2.5 px-3.5">Shop</th>
-                      <th className="py-2.5 px-3.5">Customer</th>
-                      <th className="py-2.5 px-3.5">Date &amp; Time</th>
-                      <th className="py-2.5 px-3.5">Payment</th>
-                      <th className="py-2.5 px-3.5 text-right">Amount</th>
-                      <th className="py-2.5 px-3.5 text-center">Status</th>
+                      <SortableTh label="Invoice #" sortKey="invoice" sort={ordersPopupSort} onSort={(k, d) => setOrdersPopupSort((s) => nextSortState(s, k, d))} defaultDir="asc" className="py-2.5 px-3.5" />
+                      <SortableTh label="Shop" sortKey="shop" sort={ordersPopupSort} onSort={(k, d) => setOrdersPopupSort((s) => nextSortState(s, k, d))} defaultDir="asc" className="py-2.5 px-3.5" />
+                      <SortableTh label="Customer" sortKey="customer" sort={ordersPopupSort} onSort={(k, d) => setOrdersPopupSort((s) => nextSortState(s, k, d))} defaultDir="asc" className="py-2.5 px-3.5" />
+                      <SortableTh label="Date & Time" sortKey="ts" sort={ordersPopupSort} onSort={(k, d) => setOrdersPopupSort((s) => nextSortState(s, k, d))} className="py-2.5 px-3.5" />
+                      <SortableTh label="Payment" sortKey="mode" sort={ordersPopupSort} onSort={(k, d) => setOrdersPopupSort((s) => nextSortState(s, k, d))} defaultDir="asc" className="py-2.5 px-3.5" />
+                      <SortableTh label="Amount" sortKey="amount" sort={ordersPopupSort} onSort={(k, d) => setOrdersPopupSort((s) => nextSortState(s, k, d))} align="right" className="py-2.5 px-3.5" />
+                      <SortableTh label="Status" sortKey="status" sort={ordersPopupSort} onSort={(k, d) => setOrdersPopupSort((s) => nextSortState(s, k, d))} defaultDir="asc" align="center" className="py-2.5 px-3.5" />
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">

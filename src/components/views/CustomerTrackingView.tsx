@@ -54,6 +54,9 @@ import { getShopSubscriptionState } from '../../utils/subscriptionStatus';
 import { SubscriptionStatusIcon } from '../common/SubscriptionStatusIcon';
 import { ShopDetailDrawer } from '../modals/ShopDetailDrawer';
 import { useAuth } from '../../context/AuthContext';
+import { SortableTh } from '../common/SortableTh';
+import { nextSortState, sortByAccessors, SortDir, TableSortState } from '../../utils/tableSort';
+import { isPermanentTestAccount } from '../../services/testAccountsService';
 
 interface CustomerTrackingViewProps {
   customers?: Customer[];
@@ -268,7 +271,18 @@ export function CustomerTrackingView({
   const [deletedFilter, setDeletedFilter] = useState<'not_deleted' | 'all' | 'deleted'>('not_deleted');
   const [ordersFilter, setOrdersFilter] = useState<CountBucketFilter>('all');
   const [customersFilter, setCustomersFilter] = useState<CountBucketFilter>('all');
-  const [dateJoinedSort, setDateJoinedSort] = useState<'desc' | 'asc'>('desc');
+  const [rosterSort, setRosterSort] = useState<TableSortState<string>>({
+    key: 'dateJoined',
+    dir: 'desc',
+  });
+  const [empSort, setEmpSort] = useState<TableSortState<string>>({
+    key: 'totalCalls',
+    dir: 'desc',
+  });
+  const [callSort, setCallSort] = useState<TableSortState<string>>({
+    key: 'date',
+    dir: 'desc',
+  });
   const [rosterPage, setRosterPage] = useState<number>(1);
 
   // Daily Call Report Filters & Pagination
@@ -731,12 +745,21 @@ export function CustomerTrackingView({
       return true;
     });
 
-    return [...filtered].sort((a, b) =>
-      dateJoinedSort === 'desc'
-        ? b.dateJoinedTimestamp - a.dateJoinedTimestamp
-        : a.dateJoinedTimestamp - b.dateJoinedTimestamp
-    );
-  }, [attributeFilteredRoster, activeTab, dateJoinedSort, getRowWindowMetrics]);
+    return sortByAccessors(filtered, rosterSort, {
+      customerCode: (r) => r.customerCode,
+      name: (r) => r.shopName || r.ownerName,
+      phone: (r) => r.phone,
+      dateJoined: (r) => r.dateJoinedTimestamp,
+      response: (r) => getRowWindowMetrics(r).statusBadgeInWindow,
+      profileSetup: (r) => (r.profileSetup ? 1 : 0),
+      photo: (r) => (r.photoUrl ? 1 : 0),
+      orders: (r) => r.ordersCount,
+      customers: (r) => r.customersCount,
+      active: (r) => (r.isActive ? 1 : 0),
+      premium: (r) => (r.isPremium ? 1 : 0),
+      deleted: (r) => (r.isDeleted ? 1 : 0),
+    });
+  }, [attributeFilteredRoster, activeTab, rosterSort, getRowWindowMetrics]);
 
   const totalRosterPages = Math.max(1, Math.ceil(visibleRosterRows.length / ROWS_PER_PAGE));
   const safeRosterPage = Math.min(rosterPage, totalRosterPages);
@@ -781,7 +804,22 @@ export function CustomerTrackingView({
   }, [shops]);
 
   const callLogs = useMemo<CallLog[]>(() => {
-    return responses.map((row) => {
+    const productionResponses = responses.filter((row) => {
+      const sid = String(row.shop_id || '');
+      if (sid && testAccountIds.has(sid)) return false;
+      if (
+        isPermanentTestAccount({
+          id: sid,
+          name: row.shop_name || '',
+          owner_name: '',
+          created_at: row.created_at || '',
+        })
+      ) {
+        return false;
+      }
+      return true;
+    });
+    return productionResponses.map((row) => {
       const shop = row.shop_id ? shopMap.get(row.shop_id) : undefined;
       const rawDate = row.created_at || new Date().toISOString();
       const d = new Date(rawDate);
@@ -843,7 +881,7 @@ export function CustomerTrackingView({
         timeDisplay,
         employee: employeeName,
         employeeEmail,
-        customer: shop?.name || row.shop_name || 'Shop',
+        customer: shop?.name || row.shop_name || '',
         phone: (shop?.phone || '').replace(/\D/g, '').slice(-10),
         callStatus: row.response_type || 'Answered',
         response: normalizeResponseCategory(row) || '—',
@@ -862,7 +900,7 @@ export function CustomerTrackingView({
         rawDate,
       };
     });
-  }, [responses, shopMap, crmUsers]);
+  }, [responses, shopMap, crmUsers, testAccountIds]);
 
   const uniqueEmployees = useMemo(() => {
     const set = new Set<string>();
@@ -986,12 +1024,33 @@ export function CustomerTrackingView({
     });
   }, [baseReportCalls, reportSubTab]);
 
-  const totalReportPages = Math.max(1, Math.ceil(filteredCallDetails.length / ROWS_PER_PAGE));
+  const sortedCallDetails = useMemo(
+    () =>
+      sortByAccessors(filteredCallDetails, callSort, {
+        date: (c) => new Date(c.rawDate || 0).getTime(),
+        time: (c) => new Date(c.rawDate || 0).getTime(),
+        employee: (c) => c.employee,
+        customer: (c) => c.customer,
+        phone: (c) => c.phone,
+        callStatus: (c) => c.callStatus,
+        response: (c) => c.response,
+        positiveLevel: (c) => c.positiveLevelBadge,
+        demo: (c) => c.demo,
+        source: (c) => c.source,
+        duration: (c) => c.durationSeconds,
+        feedback: (c) => c.feedback,
+        notes: (c) => c.notes,
+        reporter: (c) => c.reporter,
+      }),
+    [filteredCallDetails, callSort]
+  );
+
+  const totalReportPages = Math.max(1, Math.ceil(sortedCallDetails.length / ROWS_PER_PAGE));
   const safeReportPage = Math.min(reportPage, totalReportPages);
   const paginatedCallDetails = useMemo(() => {
     const start = (safeReportPage - 1) * ROWS_PER_PAGE;
-    return filteredCallDetails.slice(start, start + ROWS_PER_PAGE);
-  }, [filteredCallDetails, safeReportPage]);
+    return sortedCallDetails.slice(start, start + ROWS_PER_PAGE);
+  }, [sortedCallDetails, safeReportPage]);
 
   const employeePerformance = useMemo<EmployeeStat[]>(() => {
     const map = new Map<string, EmployeeStat>();
@@ -1027,8 +1086,19 @@ export function CustomerTrackingView({
       e.avgDuration = formatAvgDuration(e.totalDurationSeconds, e.answered);
       e.totalDurationFormatted = formatDurationSeconds(e.totalDurationSeconds);
     });
-    return list.sort((a, b) => b.totalCalls - a.totalCalls);
-  }, [baseReportCalls]);
+    return sortByAccessors(list, empSort, {
+      name: (e) => e.name,
+      email: (e) => e.email,
+      totalCalls: (e) => e.totalCalls,
+      positive: (e) => e.positive,
+      negative: (e) => e.negative,
+      answered: (e) => e.answered,
+      noAnswer: (e) => e.noAnswer,
+      notReachable: (e) => e.notReachable,
+      avgDuration: (e) => (e.answered > 0 ? Math.round(e.totalDurationSeconds / e.answered) : 0),
+      totalDuration: (e) => e.totalDurationSeconds,
+    });
+  }, [baseReportCalls, empSort]);
 
   const employeeTotals = useMemo(() => {
     const totalCalls = employeePerformance.reduce((s, e) => s + e.totalCalls, 0);
@@ -1709,16 +1779,16 @@ export function CustomerTrackingView({
                 <table className="w-full text-left text-xs">
                   <thead className="bg-slate-50/80 border-b border-slate-200 text-slate-600 font-bold uppercase tracking-wider text-[10.5px]">
                     <tr>
-                      <th className="px-4 py-2.5">EMPLOYEE</th>
-                      <th className="px-4 py-2.5">EMAIL</th>
-                      <th className="px-4 py-2.5 text-center">TOTAL CALLS</th>
-                      <th className="px-4 py-2.5 text-center">POSITIVE</th>
-                      <th className="px-4 py-2.5 text-center">NEGATIVE</th>
-                      <th className="px-4 py-2.5 text-center">ANSWERED</th>
-                      <th className="px-4 py-2.5 text-center">NO ANSWER</th>
-                      <th className="px-4 py-2.5 text-center">NOT REACHABLE</th>
-                      <th className="px-4 py-2.5 text-right">AVG DURATION</th>
-                      <th className="px-4 py-2.5 text-right">TOTAL DURATION</th>
+                      <SortableTh label="EMPLOYEE" sortKey="name" sort={empSort} onSort={(k, d) => setEmpSort((s) => nextSortState(s, k, d))} defaultDir="asc" className="px-4 py-2.5" />
+                      <SortableTh label="EMAIL" sortKey="email" sort={empSort} onSort={(k, d) => setEmpSort((s) => nextSortState(s, k, d))} defaultDir="asc" className="px-4 py-2.5" />
+                      <SortableTh label="TOTAL CALLS" sortKey="totalCalls" sort={empSort} onSort={(k, d) => setEmpSort((s) => nextSortState(s, k, d))} align="center" className="px-4 py-2.5" />
+                      <SortableTh label="POSITIVE" sortKey="positive" sort={empSort} onSort={(k, d) => setEmpSort((s) => nextSortState(s, k, d))} align="center" className="px-4 py-2.5" />
+                      <SortableTh label="NEGATIVE" sortKey="negative" sort={empSort} onSort={(k, d) => setEmpSort((s) => nextSortState(s, k, d))} align="center" className="px-4 py-2.5" />
+                      <SortableTh label="ANSWERED" sortKey="answered" sort={empSort} onSort={(k, d) => setEmpSort((s) => nextSortState(s, k, d))} align="center" className="px-4 py-2.5" />
+                      <SortableTh label="NO ANSWER" sortKey="noAnswer" sort={empSort} onSort={(k, d) => setEmpSort((s) => nextSortState(s, k, d))} align="center" className="px-4 py-2.5" />
+                      <SortableTh label="NOT REACHABLE" sortKey="notReachable" sort={empSort} onSort={(k, d) => setEmpSort((s) => nextSortState(s, k, d))} align="center" className="px-4 py-2.5" />
+                      <SortableTh label="AVG DURATION" sortKey="avgDuration" sort={empSort} onSort={(k, d) => setEmpSort((s) => nextSortState(s, k, d))} align="right" className="px-4 py-2.5" />
+                      <SortableTh label="TOTAL DURATION" sortKey="totalDuration" sort={empSort} onSort={(k, d) => setEmpSort((s) => nextSortState(s, k, d))} align="right" className="px-4 py-2.5" />
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -1844,20 +1914,20 @@ export function CustomerTrackingView({
                 <table className="w-full text-left text-xs">
                   <thead className="bg-slate-50/80 border-b border-slate-200 text-slate-600 font-bold uppercase tracking-wider text-[10.5px]">
                     <tr>
-                      <th className="px-3 py-2.5 whitespace-nowrap">DATE</th>
-                      <th className="px-3 py-2.5 whitespace-nowrap">TIME</th>
-                      <th className="px-3 py-2.5 whitespace-nowrap">EMPLOYEE</th>
-                      <th className="px-3 py-2.5 whitespace-nowrap">CUSTOMER</th>
-                      <th className="px-3 py-2.5 whitespace-nowrap">PHONE</th>
-                      <th className="px-3 py-2.5 whitespace-nowrap">CALL STATUS</th>
-                      <th className="px-3 py-2.5 whitespace-nowrap text-center">RESPONSE</th>
-                      <th className="px-3 py-2.5 whitespace-nowrap text-center">POSITIVE LEVEL</th>
-                      <th className="px-3 py-2.5 whitespace-nowrap">DEMO</th>
-                      <th className="px-3 py-2.5 whitespace-nowrap">SOURCE</th>
-                      <th className="px-3 py-2.5 whitespace-nowrap">DURATION</th>
-                      <th className="px-3 py-2.5">FEEDBACK</th>
-                      <th className="px-3 py-2.5">NOTES</th>
-                      <th className="px-3 py-2.5 whitespace-nowrap">REPORTER</th>
+                      <SortableTh label="DATE" sortKey="date" sort={callSort} onSort={(k, d) => setCallSort((s) => nextSortState(s, k, d))} className="px-3 py-2.5 whitespace-nowrap" />
+                      <SortableTh label="TIME" sortKey="time" sort={callSort} onSort={(k, d) => setCallSort((s) => nextSortState(s, k, d))} className="px-3 py-2.5 whitespace-nowrap" />
+                      <SortableTh label="EMPLOYEE" sortKey="employee" sort={callSort} onSort={(k, d) => setCallSort((s) => nextSortState(s, k, d))} defaultDir="asc" className="px-3 py-2.5 whitespace-nowrap" />
+                      <SortableTh label="CUSTOMER" sortKey="customer" sort={callSort} onSort={(k, d) => setCallSort((s) => nextSortState(s, k, d))} defaultDir="asc" className="px-3 py-2.5 whitespace-nowrap" />
+                      <SortableTh label="PHONE" sortKey="phone" sort={callSort} onSort={(k, d) => setCallSort((s) => nextSortState(s, k, d))} defaultDir="asc" className="px-3 py-2.5 whitespace-nowrap" />
+                      <SortableTh label="CALL STATUS" sortKey="callStatus" sort={callSort} onSort={(k, d) => setCallSort((s) => nextSortState(s, k, d))} defaultDir="asc" className="px-3 py-2.5 whitespace-nowrap" />
+                      <SortableTh label="RESPONSE" sortKey="response" sort={callSort} onSort={(k, d) => setCallSort((s) => nextSortState(s, k, d))} defaultDir="asc" align="center" className="px-3 py-2.5 whitespace-nowrap" />
+                      <SortableTh label="POSITIVE LEVEL" sortKey="positiveLevel" sort={callSort} onSort={(k, d) => setCallSort((s) => nextSortState(s, k, d))} defaultDir="asc" align="center" className="px-3 py-2.5 whitespace-nowrap" />
+                      <SortableTh label="DEMO" sortKey="demo" sort={callSort} onSort={(k, d) => setCallSort((s) => nextSortState(s, k, d))} defaultDir="asc" className="px-3 py-2.5 whitespace-nowrap" />
+                      <SortableTh label="SOURCE" sortKey="source" sort={callSort} onSort={(k, d) => setCallSort((s) => nextSortState(s, k, d))} defaultDir="asc" className="px-3 py-2.5 whitespace-nowrap" />
+                      <SortableTh label="DURATION" sortKey="duration" sort={callSort} onSort={(k, d) => setCallSort((s) => nextSortState(s, k, d))} className="px-3 py-2.5 whitespace-nowrap" />
+                      <SortableTh label="FEEDBACK" sortKey="feedback" sort={callSort} onSort={(k, d) => setCallSort((s) => nextSortState(s, k, d))} defaultDir="asc" className="px-3 py-2.5" />
+                      <SortableTh label="NOTES" sortKey="notes" sort={callSort} onSort={(k, d) => setCallSort((s) => nextSortState(s, k, d))} defaultDir="asc" className="px-3 py-2.5" />
+                      <SortableTh label="REPORTER" sortKey="reporter" sort={callSort} onSort={(k, d) => setCallSort((s) => nextSortState(s, k, d))} defaultDir="asc" className="px-3 py-2.5 whitespace-nowrap" />
                       <th className="px-3 py-2.5 whitespace-nowrap">ADD RESPONSE</th>
                     </tr>
                   </thead>
@@ -2217,28 +2287,18 @@ export function CustomerTrackingView({
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50/70 text-[10.5px] font-bold uppercase tracking-wider text-slate-500">
                   <th className="py-3 px-3 text-center w-10">#</th>
-                  <th className="py-3 px-3 whitespace-nowrap">CUSTOMER ID</th>
-                  <th className="py-3 px-3 whitespace-nowrap">NAME</th>
-                  <th className="py-3 px-3 whitespace-nowrap">PHONE</th>
-                  <th className="py-3 px-3 whitespace-nowrap">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setDateJoinedSort((prev) => (prev === 'desc' ? 'asc' : 'desc'))
-                      }
-                      className="inline-flex items-center gap-1 hover:text-slate-900 cursor-pointer uppercase font-bold"
-                    >
-                      <span>DATE JOINED {dateJoinedSort === 'desc' ? '↓' : '↑'}</span>
-                    </button>
-                  </th>
-                  <th className="py-3 px-3 whitespace-nowrap">RESPONSE</th>
-                  <th className="py-3 px-3 text-center whitespace-nowrap">PROFILE SETUP</th>
-                  <th className="py-3 px-3 text-center whitespace-nowrap">PHOTO</th>
-                  <th className="py-3 px-3 text-center whitespace-nowrap">ORDERS</th>
-                  <th className="py-3 px-3 text-center whitespace-nowrap">CUSTOMERS</th>
-                  <th className="py-3 px-3 text-center whitespace-nowrap">ACTIVE</th>
-                  <th className="py-3 px-3 text-center whitespace-nowrap">PREMIUM</th>
-                  <th className="py-3 px-3 text-center whitespace-nowrap">DELETED</th>
+                  <SortableTh label="CUSTOMER ID" sortKey="customerCode" sort={rosterSort} onSort={(k, d) => setRosterSort((s) => nextSortState(s, k, d))} defaultDir="asc" className="py-3 px-3 whitespace-nowrap" />
+                  <SortableTh label="NAME" sortKey="name" sort={rosterSort} onSort={(k, d) => setRosterSort((s) => nextSortState(s, k, d))} defaultDir="asc" className="py-3 px-3 whitespace-nowrap" />
+                  <SortableTh label="PHONE" sortKey="phone" sort={rosterSort} onSort={(k, d) => setRosterSort((s) => nextSortState(s, k, d))} defaultDir="asc" className="py-3 px-3 whitespace-nowrap" />
+                  <SortableTh label="DATE JOINED" sortKey="dateJoined" sort={rosterSort} onSort={(k, d) => setRosterSort((s) => nextSortState(s, k, d))} className="py-3 px-3 whitespace-nowrap" />
+                  <SortableTh label="RESPONSE" sortKey="response" sort={rosterSort} onSort={(k, d) => setRosterSort((s) => nextSortState(s, k, d))} defaultDir="asc" className="py-3 px-3 whitespace-nowrap" />
+                  <SortableTh label="PROFILE SETUP" sortKey="profileSetup" sort={rosterSort} onSort={(k, d) => setRosterSort((s) => nextSortState(s, k, d))} align="center" className="py-3 px-3 whitespace-nowrap" />
+                  <SortableTh label="PHOTO" sortKey="photo" sort={rosterSort} onSort={(k, d) => setRosterSort((s) => nextSortState(s, k, d))} align="center" className="py-3 px-3 whitespace-nowrap" />
+                  <SortableTh label="ORDERS" sortKey="orders" sort={rosterSort} onSort={(k, d) => setRosterSort((s) => nextSortState(s, k, d))} align="center" className="py-3 px-3 whitespace-nowrap" />
+                  <SortableTh label="CUSTOMERS" sortKey="customers" sort={rosterSort} onSort={(k, d) => setRosterSort((s) => nextSortState(s, k, d))} align="center" className="py-3 px-3 whitespace-nowrap" />
+                  <SortableTh label="ACTIVE" sortKey="active" sort={rosterSort} onSort={(k, d) => setRosterSort((s) => nextSortState(s, k, d))} align="center" className="py-3 px-3 whitespace-nowrap" />
+                  <SortableTh label="PREMIUM" sortKey="premium" sort={rosterSort} onSort={(k, d) => setRosterSort((s) => nextSortState(s, k, d))} align="center" className="py-3 px-3 whitespace-nowrap" />
+                  <SortableTh label="DELETED" sortKey="deleted" sort={rosterSort} onSort={(k, d) => setRosterSort((s) => nextSortState(s, k, d))} align="center" className="py-3 px-3 whitespace-nowrap" />
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -2272,23 +2332,41 @@ export function CustomerTrackingView({
                           {row.customerCode}
                         </td>
 
-                        {/* NAME + OWNER SUBLINE (Opens In-Page Drawer) */}
+                        {/* NAME + OWNER SUBLINE (Left blank when unfilled; never displays 'Shop Owner' or placeholder hyphens) */}
                         <td className="py-3 px-3 min-w-[180px]">
                           <div className="flex flex-col">
-                            <button
-                              type="button"
-                              onClick={() => setDrawerShop(row.shop)}
-                              className="text-left font-bold text-[#EA580C] hover:text-[#C2410C] hover:underline cursor-pointer inline-flex items-center gap-1.5"
-                            >
-                              <span>{row.shopName}</span>
-                              <SubscriptionStatusIcon
-                                state={row.subscriptionState}
-                                size="xs"
-                              />
-                            </button>
-                            <span className="text-[11px] text-slate-500 mt-0.5 truncate max-w-[200px]">
-                              {row.ownerName || '—'}
-                            </span>
+                            {row.shopName || row.ownerName ? (
+                              <>
+                                {row.shopName ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => setDrawerShop(row.shop)}
+                                    className="text-left font-bold text-[#EA580C] hover:text-[#C2410C] hover:underline cursor-pointer inline-flex items-center gap-1.5"
+                                  >
+                                    <span>{row.shopName}</span>
+                                    <SubscriptionStatusIcon
+                                      state={row.subscriptionState}
+                                      size="xs"
+                                    />
+                                  </button>
+                                ) : null}
+                                {row.ownerName ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => setDrawerShop(row.shop)}
+                                    className={`text-left truncate max-w-[200px] cursor-pointer ${
+                                      row.shopName
+                                        ? 'text-[11px] text-slate-500 mt-0.5 hover:text-[#EA580C]'
+                                        : 'text-xs font-semibold text-slate-800 hover:text-[#EA580C] hover:underline'
+                                    }`}
+                                  >
+                                    {row.ownerName}
+                                  </button>
+                                ) : null}
+                              </>
+                            ) : (
+                              <span className="inline-block min-h-[16px]" />
+                            )}
                           </div>
                         </td>
 
@@ -2514,7 +2592,7 @@ export function CustomerTrackingView({
                 </h3>
                 <div className="flex items-center gap-2 text-white/95 text-[11px] font-semibold flex-wrap">
                   <span className="opacity-60">•</span>
-                  <span>{activeResponseRow.shopName.toUpperCase()}</span>
+                  <span>{(activeResponseRow.shopName || activeResponseRow.ownerName || activeResponseRow.customerCode).toUpperCase()}</span>
                   <span className="opacity-60">•</span>
                   {activeResponseRow.phone ? (
                     <a

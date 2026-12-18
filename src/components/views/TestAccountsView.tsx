@@ -26,6 +26,8 @@ import {
 } from '../../services/testAccountsService';
 import { getShopSubscriptionState, resolveShopOwnerName } from '../../utils/subscriptionStatus';
 import { SubscriptionStatusIcon, SubscriptionBadgeLegend } from '../common/SubscriptionStatusIcon';
+import { SortableTh } from '../common/SortableTh';
+import { nextSortState, sortByAccessors, TableSortState } from '../../utils/tableSort';
 
 interface TestAccountsViewProps {
   shops: Shop[];
@@ -58,6 +60,8 @@ export function TestAccountsView({
   const [pickerSearch, setPickerSearch] = useState('');
   const [customReason, setCustomReason] = useState('Internal Counter365 QA / Test account');
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [flaggedSort, setFlaggedSort] = useState<TableSortState>({ key: 'orders', dir: 'desc' });
+  const [pickerSort, setPickerSort] = useState<TableSortState>({ key: 'orders', dir: 'desc' });
 
   const testIdSet = useMemo(() => {
     const set = new Set<string>();
@@ -132,32 +136,48 @@ export function TestAccountsView({
   }, [shops, bills, profiles, shopMembers, subscriptions, payments, testIdSet, entryByShopId]);
 
   const filteredFlagged = useMemo(() => {
-    if (!searchQuery.trim()) return flaggedShops;
-    const q = searchQuery.toLowerCase();
-    return flaggedShops.filter(
-      (item) =>
-        item.shop.name.toLowerCase().includes(q) ||
-        item.ownerName.toLowerCase().includes(q) ||
-        (item.shop.phone || '').includes(q) ||
-        (item.shop.city || '').toLowerCase().includes(q) ||
-        item.shop.id.toLowerCase().includes(q)
-    );
-  }, [flaggedShops, searchQuery]);
+    const q = searchQuery.trim().toLowerCase();
+    const list = !q
+      ? flaggedShops
+      : flaggedShops.filter(
+          (item) =>
+            item.shop.name.toLowerCase().includes(q) ||
+            item.ownerName.toLowerCase().includes(q) ||
+            (item.shop.phone || '').includes(q) ||
+            (item.shop.city || '').toLowerCase().includes(q) ||
+            item.shop.id.toLowerCase().includes(q)
+        );
+    return sortByAccessors(list, flaggedSort, {
+      owner: (item) => item.ownerName || '',
+      shop: (item) => item.shop.name || '',
+      phone: (item) => item.shop.phone || item.shop.city || '',
+      orders: (item) => item.ordersCount,
+      volume: (item) => item.revenue,
+      note: (item) => item.entry?.reason || (item.isPermanent ? 'Auto-Detected' : ''),
+    });
+  }, [flaggedShops, searchQuery, flaggedSort]);
 
   const filteredProduction = useMemo(() => {
-    if (!pickerSearch.trim()) return productionShops.slice(0, 12);
-    const q = pickerSearch.toLowerCase();
-    return productionShops
-      .filter(
-        (item) =>
-          item.shop.name.toLowerCase().includes(q) ||
-          item.ownerName.toLowerCase().includes(q) ||
-          (item.shop.phone || '').includes(q) ||
-          (item.shop.city || '').toLowerCase().includes(q) ||
-          item.shop.id.toLowerCase().includes(q)
-      )
-      .slice(0, 20);
-  }, [productionShops, pickerSearch]);
+    const q = pickerSearch.trim().toLowerCase();
+    const list = !q
+      ? productionShops
+      : productionShops.filter(
+          (item) =>
+            item.shop.name.toLowerCase().includes(q) ||
+            item.ownerName.toLowerCase().includes(q) ||
+            (item.shop.phone || '').includes(q) ||
+            (item.shop.city || '').toLowerCase().includes(q) ||
+            item.shop.id.toLowerCase().includes(q)
+        );
+    const sorted = sortByAccessors(list, pickerSort, {
+      owner: (item) => item.ownerName || '',
+      shop: (item) => item.shop.name || '',
+      phone: (item) => item.shop.phone || item.shop.city || '',
+      orders: (item) => item.ordersCount,
+      volume: (item) => item.revenue,
+    });
+    return sorted.slice(0, q ? 20 : 12);
+  }, [productionShops, pickerSearch, pickerSort]);
 
   const totalTestOrders = flaggedShops.reduce((acc, s) => acc + s.ordersCount, 0);
   const totalTestRevenue = flaggedShops.reduce((acc, s) => acc + s.revenue, 0);
@@ -270,12 +290,12 @@ export function TestAccountsView({
           <table className="w-full text-left border-collapse text-xs">
             <thead>
               <tr className="border-b border-slate-200/80 bg-slate-50/70 text-[11px] font-mono font-bold uppercase text-slate-500">
-                <th className="py-2.5 px-4">Owner</th>
-                <th className="py-2.5 px-4">Shop Name</th>
-                <th className="py-2.5 px-4">Phone &amp; City</th>
-                <th className="py-2.5 px-4 text-center">Orders</th>
-                <th className="py-2.5 px-4 text-right">Volume</th>
-                <th className="py-2.5 px-4">Note / Marked By</th>
+                <SortableTh label="Owner" sortKey="owner" sort={flaggedSort} onSort={(k, d) => setFlaggedSort((prev) => nextSortState(prev, k, d))} className="py-2.5 px-4" />
+                <SortableTh label="Shop Name" sortKey="shop" sort={flaggedSort} onSort={(k, d) => setFlaggedSort((prev) => nextSortState(prev, k, d))} className="py-2.5 px-4" />
+                <SortableTh label="Phone & City" sortKey="phone" sort={flaggedSort} onSort={(k, d) => setFlaggedSort((prev) => nextSortState(prev, k, d))} className="py-2.5 px-4" />
+                <SortableTh label="Orders" sortKey="orders" sort={flaggedSort} onSort={(k, d) => setFlaggedSort((prev) => nextSortState(prev, k, d))} defaultDir="desc" align="center" className="py-2.5 px-4" />
+                <SortableTh label="Volume" sortKey="volume" sort={flaggedSort} onSort={(k, d) => setFlaggedSort((prev) => nextSortState(prev, k, d))} defaultDir="desc" align="right" className="py-2.5 px-4" />
+                <SortableTh label="Note / Marked By" sortKey="note" sort={flaggedSort} onSort={(k, d) => setFlaggedSort((prev) => nextSortState(prev, k, d))} className="py-2.5 px-4" />
                 <th className="py-2.5 px-4 text-right">Actions</th>
               </tr>
             </thead>
@@ -401,11 +421,11 @@ export function TestAccountsView({
           <table className="w-full text-left border-collapse text-xs">
             <thead>
               <tr className="border-b border-slate-200/80 bg-slate-50/70 text-[11px] font-mono font-bold uppercase text-slate-500">
-                <th className="py-2.5 px-4">Owner</th>
-                <th className="py-2.5 px-4">Shop Name</th>
-                <th className="py-2.5 px-4">Phone &amp; City</th>
-                <th className="py-2.5 px-4 text-center">Orders</th>
-                <th className="py-2.5 px-4 text-right">Volume</th>
+                <SortableTh label="Owner" sortKey="owner" sort={pickerSort} onSort={(k, d) => setPickerSort((prev) => nextSortState(prev, k, d))} className="py-2.5 px-4" />
+                <SortableTh label="Shop Name" sortKey="shop" sort={pickerSort} onSort={(k, d) => setPickerSort((prev) => nextSortState(prev, k, d))} className="py-2.5 px-4" />
+                <SortableTh label="Phone & City" sortKey="phone" sort={pickerSort} onSort={(k, d) => setPickerSort((prev) => nextSortState(prev, k, d))} className="py-2.5 px-4" />
+                <SortableTh label="Orders" sortKey="orders" sort={pickerSort} onSort={(k, d) => setPickerSort((prev) => nextSortState(prev, k, d))} defaultDir="desc" align="center" className="py-2.5 px-4" />
+                <SortableTh label="Volume" sortKey="volume" sort={pickerSort} onSort={(k, d) => setPickerSort((prev) => nextSortState(prev, k, d))} defaultDir="desc" align="right" className="py-2.5 px-4" />
                 <th className="py-2.5 px-4 text-right">Action</th>
               </tr>
             </thead>

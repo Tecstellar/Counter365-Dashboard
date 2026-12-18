@@ -52,6 +52,7 @@ interface SidebarProps {
   deletionsCount: number;
   testAccountsCount?: number;
   lastUpdated: Date | null;
+  hasSupportAlert?: boolean;
   adminUser?: {
     email: string;
     role: string;
@@ -75,6 +76,7 @@ export function Sidebar({
   deletionsCount = 0,
   testAccountsCount = 0,
   lastUpdated,
+  hasSupportAlert = false,
   adminUser,
   onLogout,
   onOpenPrivacy,
@@ -399,7 +401,7 @@ export function Sidebar({
             </div>
           )}
           <div className="space-y-1">
-            {renderNavItem('support_messages', 'Support', MessageSquare, undefined, true)}
+            {renderNavItem('support_messages', 'Support', MessageSquare, undefined, hasSupportAlert)}
             {renderNavItem('broadcasts', 'Broadcasts', Radio)}
             {renderNavItem('scheduled_pushes', 'Scheduled Pushes', Clock)}
             {renderNavItem('push_notifications', 'Push Notifications', Bell)}

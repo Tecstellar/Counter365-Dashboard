@@ -142,7 +142,7 @@ export function resolveShopOwnerName(
   shopMembers: ShopMember[] = [],
   bills: Bill[] = []
 ): string {
-  if (!shop) return 'Shop Owner';
+  if (!shop) return '';
 
   if (shop.owner_profile?.full_name && shop.owner_profile.full_name.trim()) {
     return shop.owner_profile.full_name.trim();
@@ -203,5 +203,5 @@ export function resolveShopOwnerName(
     }
   }
 
-  return 'Shop Owner';
+  return '';
 }

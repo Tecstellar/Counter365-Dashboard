@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { supabase } from '../../../../lib/supabase';
 import { readSafeJsonArray, writeSafeJsonArray } from '../../../../lib/safeJsonStore';
 import { isExcludedDemoShopName } from '../../../../services/shopsService';
+import { buildTestExclusionContext } from '../../../../lib/testAccountFilter';
 
 export const dynamic = 'force-dynamic';
 
@@ -42,6 +43,7 @@ export async function GET(req: NextRequest) {
       deletionsRes,
       otpTableRes,
       auditRes,
+      testAccountsRes,
     ] = await Promise.allSettled([
       supabase.from('shops').select('*').order('created_at', { ascending: false }),
       supabase.from('profiles').select('*').order('created_at', { ascending: false }),
@@ -51,8 +53,9 @@ export async function GET(req: NextRequest) {
       supabase
         .from('audit_logs')
         .select('*')
-        .in('action', ['otp_session.logged', 'incomplete_signup.dismissed'])
+        .in('action', ['otp_session.logged', 'incomplete_signup.dismissed', 'test_account.added', 'test_account.removed'])
         .order('created_at', { ascending: true }),
+      supabase.from('test_accounts').select('*'),
     ]);
 
     const shops: any[] =
@@ -67,6 +70,31 @@ export async function GET(req: NextRequest) {
       deletionsRes.status === 'fulfilled' && !deletionsRes.value.error
         ? deletionsRes.value.data || []
         : [];
+
+    const testAccountIdSet = new Set<string>();
+    readSafeJsonArray<any>('test-accounts.json').forEach((t) => {
+      if (t?.shop_id) testAccountIdSet.add(t.shop_id);
+    });
+    if (testAccountsRes.status === 'fulfilled' && !testAccountsRes.value.error && Array.isArray(testAccountsRes.value.data)) {
+      testAccountsRes.value.data.forEach((t: any) => {
+        if (t?.shop_id) testAccountIdSet.add(t.shop_id);
+      });
+    }
+    if (auditRes.status === 'fulfilled' && !auditRes.value.error && auditRes.value.data) {
+      auditRes.value.data.forEach((log: any) => {
+        if (log.action === 'test_account.added' && log.metadata?.shop_id) {
+          testAccountIdSet.add(log.metadata.shop_id);
+        } else if (log.action === 'test_account.removed' && log.metadata?.shop_id) {
+          testAccountIdSet.delete(log.metadata.shop_id);
+        }
+      });
+    }
+    const testExclusion = buildTestExclusionContext({
+      shops,
+      profiles,
+      shopMembers,
+      testAccountIds: testAccountIdSet,
+    });
 
     // Dismissed phone / session IDs (never touches profiles table)
     const dismissedKeys = new Set<string>();
@@ -89,6 +117,7 @@ export async function GET(req: NextRequest) {
     shops.forEach((s) => {
       if (isExcludedDemoShopName(s.name)) return;
       activeShopIds.add(s.id);
+      if (testExclusion.isShopExcluded(s)) return;
       const p10 = normalizePhone10(s.phone);
       if (p10) activeShopPhones.add(p10);
     });
@@ -108,7 +137,7 @@ export async function GET(req: NextRequest) {
 
     // Check registered shops missing owner/name/phone/location
     shops.forEach((s, idx) => {
-      if (!s?.id || isExcludedDemoShopName(s.name)) return;
+      if (!s?.id || testExclusion.isShopExcluded(s)) return;
       const n = String(s.name || '').trim();
       const owner = String(s.owner_name || '').trim();
       const city = String(s.city || '').trim();
@@ -143,6 +172,7 @@ export async function GET(req: NextRequest) {
     // Check profiles who authenticated in Supabase (`profiles`) but have not created/joined a shop yet
     profiles.forEach((p, idx) => {
       if (!p?.id || seenUids.has(p.id)) return;
+      if (testExclusion.isProfileExcluded(p)) return;
       if (memberProfileIds.has(p.id) || deletedUserIds.has(p.id)) return;
       const p10 = normalizePhone10(p.phone);
       if (p10 && (activeShopPhones.has(p10) || deletedPhones.has(p10))) return;

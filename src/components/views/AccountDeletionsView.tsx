@@ -13,6 +13,8 @@ import { AccountDeletion, Shop } from '../../types/database';
 import { exportToCSV } from '../../utils/formatters';
 import { getShopSubscriptionState, SubscriptionBadgeState } from '../../utils/subscriptionStatus';
 import { SubscriptionStatusIcon } from '../common/SubscriptionStatusIcon';
+import { SortableTh } from '../common/SortableTh';
+import { nextSortState, sortByAccessors, TableSortState } from '../../utils/tableSort';
 
 interface AccountDeletionsViewProps {
   deletions: AccountDeletion[];
@@ -34,6 +36,7 @@ export const AccountDeletionsView: React.FC<AccountDeletionsViewProps> = ({
   const [dateScope, setDateScope] = useState<'7d' | '30d' | '90d' | 'all'>('all');
   // Source Filter: 'all' | 'self' | 'admin'
   const [sourceFilter, setSourceFilter] = useState<'all' | 'self' | 'admin'>('all');
+  const [tableSort, setTableSort] = useState<TableSortState<string>>({ key: 'deletedTime', dir: 'desc' });
 
   // Format timestamp like "10 Oct 2026, 05:39 pm"
   const formatFriendlyDate = (dateStr: string | null | undefined): string => {
@@ -140,11 +143,10 @@ export const AccountDeletionsView: React.FC<AccountDeletionsViewProps> = ({
     });
   }, [deletions, shopMap, subscriptions]);
 
-  // Filter deletions by Date Scope and Source
+  // Filter deletions by Date Scope and Source, then sort
   const filteredDeletions = useMemo(() => {
     const now = Date.now();
-    return processedDeletions.filter((item) => {
-      // 1. Date Scope filter
+    const base = processedDeletions.filter((item) => {
       if (dateScope === '7d') {
         if (now - item.deletedTime > 7 * 86400000) return false;
       } else if (dateScope === '30d') {
@@ -153,13 +155,21 @@ export const AccountDeletionsView: React.FC<AccountDeletionsViewProps> = ({
         if (now - item.deletedTime > 90 * 86400000) return false;
       }
 
-      // 2. Source filter
       if (sourceFilter === 'self' && item.isAdmin) return false;
       if (sourceFilter === 'admin' && !item.isAdmin) return false;
 
       return true;
     });
-  }, [processedDeletions, dateScope, sourceFilter]);
+    return sortByAccessors(base, tableSort, {
+      shop: (d) => d.shop_name || 'Shop Account',
+      phone: (d) => d.phone,
+      city: (d) => (d as any).city || '',
+      signedUp: (d) => new Date((d as any).signed_up_at || d.created_at || 0).getTime(),
+      deletedTime: (d) => d.deletedTime,
+      wasPremium: (d) => d.wasPremium,
+      deletedBy: (d) => (d.isAdmin ? 'Admin' : 'Self'),
+    });
+  }, [processedDeletions, dateScope, sourceFilter, tableSort]);
 
   // Compute 4 Summary Cards based on current date scope
   const scopedItemsForSummary = useMemo(() => {
@@ -357,13 +367,13 @@ export const AccountDeletionsView: React.FC<AccountDeletionsViewProps> = ({
           <table className="w-full text-xs text-left">
             <thead>
               <tr className="border-b border-[#D4621A]/20 text-[10px] font-bold uppercase tracking-wider text-black/70 bg-[#D4621A]/5 font-mono">
-                <th className="py-3 px-3.5">SHOP</th>
-                <th className="py-3 px-3">PHONE</th>
-                <th className="py-3 px-3">CITY</th>
-                <th className="py-3 px-3">SIGNED UP</th>
-                <th className="py-3 px-3">DELETED</th>
-                <th className="py-3 px-3">PREMIUM</th>
-                <th className="py-3 px-3">DELETED BY</th>
+                <SortableTh label="SHOP" sortKey="shop" sort={tableSort} onSort={(k, d) => setTableSort((s) => nextSortState(s, k, d))} defaultDir="asc" className="py-3 px-3.5" />
+                <SortableTh label="PHONE" sortKey="phone" sort={tableSort} onSort={(k, d) => setTableSort((s) => nextSortState(s, k, d))} defaultDir="asc" className="py-3 px-3" />
+                <SortableTh label="CITY" sortKey="city" sort={tableSort} onSort={(k, d) => setTableSort((s) => nextSortState(s, k, d))} defaultDir="asc" className="py-3 px-3" />
+                <SortableTh label="SIGNED UP" sortKey="signedUp" sort={tableSort} onSort={(k, d) => setTableSort((s) => nextSortState(s, k, d))} className="py-3 px-3" />
+                <SortableTh label="DELETED" sortKey="deletedTime" sort={tableSort} onSort={(k, d) => setTableSort((s) => nextSortState(s, k, d))} className="py-3 px-3" />
+                <SortableTh label="PREMIUM" sortKey="wasPremium" sort={tableSort} onSort={(k, d) => setTableSort((s) => nextSortState(s, k, d))} defaultDir="asc" className="py-3 px-3" />
+                <SortableTh label="DELETED BY" sortKey="deletedBy" sort={tableSort} onSort={(k, d) => setTableSort((s) => nextSortState(s, k, d))} defaultDir="asc" className="py-3 px-3" />
               </tr>
             </thead>
             <tbody className="divide-y divide-[#D4621A]/10 text-black">

@@ -64,6 +64,8 @@ import {
 import { DateFilterOption, NavView } from '../../types/dashboard';
 import { getShopSubscriptionState, resolveShopOwnerName } from '../../utils/subscriptionStatus';
 import { SubscriptionStatusIcon, SubscriptionBadgeLegend } from '../common/SubscriptionStatusIcon';
+import { SortableTh } from '../common/SortableTh';
+import { nextSortState, sortByAccessors, TableSortState } from '../../utils/tableSort';
 
 interface DashboardViewProps {
   shops: Shop[];
@@ -149,6 +151,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   } | null>(null);
   const [matrixPopupSearch, setMatrixPopupSearch] = useState<string>('');
   const [matrixPopupTab, setMatrixPopupTab] = useState<'shops' | 'orders'>('orders');
+  const [dailyMatrixSort, setDailyMatrixSort] = useState<TableSortState>({ key: 'date', dir: 'desc' });
+  const [billsLedgerSort, setBillsLedgerSort] = useState<TableSortState>({ key: 'date', dir: 'desc' });
+  const [salonContribSort, setSalonContribSort] = useState<TableSortState>({ key: 'revenue', dir: 'desc' });
+  const [tierLedgerSort, setTierLedgerSort] = useState<TableSortState>({ key: 'collected', dir: 'desc' });
+  const [popupShopsSort, setPopupShopsSort] = useState<TableSortState>({ key: 'orders', dir: 'desc' });
+  const [popupBillsSort, setPopupBillsSort] = useState<TableSortState>({ key: 'time', dir: 'desc' });
 
   React.useEffect(() => {
     setActiveTab(initialTab);
@@ -450,12 +458,52 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     return list.sort((a, b) => b.totalAmountRupees - a.totalAmountRupees);
   }, [validScopedBills, shops, totalBilledRupees]);
 
+  const sortedDailyBillingBreakdown = useMemo(
+    () =>
+      sortByAccessors(dailyBillingBreakdown, dailyMatrixSort, {
+        date: (r) => r.rawDate,
+        orders: (r) => r.billsCount,
+        revenue: (r) => r.totalAmountRupees,
+        avg: (r) => r.avgBillRupees,
+        paid: (r) => r.paidBillsCount,
+        top_merchant: (r) => r.topSalonName || '',
+      }),
+    [dailyBillingBreakdown, dailyMatrixSort]
+  );
+
+  const sortedScopedBills = useMemo(
+    () =>
+      sortByAccessors(scopedBills, billsLedgerSort, {
+        invoice: (b) => b.invoice_number || b.bill_number || b.id,
+        shop: (b) => (b.shop || shops.find((s) => s.id === b.shop_id))?.name || '',
+        customer: (b) => b.customer?.name || b.customer_name || 'Walk-in Client',
+        date: (b) => new Date(b.issued_at || b.created_at).getTime(),
+        payment: (b) => (paymentByBillId.get(b.id)?.method || b.payment_mode || '').toUpperCase(),
+        amount: (b) => Number(b.total_amount ?? (b.total_minor ? b.total_minor / 100 : 0)),
+        status: (b) => (b.is_cancelled || b.status === 'cancelled' ? 'cancelled' : Number(b.pending_amount ?? (b.due_amount_minor ? b.due_amount_minor / 100 : 0)) > 0 ? 'pending' : 'paid'),
+      }),
+    [scopedBills, billsLedgerSort, shops, paymentByBillId]
+  );
+
   const paginatedBills = useMemo(() => {
     const startIndex = (billsPage - 1) * billsPageSize;
-    return scopedBills.slice(startIndex, startIndex + billsPageSize);
-  }, [scopedBills, billsPage, billsPageSize]);
+    return sortedScopedBills.slice(startIndex, startIndex + billsPageSize);
+  }, [sortedScopedBills, billsPage, billsPageSize]);
 
-  const totalBillPages = Math.ceil(scopedBills.length / billsPageSize) || 1;
+  const totalBillPages = Math.ceil(sortedScopedBills.length / billsPageSize) || 1;
+
+  const sortedSalonContributions = useMemo(
+    () =>
+      sortByAccessors(salonContributions, salonContribSort, {
+        shop: (s) => s.name || '',
+        location: (s) => s.city || '',
+        orders: (s) => s.billsCount,
+        revenue: (s) => s.totalAmountRupees,
+        avg: (s) => s.avgBillRupees,
+        share: (s) => s.percentShare,
+      }),
+    [salonContributions, salonContribSort]
+  );
 
   const dailyChartData = useMemo(() => {
     return dailyBillingBreakdown
@@ -717,6 +765,46 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     const groupedShops = Array.from(shopGroupMap.values()).sort((a, b) => b.ordersCount - a.ordersCount);
     return { filteredBills: scoped, groupedShops };
   }, [matrixPopup, matrixPopupSearch, shops, profiles, bills]);
+
+  const sortedSalonTierLedger = useMemo(
+    () =>
+      sortByAccessors(salonTierLedger, tierLedgerSort, {
+        shop: (item) => item.name || '',
+        plan: (item) => item.planName || '',
+        collected: (item) => item.subAmtINR || 0,
+        invoiced: (item) => item.billedRupees || 0,
+        txns: (item) => item.billsCount || 0,
+        last_active: (item) => (item.lastActive ? new Date(item.lastActive).getTime() : 0),
+      }),
+    [salonTierLedger, tierLedgerSort]
+  );
+
+  const sortedPopupGroupedShops = useMemo(
+    () =>
+      sortByAccessors(matrixPopupData.groupedShops, popupShopsSort, {
+        shop: (g) => g.shopName || '',
+        owner: (g) => g.ownerName || '',
+        city: (g) => g.city || g.phone || '',
+        orders: (g) => g.ordersCount,
+        paid: (g) => g.paidCount,
+        revenue: (g) => g.revenue,
+      }),
+    [matrixPopupData.groupedShops, popupShopsSort]
+  );
+
+  const sortedPopupFilteredBills = useMemo(
+    () =>
+      sortByAccessors(matrixPopupData.filteredBills, popupBillsSort, {
+        invoice: (b) => b.invoice_number || b.bill_number || b.id,
+        shop: (b) => (b.shop || shops.find((s) => s.id === b.shop_id))?.name || '',
+        customer: (b) => b.customer?.name || b.customer_name || 'Walk-in Client',
+        time: (b) => new Date(b.issued_at || b.completed_at || b.created_at).getTime(),
+        payment: (b) => (paymentByBillId.get(b.id)?.method || b.payment_mode || 'CASH').toUpperCase(),
+        amount: (b) => Number(b.total_amount ?? (b.total_minor ? b.total_minor / 100 : 0)),
+        status: (b) => (Number(b.pending_amount ?? (b.due_amount_minor ? b.due_amount_minor / 100 : 0)) > 0 ? 'pending' : 'paid'),
+      }),
+    [matrixPopupData.filteredBills, popupBillsSort, shops, paymentByBillId]
+  );
 
   // Dynamic Export payload based on active tab
   const exportConfig: { data: Record<string, any>[]; filename: string; label: string } = useMemo(() => {
@@ -1189,24 +1277,24 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50/60 text-slate-500 font-medium text-[11.5px] border-b border-slate-200/80">
                 <tr>
-                  <th className="px-4 py-2.5 font-medium">Date</th>
-                  <th className="px-4 py-2.5 font-medium">Orders</th>
-                  <th className="px-4 py-2.5 font-medium">Revenue</th>
-                  <th className="px-4 py-2.5 font-medium">Avg Order</th>
-                  <th className="px-4 py-2.5 font-medium">Paid / Pending</th>
-                  <th className="px-4 py-2.5 font-medium">Top Merchant</th>
+                  <SortableTh label="Date" sortKey="date" sort={dailyMatrixSort} onSort={(k, d) => setDailyMatrixSort((prev) => nextSortState(prev, k, d))} defaultDir="desc" className="px-4 py-2.5 font-medium" />
+                  <SortableTh label="Orders" sortKey="orders" sort={dailyMatrixSort} onSort={(k, d) => setDailyMatrixSort((prev) => nextSortState(prev, k, d))} defaultDir="desc" className="px-4 py-2.5 font-medium" />
+                  <SortableTh label="Revenue" sortKey="revenue" sort={dailyMatrixSort} onSort={(k, d) => setDailyMatrixSort((prev) => nextSortState(prev, k, d))} defaultDir="desc" className="px-4 py-2.5 font-medium" />
+                  <SortableTh label="Avg Order" sortKey="avg" sort={dailyMatrixSort} onSort={(k, d) => setDailyMatrixSort((prev) => nextSortState(prev, k, d))} defaultDir="desc" className="px-4 py-2.5 font-medium" />
+                  <SortableTh label="Paid / Pending" sortKey="paid" sort={dailyMatrixSort} onSort={(k, d) => setDailyMatrixSort((prev) => nextSortState(prev, k, d))} defaultDir="desc" className="px-4 py-2.5 font-medium" />
+                  <SortableTh label="Top Merchant" sortKey="top_merchant" sort={dailyMatrixSort} onSort={(k, d) => setDailyMatrixSort((prev) => nextSortState(prev, k, d))} className="px-4 py-2.5 font-medium" />
                   <th className="px-4 py-2.5 font-medium text-right">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 font-sans">
-                {dailyBillingBreakdown.length === 0 ? (
+                {sortedDailyBillingBreakdown.length === 0 ? (
                   <tr>
                     <td colSpan={7} className="px-4 py-8 text-center text-xs text-slate-400">
                       No orders match the current filters.
                     </td>
                   </tr>
                 ) : (
-                  dailyBillingBreakdown.map((row) => (
+                  sortedDailyBillingBreakdown.map((row) => (
                     <tr
                       key={row.rawDate}
                       className="hover:bg-slate-50/70 transition-colors cursor-pointer"
@@ -1376,13 +1464,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50 text-slate-500 font-semibold uppercase tracking-wider text-[11px] border-b border-slate-200">
                 <tr>
-                  <th className="px-4 py-3">Invoice</th>
-                  <th className="px-4 py-3">Shop</th>
-                  <th className="px-4 py-3">Customer</th>
-                  <th className="px-4 py-3">Date</th>
-                  <th className="px-4 py-3">Payment</th>
-                  <th className="px-4 py-3">Amount</th>
-                  <th className="px-4 py-3">Status</th>
+                  <SortableTh label="Invoice" sortKey="invoice" sort={billsLedgerSort} onSort={(k, d) => { setBillsLedgerSort((prev) => nextSortState(prev, k, d)); setBillsPage(1); }} className="px-4 py-3" />
+                  <SortableTh label="Shop" sortKey="shop" sort={billsLedgerSort} onSort={(k, d) => { setBillsLedgerSort((prev) => nextSortState(prev, k, d)); setBillsPage(1); }} className="px-4 py-3" />
+                  <SortableTh label="Customer" sortKey="customer" sort={billsLedgerSort} onSort={(k, d) => { setBillsLedgerSort((prev) => nextSortState(prev, k, d)); setBillsPage(1); }} className="px-4 py-3" />
+                  <SortableTh label="Date" sortKey="date" sort={billsLedgerSort} onSort={(k, d) => { setBillsLedgerSort((prev) => nextSortState(prev, k, d)); setBillsPage(1); }} defaultDir="desc" className="px-4 py-3" />
+                  <SortableTh label="Payment" sortKey="payment" sort={billsLedgerSort} onSort={(k, d) => { setBillsLedgerSort((prev) => nextSortState(prev, k, d)); setBillsPage(1); }} className="px-4 py-3" />
+                  <SortableTh label="Amount" sortKey="amount" sort={billsLedgerSort} onSort={(k, d) => { setBillsLedgerSort((prev) => nextSortState(prev, k, d)); setBillsPage(1); }} defaultDir="desc" className="px-4 py-3" />
+                  <SortableTh label="Status" sortKey="status" sort={billsLedgerSort} onSort={(k, d) => { setBillsLedgerSort((prev) => nextSortState(prev, k, d)); setBillsPage(1); }} className="px-4 py-3" />
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 font-sans">
@@ -1506,24 +1594,24 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50/80 text-slate-500 font-semibold uppercase tracking-wider text-[10.5px] border-b border-slate-200">
                 <tr>
-                  <th className="px-4 py-2.5">Shop</th>
-                  <th className="px-4 py-2.5">Location</th>
-                  <th className="px-4 py-2.5">Orders</th>
-                  <th className="px-4 py-2.5">Revenue</th>
-                  <th className="px-4 py-2.5">Avg Order</th>
-                  <th className="px-4 py-2.5">Share</th>
+                  <SortableTh label="Shop" sortKey="shop" sort={salonContribSort} onSort={(k, d) => setSalonContribSort((prev) => nextSortState(prev, k, d))} className="px-4 py-2.5" />
+                  <SortableTh label="Location" sortKey="location" sort={salonContribSort} onSort={(k, d) => setSalonContribSort((prev) => nextSortState(prev, k, d))} className="px-4 py-2.5" />
+                  <SortableTh label="Orders" sortKey="orders" sort={salonContribSort} onSort={(k, d) => setSalonContribSort((prev) => nextSortState(prev, k, d))} defaultDir="desc" className="px-4 py-2.5" />
+                  <SortableTh label="Revenue" sortKey="revenue" sort={salonContribSort} onSort={(k, d) => setSalonContribSort((prev) => nextSortState(prev, k, d))} defaultDir="desc" className="px-4 py-2.5" />
+                  <SortableTh label="Avg Order" sortKey="avg" sort={salonContribSort} onSort={(k, d) => setSalonContribSort((prev) => nextSortState(prev, k, d))} defaultDir="desc" className="px-4 py-2.5" />
+                  <SortableTh label="Share" sortKey="share" sort={salonContribSort} onSort={(k, d) => setSalonContribSort((prev) => nextSortState(prev, k, d))} defaultDir="desc" className="px-4 py-2.5" />
                   <th className="px-4 py-2.5 text-right">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 font-sans">
-                {salonContributions.length === 0 ? (
+                {sortedSalonContributions.length === 0 ? (
                   <tr>
                     <td colSpan={7} className="px-4 py-8 text-center text-xs text-slate-400">
                       No shops match the current filters.
                     </td>
                   </tr>
                 ) : (
-                  salonContributions.map((sc, idx) => (
+                  sortedSalonContributions.map((sc, idx) => (
                     <tr key={sc.id} className="hover:bg-slate-50/80 transition-colors">
                       <td className="px-4 py-2.5">
                         <div className="flex items-center gap-2.5">
@@ -1742,17 +1830,17 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <table className="w-full text-xs text-left">
                 <thead className="bg-slate-50/80 text-slate-500 font-semibold uppercase tracking-wider text-[10.5px] border-b border-slate-200">
                   <tr>
-                    <th className="px-4 py-2.5">Shop</th>
-                    <th className="px-4 py-2.5">Subscription Plan</th>
-                    <th className="px-4 py-2.5">Our Collected Rev</th>
-                    <th className="px-4 py-2.5">Invoiced (Orders)</th>
-                    <th className="px-4 py-2.5">Transactions</th>
-                    <th className="px-4 py-2.5">Last Active</th>
+                    <SortableTh label="Shop" sortKey="shop" sort={tierLedgerSort} onSort={(k, d) => setTierLedgerSort((prev) => nextSortState(prev, k, d))} className="px-4 py-2.5" />
+                    <SortableTh label="Subscription Plan" sortKey="plan" sort={tierLedgerSort} onSort={(k, d) => setTierLedgerSort((prev) => nextSortState(prev, k, d))} className="px-4 py-2.5" />
+                    <SortableTh label="Our Collected Rev" sortKey="collected" sort={tierLedgerSort} onSort={(k, d) => setTierLedgerSort((prev) => nextSortState(prev, k, d))} defaultDir="desc" className="px-4 py-2.5" />
+                    <SortableTh label="Invoiced (Orders)" sortKey="invoiced" sort={tierLedgerSort} onSort={(k, d) => setTierLedgerSort((prev) => nextSortState(prev, k, d))} defaultDir="desc" className="px-4 py-2.5" />
+                    <SortableTh label="Transactions" sortKey="txns" sort={tierLedgerSort} onSort={(k, d) => setTierLedgerSort((prev) => nextSortState(prev, k, d))} defaultDir="desc" className="px-4 py-2.5" />
+                    <SortableTh label="Last Active" sortKey="last_active" sort={tierLedgerSort} onSort={(k, d) => setTierLedgerSort((prev) => nextSortState(prev, k, d))} defaultDir="desc" className="px-4 py-2.5" />
                     <th className="px-4 py-2.5 text-right">Action</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 font-sans">
-                  {salonTierLedger.map((item) => (
+                  {sortedSalonTierLedger.map((item) => (
                     <tr key={item.id} className="hover:bg-slate-50/80 transition-colors">
                       <td className="px-4 py-2.5">
                         <div className="font-semibold text-slate-900 flex items-center gap-1.5">
@@ -1910,17 +1998,17 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   <table className="w-full text-xs text-left border-collapse">
                     <thead className="sticky top-0 bg-slate-50 border-b border-slate-200 text-[10.5px] font-bold uppercase tracking-wider text-slate-600 font-mono z-10">
                       <tr>
-                        <th className="py-2.5 px-4">Shop</th>
-                        <th className="py-2.5 px-4">Owner</th>
-                        <th className="py-2.5 px-4">City &amp; Phone</th>
-                        <th className="py-2.5 px-4 text-center">Orders</th>
-                        <th className="py-2.5 px-4 text-center">Paid / Pending</th>
-                        <th className="py-2.5 px-4 text-right">Revenue</th>
+                        <SortableTh label="Shop" sortKey="shop" sort={popupShopsSort} onSort={(k, d) => setPopupShopsSort((prev) => nextSortState(prev, k, d))} className="py-2.5 px-4" />
+                        <SortableTh label="Owner" sortKey="owner" sort={popupShopsSort} onSort={(k, d) => setPopupShopsSort((prev) => nextSortState(prev, k, d))} className="py-2.5 px-4" />
+                        <SortableTh label="City & Phone" sortKey="city" sort={popupShopsSort} onSort={(k, d) => setPopupShopsSort((prev) => nextSortState(prev, k, d))} className="py-2.5 px-4" />
+                        <SortableTh label="Orders" sortKey="orders" sort={popupShopsSort} onSort={(k, d) => setPopupShopsSort((prev) => nextSortState(prev, k, d))} defaultDir="desc" align="center" className="py-2.5 px-4" />
+                        <SortableTh label="Paid / Pending" sortKey="paid" sort={popupShopsSort} onSort={(k, d) => setPopupShopsSort((prev) => nextSortState(prev, k, d))} defaultDir="desc" align="center" className="py-2.5 px-4" />
+                        <SortableTh label="Revenue" sortKey="revenue" sort={popupShopsSort} onSort={(k, d) => setPopupShopsSort((prev) => nextSortState(prev, k, d))} defaultDir="desc" align="right" className="py-2.5 px-4" />
                         <th className="py-2.5 px-4 text-right">Action</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
-                      {matrixPopupData.groupedShops.map((gs) => (
+                      {sortedPopupGroupedShops.map((gs) => (
                         <tr key={gs.shopId} className="hover:bg-slate-50/70 transition-colors">
                           <td className="py-3 px-4 font-bold text-slate-900">
                             <span className="inline-flex items-center gap-1.5">
@@ -1993,17 +2081,17 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 <table className="w-full text-xs text-left border-collapse">
                   <thead className="sticky top-0 bg-slate-50 border-b border-slate-200 text-[10.5px] font-bold uppercase tracking-wider text-slate-600 font-mono z-10">
                     <tr>
-                      <th className="py-2.5 px-3.5">Invoice #</th>
-                      <th className="py-2.5 px-3.5">Shop &amp; Owner</th>
-                      <th className="py-2.5 px-3.5">Customer</th>
-                      <th className="py-2.5 px-3.5">Time</th>
-                      <th className="py-2.5 px-3.5">Payment</th>
-                      <th className="py-2.5 px-3.5 text-right">Amount</th>
-                      <th className="py-2.5 px-3.5 text-center">Status</th>
+                      <SortableTh label="Invoice #" sortKey="invoice" sort={popupBillsSort} onSort={(k, d) => setPopupBillsSort((prev) => nextSortState(prev, k, d))} className="py-2.5 px-3.5" />
+                      <SortableTh label="Shop & Owner" sortKey="shop" sort={popupBillsSort} onSort={(k, d) => setPopupBillsSort((prev) => nextSortState(prev, k, d))} className="py-2.5 px-3.5" />
+                      <SortableTh label="Customer" sortKey="customer" sort={popupBillsSort} onSort={(k, d) => setPopupBillsSort((prev) => nextSortState(prev, k, d))} className="py-2.5 px-3.5" />
+                      <SortableTh label="Time" sortKey="time" sort={popupBillsSort} onSort={(k, d) => setPopupBillsSort((prev) => nextSortState(prev, k, d))} defaultDir="desc" className="py-2.5 px-3.5" />
+                      <SortableTh label="Payment" sortKey="payment" sort={popupBillsSort} onSort={(k, d) => setPopupBillsSort((prev) => nextSortState(prev, k, d))} className="py-2.5 px-3.5" />
+                      <SortableTh label="Amount" sortKey="amount" sort={popupBillsSort} onSort={(k, d) => setPopupBillsSort((prev) => nextSortState(prev, k, d))} defaultDir="desc" align="right" className="py-2.5 px-3.5" />
+                      <SortableTh label="Status" sortKey="status" sort={popupBillsSort} onSort={(k, d) => setPopupBillsSort((prev) => nextSortState(prev, k, d))} align="center" className="py-2.5 px-3.5" />
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {matrixPopupData.filteredBills.map((b) => {
+                    {sortedPopupFilteredBills.map((b) => {
                       const shop = b.shop || shops.find((s) => s.id === b.shop_id);
                       const ownerName = resolveShopOwnerName(shop, profiles, [], bills);
                       const amt = Number(b.total_amount ?? (b.total_minor ? b.total_minor / 100 : 0));

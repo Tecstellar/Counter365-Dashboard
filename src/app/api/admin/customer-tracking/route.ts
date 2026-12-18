@@ -11,6 +11,8 @@ import {
   doesDateKeyMatchCallsWindow,
   getLocalDateKey,
 } from '../../../../services/customerTrackingService';
+import { buildTestExclusionContext } from '../../../../lib/testAccountFilter';
+import { isPermanentTestAccount } from '../../../../services/testAccountsService';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,6 +33,7 @@ export async function GET(req: NextRequest) {
       paymentsRes,
       deletionsRes,
       responses,
+      testAccountsRes,
       testAuditRes,
     ] = await Promise.allSettled([
       supabase.from('shops').select('*').order('created_at', { ascending: false }),
@@ -44,6 +47,7 @@ export async function GET(req: NextRequest) {
       supabase.from('payments').select('id, shop_id, status, amount, amount_minor, created_at'),
       supabase.from('account_deletions').select('*').order('deleted_at', { ascending: false }),
       getMergedServerResponses(),
+      supabase.from('test_accounts').select('shop_id'),
       supabase
         .from('audit_logs')
         .select('*')
@@ -83,6 +87,11 @@ export async function GET(req: NextRequest) {
     localTests.forEach((t) => {
       if (t?.shop_id) testAccountIds.add(t.shop_id);
     });
+    if (testAccountsRes.status === 'fulfilled' && !testAccountsRes.value.error && testAccountsRes.value.data) {
+      testAccountsRes.value.data.forEach((row: any) => {
+        if (row?.shop_id) testAccountIds.add(row.shop_id);
+      });
+    }
     if (testAuditRes.status === 'fulfilled' && !testAuditRes.value.error && testAuditRes.value.data) {
       testAuditRes.value.data.forEach((row: any) => {
         const sid = row.shop_id || row.metadata?.shop_id;
@@ -91,6 +100,30 @@ export async function GET(req: NextRequest) {
         else testAccountIds.add(sid);
       });
     }
+
+    const testExclusion = buildTestExclusionContext({
+      shops,
+      profiles,
+      shopMembers,
+      bills,
+      testAccountIds,
+    });
+
+    const productionResponses = mergedResponses.filter((r: any) => {
+      const sid = String(r?.shop_id || '');
+      if (sid && testExclusion.testShopIds.has(sid)) return false;
+      if (
+        isPermanentTestAccount({
+          id: sid,
+          name: r?.shop_name || '',
+          owner_name: r?.contact_person || '',
+          created_at: r?.created_at || '',
+        })
+      ) {
+        return false;
+      }
+      return true;
+    });
 
     const roster = buildCustomerTrackingRoster({
       shops,
@@ -101,7 +134,7 @@ export async function GET(req: NextRequest) {
       subscriptions,
       payments,
       deletions,
-      responses: mergedResponses,
+      responses: productionResponses,
       testAccountIds,
     });
 
@@ -111,8 +144,8 @@ export async function GET(req: NextRequest) {
     const todayKey = getLocalDateKey(new Date());
     const filteredCalls =
       callsWindow === 'all'
-        ? mergedResponses
-        : mergedResponses.filter((r: any) =>
+        ? productionResponses
+        : productionResponses.filter((r: any) =>
             doesDateKeyMatchCallsWindow(
               getLocalDateKey(r.created_at),
               callsWindow,
@@ -126,7 +159,7 @@ export async function GET(req: NextRequest) {
       success: true,
       roster,
       responses: filteredCalls,
-      allResponsesCount: mergedResponses.length,
+      allResponsesCount: productionResponses.length,
       summary,
       updatedAt: new Date().toISOString(),
     });

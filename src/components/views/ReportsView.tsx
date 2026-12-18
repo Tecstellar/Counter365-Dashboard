@@ -22,6 +22,8 @@ import { formatCurrency, formatNumber } from '../../utils/formatters';
 import { Shop, Profile, Bill, Appointment, AccountDeletion } from '../../types/database';
 import { getShopSubscriptionState } from '../../utils/subscriptionStatus';
 import { SubscriptionStatusIcon } from '../common/SubscriptionStatusIcon';
+import { SortableTh } from '../common/SortableTh';
+import { nextSortState, sortByAccessors, TableSortState } from '../../utils/tableSort';
 
 interface ReportsViewProps {
   shops: Shop[];
@@ -48,6 +50,10 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
   const [shopFilter, setShopFilter] = useState<string>('all');
   const [exactDate, setExactDate] = useState<string>('');
   const [datePreset, setDatePreset] = useState<'all' | 'today' | 'yesterday' | '7d' | '30d'>('all');
+  const [shopSort, setShopSort] = useState<TableSortState>({ key: 'bills', dir: 'desc' });
+  const [billingSort, setBillingSort] = useState<TableSortState>({ key: 'issued', dir: 'desc' });
+  const [apptSort, setApptSort] = useState<TableSortState>({ key: 'starts', dir: 'desc' });
+  const [delSort, setDelSort] = useState<TableSortState>({ key: 'deleted', dir: 'desc' });
 
   // Shop Map
   const shopMap = useMemo(() => {
@@ -198,7 +204,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
 
   // Aggregate monthly/daily shops report
   const shopReportRows = useMemo(() => {
-    return filteredShops.map((s) => ({
+    const base = filteredShops.map((s) => ({
       id: s.id,
       name: s.name,
       phone: s.phone || '—',
@@ -207,29 +213,50 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
       staff_count: s.staff_count ?? 0,
       customer_count: s.customer_count ?? 0,
       bill_count: s.bill_count ?? 0,
+      created_raw: s.created_at ? new Date(s.created_at).getTime() : 0,
       created_at: formatDateTime(s.created_at),
     }));
-  }, [filteredShops]);
+    return sortByAccessors(base, shopSort, {
+      name: (r) => r.name || '',
+      city: (r) => r.city || '',
+      phone: (r) => r.phone || '',
+      staff: (r) => r.staff_count,
+      clients: (r) => r.customer_count,
+      bills: (r) => r.bill_count,
+      created: (r) => r.created_raw,
+    });
+  }, [filteredShops, shopSort]);
 
   // Aggregate billing report
   const billingReportRows = useMemo(() => {
-    return filteredBills.map((b) => {
+    const base = filteredBills.map((b) => {
       const shop = shopMap.get(b.shop_id);
+      const amountVal = Number(b.total_amount ?? (b.total_minor ? b.total_minor / 100 : 0));
       return {
         shop_id: b.shop_id,
         invoice_number: b.invoice_number,
         shop: b.shop?.name || shop?.name || b.shop_id,
         city: shop?.city || '—',
-        amount: formatCurrency(Number(b.total_amount ?? (b.total_minor ? b.total_minor / 100 : 0))),
+        amount_num: amountVal,
+        amount: formatCurrency(amountVal),
         status: b.status,
+        issued_raw: b.issued_at ? new Date(b.issued_at).getTime() : 0,
         issued_at: formatDateTime(b.issued_at),
       };
     });
-  }, [filteredBills, shopMap]);
+    return sortByAccessors(base, billingSort, {
+      invoice: (r) => r.invoice_number || '',
+      shop: (r) => r.shop || '',
+      city: (r) => r.city || '',
+      amount: (r) => r.amount_num,
+      status: (r) => r.status || '',
+      issued: (r) => r.issued_raw,
+    });
+  }, [filteredBills, shopMap, billingSort]);
 
   // Aggregate appointments report
   const appointmentReportRows = useMemo(() => {
-    return filteredAppts.map((a) => {
+    const base = filteredAppts.map((a) => {
       const shop = shopMap.get(a.shop_id);
       return {
         id: a.id,
@@ -238,22 +265,39 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
         customer: a.customer?.name || 'Walk-in',
         duration_minutes: a.duration_minutes,
         status: a.status,
+        starts_raw: a.starts_at ? new Date(a.starts_at).getTime() : 0,
         starts_at: formatDateTime(a.starts_at),
       };
     });
-  }, [filteredAppts, shopMap]);
+    return sortByAccessors(base, apptSort, {
+      shop: (r) => r.shop || '',
+      city: (r) => r.city || '',
+      customer: (r) => r.customer || '',
+      duration: (r) => r.duration_minutes || 0,
+      status: (r) => r.status || '',
+      starts: (r) => r.starts_raw,
+    });
+  }, [filteredAppts, shopMap, apptSort]);
 
   // Aggregate deletions report
   const deletionReportRows = useMemo(() => {
-    return filteredDeletions.map((d) => ({
+    const base = filteredDeletions.map((d) => ({
       id: d.id,
       shop: d.shop_name || '—',
       phone: d.phone || '—',
       reason: d.reason || 'Unspecified',
       status: d.status,
+      deleted_raw: d.deleted_at ? new Date(d.deleted_at).getTime() : 0,
       deleted_at: formatDateTime(d.deleted_at),
     }));
-  }, [filteredDeletions]);
+    return sortByAccessors(base, delSort, {
+      shop: (r) => r.shop || '',
+      phone: (r) => r.phone || '',
+      reason: (r) => r.reason || '',
+      status: (r) => r.status || '',
+      deleted: (r) => r.deleted_raw,
+    });
+  }, [filteredDeletions, delSort]);
 
   return (
     <div className="space-y-6">
@@ -458,13 +502,13 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
             <table className="w-full text-xs text-left">
               <thead className="bg-neutral-50 text-neutral-500 font-mono uppercase tracking-wider text-[11px] border-y border-neutral-200">
                 <tr>
-                  <th className="px-4 py-3">Shop Name</th>
-                  <th className="px-4 py-3">City</th>
-                  <th className="px-4 py-3">Phone</th>
-                  <th className="px-4 py-3">Staff</th>
-                  <th className="px-4 py-3">Clients</th>
-                  <th className="px-4 py-3">Bills</th>
-                  <th className="px-4 py-3">Created Date</th>
+                  <SortableTh label="Shop Name" sortKey="name" sort={shopSort} onSort={(k, d) => setShopSort((prev) => nextSortState(prev, k, d))} className="px-4 py-3" />
+                  <SortableTh label="City" sortKey="city" sort={shopSort} onSort={(k, d) => setShopSort((prev) => nextSortState(prev, k, d))} className="px-4 py-3" />
+                  <SortableTh label="Phone" sortKey="phone" sort={shopSort} onSort={(k, d) => setShopSort((prev) => nextSortState(prev, k, d))} className="px-4 py-3" />
+                  <SortableTh label="Staff" sortKey="staff" sort={shopSort} onSort={(k, d) => setShopSort((prev) => nextSortState(prev, k, d))} defaultDir="desc" className="px-4 py-3" />
+                  <SortableTh label="Clients" sortKey="clients" sort={shopSort} onSort={(k, d) => setShopSort((prev) => nextSortState(prev, k, d))} defaultDir="desc" className="px-4 py-3" />
+                  <SortableTh label="Bills" sortKey="bills" sort={shopSort} onSort={(k, d) => setShopSort((prev) => nextSortState(prev, k, d))} defaultDir="desc" className="px-4 py-3" />
+                  <SortableTh label="Created Date" sortKey="created" sort={shopSort} onSort={(k, d) => setShopSort((prev) => nextSortState(prev, k, d))} defaultDir="desc" className="px-4 py-3" />
                 </tr>
               </thead>
               <tbody className="divide-y divide-neutral-100 font-sans">
@@ -516,12 +560,12 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
             <table className="w-full text-xs text-left">
               <thead className="bg-neutral-50 text-neutral-500 font-mono uppercase tracking-wider text-[11px] border-y border-neutral-200">
                 <tr>
-                  <th className="px-4 py-3">Invoice #</th>
-                  <th className="px-4 py-3">Shop Business</th>
-                  <th className="px-4 py-3">City</th>
-                  <th className="px-4 py-3">Billed Amount</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3">Issued Date</th>
+                  <SortableTh label="Invoice #" sortKey="invoice" sort={billingSort} onSort={(k, d) => setBillingSort((prev) => nextSortState(prev, k, d))} className="px-4 py-3" />
+                  <SortableTh label="Shop Business" sortKey="shop" sort={billingSort} onSort={(k, d) => setBillingSort((prev) => nextSortState(prev, k, d))} className="px-4 py-3" />
+                  <SortableTh label="City" sortKey="city" sort={billingSort} onSort={(k, d) => setBillingSort((prev) => nextSortState(prev, k, d))} className="px-4 py-3" />
+                  <SortableTh label="Billed Amount" sortKey="amount" sort={billingSort} onSort={(k, d) => setBillingSort((prev) => nextSortState(prev, k, d))} defaultDir="desc" className="px-4 py-3" />
+                  <SortableTh label="Status" sortKey="status" sort={billingSort} onSort={(k, d) => setBillingSort((prev) => nextSortState(prev, k, d))} className="px-4 py-3" />
+                  <SortableTh label="Issued Date" sortKey="issued" sort={billingSort} onSort={(k, d) => setBillingSort((prev) => nextSortState(prev, k, d))} defaultDir="desc" className="px-4 py-3" />
                 </tr>
               </thead>
               <tbody className="divide-y divide-neutral-100 font-sans">
@@ -576,12 +620,12 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
             <table className="w-full text-xs text-left">
               <thead className="bg-neutral-50 text-neutral-500 font-mono uppercase tracking-wider text-[11px] border-y border-neutral-200">
                 <tr>
-                  <th className="px-4 py-3">Shop</th>
-                  <th className="px-4 py-3">City</th>
-                  <th className="px-4 py-3">Client</th>
-                  <th className="px-4 py-3">Duration</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3">Appointment Time</th>
+                  <SortableTh label="Shop" sortKey="shop" sort={apptSort} onSort={(k, d) => setApptSort((prev) => nextSortState(prev, k, d))} className="px-4 py-3" />
+                  <SortableTh label="City" sortKey="city" sort={apptSort} onSort={(k, d) => setApptSort((prev) => nextSortState(prev, k, d))} className="px-4 py-3" />
+                  <SortableTh label="Client" sortKey="customer" sort={apptSort} onSort={(k, d) => setApptSort((prev) => nextSortState(prev, k, d))} className="px-4 py-3" />
+                  <SortableTh label="Duration" sortKey="duration" sort={apptSort} onSort={(k, d) => setApptSort((prev) => nextSortState(prev, k, d))} defaultDir="desc" className="px-4 py-3" />
+                  <SortableTh label="Status" sortKey="status" sort={apptSort} onSort={(k, d) => setApptSort((prev) => nextSortState(prev, k, d))} className="px-4 py-3" />
+                  <SortableTh label="Appointment Time" sortKey="starts" sort={apptSort} onSort={(k, d) => setApptSort((prev) => nextSortState(prev, k, d))} defaultDir="desc" className="px-4 py-3" />
                 </tr>
               </thead>
               <tbody className="divide-y divide-neutral-100 font-sans">
@@ -628,11 +672,11 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
             <table className="w-full text-xs text-left">
               <thead className="bg-neutral-50 text-neutral-500 font-mono uppercase tracking-wider text-[11px] border-y border-neutral-200">
                 <tr>
-                  <th className="px-4 py-3">Shop / User</th>
-                  <th className="px-4 py-3">Phone</th>
-                  <th className="px-4 py-3">Reason</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3">Executed At</th>
+                  <SortableTh label="Shop / User" sortKey="shop" sort={delSort} onSort={(k, d) => setDelSort((prev) => nextSortState(prev, k, d))} className="px-4 py-3" />
+                  <SortableTh label="Phone" sortKey="phone" sort={delSort} onSort={(k, d) => setDelSort((prev) => nextSortState(prev, k, d))} className="px-4 py-3" />
+                  <SortableTh label="Reason" sortKey="reason" sort={delSort} onSort={(k, d) => setDelSort((prev) => nextSortState(prev, k, d))} className="px-4 py-3" />
+                  <SortableTh label="Status" sortKey="status" sort={delSort} onSort={(k, d) => setDelSort((prev) => nextSortState(prev, k, d))} className="px-4 py-3" />
+                  <SortableTh label="Executed At" sortKey="deleted" sort={delSort} onSort={(k, d) => setDelSort((prev) => nextSortState(prev, k, d))} defaultDir="desc" className="px-4 py-3" />
                 </tr>
               </thead>
               <tbody className="divide-y divide-neutral-100 font-sans">

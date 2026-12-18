@@ -29,6 +29,8 @@ import { ExportButton } from '../common/ExportButton';
 import { KPICard } from '../common/KPICard';
 import { getShopSubscriptionState } from '../../utils/subscriptionStatus';
 import { SubscriptionStatusIcon, SubscriptionBadgeLegend } from '../common/SubscriptionStatusIcon';
+import { SortableTh } from '../common/SortableTh';
+import { nextSortState, sortByAccessors, TableSortState } from '../../utils/tableSort';
 
 export type ProPlanTier = '3m' | '6m' | '1y';
 
@@ -79,6 +81,8 @@ export function SubscriptionPlansView({
   const [selectedSalonBills, setSelectedSalonBills] = useState<SalonQuotaSummary | null>(null);
   const [billModalDateFilter, setBillModalDateFilter] = useState<string>('');
   const [copiedShopName, setCopiedShopName] = useState<string | null>(null);
+  const [summarySort, setSummarySort] = useState<TableSortState | null>(null);
+  const [modalBillsSort, setModalBillsSort] = useState<TableSortState>({ key: 'date', dir: 'desc' });
 
   const handleSelectShop = (shop: Shop) => {
     if (onSelectSalon) onSelectSalon(shop);
@@ -261,6 +265,18 @@ export function SubscriptionPlansView({
       });
   }, [quotaSummaries, statusFilter, cityFilter, searchQuery, sortBy]);
 
+  const sortedSummaries = useMemo(() => {
+    if (!summarySort) return filteredSummaries;
+    return sortByAccessors(filteredSummaries, summarySort, {
+      shop: (s) => `${s.name || ''} ${s.city || ''}`,
+      registered: (s) => (s.registeredDate ? new Date(s.registeredDate).getTime() : 0),
+      sales: (s) => s.salesDone,
+      progress: (s) => s.quotaPercentage,
+      remaining: (s) => s.salesRemaining,
+      status: (s) => s.status || '',
+    });
+  }, [filteredSummaries, summarySort]);
+
   // Top metric counters
   const totalSalons = quotaSummaries.length;
   const freeActiveCount = quotaSummaries.filter((s) => s.status === 'free_active').length;
@@ -288,6 +304,18 @@ export function SubscriptionPlansView({
         new Date(a.created_at || a.completed_at || 0).getTime()
     );
   }, [selectedSalonBills, bills, billModalDateFilter]);
+
+  const sortedModalBills = useMemo(
+    () =>
+      sortByAccessors(currentModalBills, modalBillsSort, {
+        invoice: (b) => b.bill_number || b.id,
+        date: (b) => new Date(b.created_at || b.completed_at || 0).getTime(),
+        customer: (b) => b.customer_name || 'Walk-in',
+        amount: (b) => Number(b.total_amount || 0),
+        status: (b) => b.status || '',
+      }),
+    [currentModalBills, modalBillsSort]
+  );
 
   const handleCopyReminder = (salon: SalonQuotaSummary) => {
     const text = `Hi ${salon.name},\n\nYou have completed ${salon.salesDone} out of your 100 free sales on CounterPro (${salon.salesRemaining} free sales remaining).\n\nTo ensure your billing continues uninterrupted, upgrade to CounterPro Unlimited:\n• 3 Months: ₹2,999\n• 6 Months: ₹2,799\n• 1 Year: ₹4,999\n\n👉 Contact: support@tecstellar.com\n\nThank you for choosing CounterPro!`;
@@ -574,24 +602,24 @@ export function SubscriptionPlansView({
           <table className="w-full text-left text-xs">
             <thead className="bg-slate-100/70 border-b border-slate-200 text-slate-600 uppercase text-[10px] font-extrabold tracking-wider font-mono">
               <tr>
-                <th className="py-3 px-4">Shop &amp; Location</th>
-                <th className="py-3 px-4">Registration Date</th>
-                <th className="py-3 px-4 text-center">Sales Done</th>
-                <th className="py-3 px-4 min-w-[170px]">100 Free Quota Progress</th>
-                <th className="py-3 px-4 text-center">Sales Left</th>
-                <th className="py-3 px-4">Plan Status</th>
+                <SortableTh label="Shop & Location" sortKey="shop" sort={summarySort} onSort={(k, d) => setSummarySort((prev) => nextSortState(prev, k, d))} className="py-3 px-4" />
+                <SortableTh label="Registration Date" sortKey="registered" sort={summarySort} onSort={(k, d) => setSummarySort((prev) => nextSortState(prev, k, d))} defaultDir="desc" className="py-3 px-4" />
+                <SortableTh label="Sales Done" sortKey="sales" sort={summarySort} onSort={(k, d) => setSummarySort((prev) => nextSortState(prev, k, d))} defaultDir="desc" align="center" className="py-3 px-4" />
+                <SortableTh label="100 Free Quota Progress" sortKey="progress" sort={summarySort} onSort={(k, d) => setSummarySort((prev) => nextSortState(prev, k, d))} defaultDir="desc" className="py-3 px-4 min-w-[170px]" />
+                <SortableTh label="Sales Left" sortKey="remaining" sort={summarySort} onSort={(k, d) => setSummarySort((prev) => nextSortState(prev, k, d))} align="center" className="py-3 px-4" />
+                <SortableTh label="Plan Status" sortKey="status" sort={summarySort} onSort={(k, d) => setSummarySort((prev) => nextSortState(prev, k, d))} className="py-3 px-4" />
                 <th className="py-3 px-4 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 font-medium">
-              {filteredSummaries.length === 0 ? (
+              {sortedSummaries.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="py-12 text-center text-slate-400">
                     No shops found matching your filter criteria.
                   </td>
                 </tr>
               ) : (
-                filteredSummaries.map((salon) => {
+                sortedSummaries.map((salon) => {
                   const key = (salon.name || '').trim().toLowerCase();
                   return (
                     <tr
@@ -732,15 +760,15 @@ export function SubscriptionPlansView({
               <table className="w-full text-xs text-left">
                 <thead>
                   <tr className="border-b border-slate-200 text-[10px] font-bold uppercase tracking-wider text-slate-700 bg-slate-100/70 font-mono">
-                    <th className="py-2.5 px-3">INVOICE #</th>
-                    <th className="py-2.5 px-3">DATE</th>
-                    <th className="py-2.5 px-3">CUSTOMER</th>
-                    <th className="py-2.5 px-3 text-right">AMOUNT</th>
-                    <th className="py-2.5 px-3 text-center">STATUS</th>
+                    <SortableTh label="INVOICE #" sortKey="invoice" sort={modalBillsSort} onSort={(k, d) => setModalBillsSort((prev) => nextSortState(prev, k, d))} className="py-2.5 px-3" />
+                    <SortableTh label="DATE" sortKey="date" sort={modalBillsSort} onSort={(k, d) => setModalBillsSort((prev) => nextSortState(prev, k, d))} defaultDir="desc" className="py-2.5 px-3" />
+                    <SortableTh label="CUSTOMER" sortKey="customer" sort={modalBillsSort} onSort={(k, d) => setModalBillsSort((prev) => nextSortState(prev, k, d))} className="py-2.5 px-3" />
+                    <SortableTh label="AMOUNT" sortKey="amount" sort={modalBillsSort} onSort={(k, d) => setModalBillsSort((prev) => nextSortState(prev, k, d))} defaultDir="desc" align="right" className="py-2.5 px-3" />
+                    <SortableTh label="STATUS" sortKey="status" sort={modalBillsSort} onSort={(k, d) => setModalBillsSort((prev) => nextSortState(prev, k, d))} align="center" className="py-2.5 px-3" />
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {currentModalBills.map((b) => (
+                  {sortedModalBills.map((b) => (
                     <tr key={b.id} className="hover:bg-[#F8F3F0]/20">
                       <td className="py-2 px-3 font-mono font-bold text-slate-900">
                         {b.bill_number || b.id.slice(0, 8)}

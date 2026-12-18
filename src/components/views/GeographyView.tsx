@@ -5,6 +5,8 @@ import { Shop, Bill, Payment, Subscription, Profile, ShopMember } from '../../ty
 import { formatINR } from '../../lib/adminData';
 import { getShopSubscriptionState, resolveShopOwnerName } from '../../utils/subscriptionStatus';
 import { SubscriptionStatusIcon } from '../common/SubscriptionStatusIcon';
+import { SortableTh } from '../common/SortableTh';
+import { nextSortState, sortByAccessors, TableSortState } from '../../utils/tableSort';
 import {
   Globe,
   MapPin,
@@ -115,6 +117,7 @@ export function GeographyView({
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [hoveredHub, setHoveredHub] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'map' | 'hub_cards' | 'directory'>('map');
+  const [sortState, setSortState] = useState<TableSortState>({ key: 'orders', dir: 'desc' });
 
   // Normalize city & state helper
   const normalizeCity = (c?: string | null) => {
@@ -257,6 +260,20 @@ export function GeographyView({
         };
       });
   }, [shops, bills, subscriptions, shopMembers, profiles, selectedCity, searchQuery]);
+
+  const sortedShops = useMemo(
+    () =>
+      sortByAccessors(filteredShops, sortState, {
+        shop: (r) => r.shop.name || '',
+        city: (r) => r.cityKey || '',
+        owner: (r) => r.ownerName || r.shop.phone || '',
+        type: (r) => r.shop.shop_type || '',
+        orders: (r) => r.orderCount,
+        gmv: (r) => r.revenue,
+        hardware: (r) => (r.shop.printer_enabled ? 1 : 0),
+      }),
+    [filteredShops, sortState]
+  );
 
   // Export Geography Data to CSV purely based on Shops
   const handleExportGeography = () => {
@@ -997,25 +1014,25 @@ export function GeographyView({
           <table className="w-full text-left border-collapse text-xs">
             <thead>
               <tr className="bg-gray-50/80 border-b border-gray-200 text-[11px] font-bold text-gray-500 uppercase font-mono tracking-wider">
-                <th className="py-3 px-3.5">Shop & Address</th>
-                <th className="py-3 px-3">City & Territory</th>
-                <th className="py-3 px-3">Owner / Contact</th>
-                <th className="py-3 px-3">Category / Type</th>
-                <th className="py-3 px-3">Orders (100 Free Quota)</th>
-                <th className="py-3 px-3">GMV Revenue</th>
-                <th className="py-3 px-3">Hardware Status</th>
+                <SortableTh label="Shop & Address" sortKey="shop" sort={sortState} onSort={(k, d) => setSortState((prev) => nextSortState(prev, k, d))} className="py-3 px-3.5" />
+                <SortableTh label="City & Territory" sortKey="city" sort={sortState} onSort={(k, d) => setSortState((prev) => nextSortState(prev, k, d))} className="py-3 px-3" />
+                <SortableTh label="Owner / Contact" sortKey="owner" sort={sortState} onSort={(k, d) => setSortState((prev) => nextSortState(prev, k, d))} className="py-3 px-3" />
+                <SortableTh label="Category / Type" sortKey="type" sort={sortState} onSort={(k, d) => setSortState((prev) => nextSortState(prev, k, d))} className="py-3 px-3" />
+                <SortableTh label="Orders (100 Free Quota)" sortKey="orders" sort={sortState} onSort={(k, d) => setSortState((prev) => nextSortState(prev, k, d))} defaultDir="desc" className="py-3 px-3" />
+                <SortableTh label="GMV Revenue" sortKey="gmv" sort={sortState} onSort={(k, d) => setSortState((prev) => nextSortState(prev, k, d))} defaultDir="desc" className="py-3 px-3" />
+                <SortableTh label="Hardware Status" sortKey="hardware" sort={sortState} onSort={(k, d) => setSortState((prev) => nextSortState(prev, k, d))} defaultDir="desc" className="py-3 px-3" />
                 <th className="py-3 px-3 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
-              {filteredShops.length === 0 ? (
+              {sortedShops.length === 0 ? (
                 <tr>
                   <td colSpan={8} className="py-8 text-center text-gray-400">
                     No shops found matching the filter criteria.
                   </td>
                 </tr>
               ) : (
-                filteredShops.map(({ shop, cityKey, ownerName, subState, orderCount, revenue, isPro }) => (
+                sortedShops.map(({ shop, cityKey, ownerName, subState, orderCount, revenue, isPro }) => (
                   <tr
                     key={shop.id}
                     className="hover:bg-orange-50/20 transition-colors group cursor-pointer"

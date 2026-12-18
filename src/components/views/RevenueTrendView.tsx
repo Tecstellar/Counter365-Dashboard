@@ -3,6 +3,8 @@
 import React, { useState, useMemo } from 'react';
 import { Subscription, Shop } from '../../types/database';
 import { formatINR } from '../../lib/adminData';
+import { SortableTh } from '../common/SortableTh';
+import { nextSortState, sortByAccessors, TableSortState } from '../../utils/tableSort';
 
 interface RevenueTrendViewProps {
   subscriptions?: Subscription[];
@@ -23,6 +25,7 @@ export function RevenueTrendView({
   const [selectedMonth, setSelectedMonth] = useState('10'); // October
   const [selectedWeek, setSelectedWeek] = useState('W42');
   const [compareMode, setCompareMode] = useState('previous');
+  const [sortState, setSortState] = useState<TableSortState | null>(null);
 
   // Month labels
   const monthNames = [
@@ -160,6 +163,16 @@ export function RevenueTrendView({
       };
     });
   }, [periodsData]);
+
+  const sortedTableRows = useMemo(() => {
+    if (!sortState) return tableRows;
+    return sortByAccessors(tableRows, sortState, {
+      period: (r) => r.label,
+      revenue: (r) => r.revenue,
+      change: (r) => r.changeVal ?? Number.NEGATIVE_INFINITY,
+      growth: (r) => r.growthVal ?? Number.NEGATIVE_INFINITY,
+    });
+  }, [tableRows, sortState]);
 
   // 3. KPI Metrics
   // Total Revenue across periods
@@ -443,14 +456,14 @@ export function RevenueTrendView({
             <table className="w-full text-left border-collapse text-xs">
               <thead>
                 <tr className="border-b border-gray-100 text-[11.5px] font-semibold text-gray-500">
-                  <th className="py-3 px-4">Period</th>
-                  <th className="py-3 px-4 text-center sm:text-left">Revenue</th>
-                  <th className="py-3 px-4 text-center">Change</th>
-                  <th className="py-3 px-4 text-right">Growth %</th>
+                  <SortableTh label="Period" sortKey="period" sort={sortState} onSort={(k, d) => setSortState((prev) => nextSortState(prev, k, d))} className="py-3 px-4" />
+                  <SortableTh label="Revenue" sortKey="revenue" sort={sortState} onSort={(k, d) => setSortState((prev) => nextSortState(prev, k, d))} defaultDir="desc" className="py-3 px-4 text-center sm:text-left" />
+                  <SortableTh label="Change" sortKey="change" sort={sortState} onSort={(k, d) => setSortState((prev) => nextSortState(prev, k, d))} defaultDir="desc" align="center" className="py-3 px-4" />
+                  <SortableTh label="Growth %" sortKey="growth" sort={sortState} onSort={(k, d) => setSortState((prev) => nextSortState(prev, k, d))} defaultDir="desc" align="right" className="py-3 px-4" />
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
-                {tableRows.map((row) => (
+                {sortedTableRows.map((row) => (
                   <tr key={row.id} className="hover:bg-gray-50/70 transition-colors">
                     {/* Period */}
                     <td className="py-3 px-4 font-medium text-gray-800">

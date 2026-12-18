@@ -26,6 +26,8 @@ import {
   updateCrmUserAccount,
 } from '../../services/crmUserService';
 import { useAuth } from '../../context/AuthContext';
+import { SortableTh } from '../common/SortableTh';
+import { nextSortState, sortByAccessors, TableSortState } from '../../utils/tableSort';
 
 interface CrmAddedUsersViewProps {
   onOpenAddModal?: () => void;
@@ -40,6 +42,7 @@ export function CrmAddedUsersView({ onOpenAddModal, onShowToast }: CrmAddedUsers
   const [searchQuery, setSearchQuery] = useState('');
   const [expandedChips, setExpandedChips] = useState<Record<string, boolean>>({});
   const [openMenuRowKey, setOpenMenuRowKey] = useState<string | null>(null);
+  const [sortState, setSortState] = useState<TableSortState>({ key: 'created_at', dir: 'desc' });
 
   // Close three-dot menu when clicking outside or pressing Escape
   useEffect(() => {
@@ -96,7 +99,7 @@ export function CrmAddedUsersView({ onOpenAddModal, onShowToast }: CrmAddedUsers
 
   const visibleAccounts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return accounts.filter((a) => {
+    const filtered = accounts.filter((a) => {
       if (roleTab === 'admin' && a.crm_role !== 'admin') return false;
       if (roleTab === 'staff' && a.crm_role === 'admin') return false;
       if (q) {
@@ -105,7 +108,14 @@ export function CrmAddedUsersView({ onOpenAddModal, onShowToast }: CrmAddedUsers
       }
       return true;
     });
-  }, [accounts, roleTab, searchQuery]);
+    return sortByAccessors(filtered, sortState, {
+      user: (a) => a.name || a.email || '',
+      role: (a) => a.crm_role || '',
+      modules: (a) => (a.crm_role === 'admin' ? Number.MAX_SAFE_INTEGER : (a.allowed_modules?.length ?? 0)),
+      created_by: (a) => a.created_by || '',
+      created_at: (a) => (a.created_at ? new Date(a.created_at).getTime() : 0),
+    });
+  }, [accounts, roleTab, searchQuery, sortState]);
 
   const openEditModal = (acc: CrmUserAccount) => {
     setEditingUser(acc);
@@ -265,11 +275,11 @@ export function CrmAddedUsersView({ onOpenAddModal, onShowToast }: CrmAddedUsers
           <table className="w-full text-left border-collapse text-xs">
             <thead>
               <tr className="border-b border-slate-200 bg-slate-50/70 text-[10.5px] font-bold uppercase tracking-wider text-slate-500">
-                <th className="py-3 px-4">USER</th>
-                <th className="py-3 px-4">CRM ROLE</th>
-                <th className="py-3 px-4">ACCESS LIMITS &amp; ALLOWED MODULES</th>
-                <th className="py-3 px-4">CREATED BY</th>
-                <th className="py-3 px-4">CREATED AT</th>
+                <SortableTh label="USER" sortKey="user" sort={sortState} onSort={(k, d) => setSortState((prev) => nextSortState(prev, k, d))} className="py-3 px-4" />
+                <SortableTh label="CRM ROLE" sortKey="role" sort={sortState} onSort={(k, d) => setSortState((prev) => nextSortState(prev, k, d))} className="py-3 px-4" />
+                <SortableTh label="ACCESS LIMITS & ALLOWED MODULES" sortKey="modules" sort={sortState} onSort={(k, d) => setSortState((prev) => nextSortState(prev, k, d))} defaultDir="desc" className="py-3 px-4" />
+                <SortableTh label="CREATED BY" sortKey="created_by" sort={sortState} onSort={(k, d) => setSortState((prev) => nextSortState(prev, k, d))} className="py-3 px-4" />
+                <SortableTh label="CREATED AT" sortKey="created_at" sort={sortState} onSort={(k, d) => setSortState((prev) => nextSortState(prev, k, d))} defaultDir="desc" className="py-3 px-4" />
                 <th className="py-3 px-4 text-right">ACTIONS</th>
               </tr>
             </thead>

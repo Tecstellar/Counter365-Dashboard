@@ -23,6 +23,8 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { getShopSubscriptionState } from '../../utils/subscriptionStatus';
 import { SubscriptionStatusIcon } from '../common/SubscriptionStatusIcon';
+import { SortableTh } from '../common/SortableTh';
+import { nextSortState, sortByAccessors, TableSortState } from '../../utils/tableSort';
 
 interface SupportMessagesViewProps {
   messages: SupportMessage[];
@@ -56,6 +58,7 @@ export const SupportMessagesView: React.FC<SupportMessagesViewProps> = ({
   const { user } = useAuth();
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [tableSort, setTableSort] = useState<TableSortState<string>>({ key: 'created', dir: 'desc' });
   const [selectedMessage, setSelectedMessage] = useState<EnrichedSupportMessage | null>(null);
   const [localStatuses, setLocalStatuses] = useState<Record<string, string>>({});
   const [localUpdates, setLocalUpdates] = useState<Record<string, string>>({});
@@ -192,10 +195,10 @@ export const SupportMessagesView: React.FC<SupportMessagesViewProps> = ({
     return { total, open, inProgress, hold, resolved };
   }, [enrichedMessages]);
 
-  // Filtered messages
+  // Filtered + sorted messages
   const filteredMessages = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return enrichedMessages.filter((m) => {
+    const base = enrichedMessages.filter((m) => {
       if (statusFilter !== 'all') {
         const st = m.effectiveStatus;
         if (statusFilter === 'resolved') {
@@ -210,7 +213,16 @@ export const SupportMessagesView: React.FC<SupportMessagesViewProps> = ({
       }
       return true;
     });
-  }, [enrichedMessages, statusFilter, searchQuery]);
+    return sortByAccessors(base, tableSort, {
+      user: (m) => m.userName,
+      phone: (m) => m.formattedPhone,
+      shop: (m) => m.shopName,
+      message: (m) => m.message,
+      status: (m) => m.effectiveStatus,
+      update: (m) => m.updateNote,
+      created: (m) => new Date(m.created_at || 0).getTime(),
+    });
+  }, [enrichedMessages, statusFilter, searchQuery, tableSort]);
 
   // Handle direct status change from table dropdown
   const handleStatusChange = async (messageId: string, newStatus: string) => {
@@ -375,13 +387,13 @@ export const SupportMessagesView: React.FC<SupportMessagesViewProps> = ({
           <table className="w-full text-xs text-left">
             <thead>
               <tr className="border-b border-[#D4621A]/15 text-[10px] font-bold uppercase tracking-wider text-black/70 bg-[#D4621A]/10 font-mono">
-                <th className="py-3 px-4">USER</th>
-                <th className="py-3 px-3">PHONE</th>
-                <th className="py-3 px-3">SHOP</th>
-                <th className="py-3 px-4 min-w-[200px]">MESSAGE</th>
-                <th className="py-3 px-3 text-center">STATUS</th>
-                <th className="py-3 px-4 min-w-[180px]">UPDATE</th>
-                <th className="py-3 px-3">CREATED</th>
+                <SortableTh label="USER" sortKey="user" sort={tableSort} onSort={(k, d) => setTableSort((s) => nextSortState(s, k, d))} defaultDir="asc" className="py-3 px-4" />
+                <SortableTh label="PHONE" sortKey="phone" sort={tableSort} onSort={(k, d) => setTableSort((s) => nextSortState(s, k, d))} defaultDir="asc" className="py-3 px-3" />
+                <SortableTh label="SHOP" sortKey="shop" sort={tableSort} onSort={(k, d) => setTableSort((s) => nextSortState(s, k, d))} defaultDir="asc" className="py-3 px-3" />
+                <SortableTh label="MESSAGE" sortKey="message" sort={tableSort} onSort={(k, d) => setTableSort((s) => nextSortState(s, k, d))} defaultDir="asc" className="py-3 px-4 min-w-[200px]" />
+                <SortableTh label="STATUS" sortKey="status" sort={tableSort} onSort={(k, d) => setTableSort((s) => nextSortState(s, k, d))} defaultDir="asc" align="center" className="py-3 px-3" />
+                <SortableTh label="UPDATE" sortKey="update" sort={tableSort} onSort={(k, d) => setTableSort((s) => nextSortState(s, k, d))} defaultDir="asc" className="py-3 px-4 min-w-[180px]" />
+                <SortableTh label="CREATED" sortKey="created" sort={tableSort} onSort={(k, d) => setTableSort((s) => nextSortState(s, k, d))} className="py-3 px-3" />
                 <th className="py-3 px-4 text-center">ACTION</th>
               </tr>
             </thead>

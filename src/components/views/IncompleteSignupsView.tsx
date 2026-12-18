@@ -3,6 +3,8 @@
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { Shop, AccountDeletion, Profile, ShopMember, Staff, Bill, Payment, Customer } from '../../types/database';
 import { ShopDetailDrawer } from '../modals/ShopDetailDrawer';
+import { SortableTh } from '../common/SortableTh';
+import { nextSortState, sortByAccessors, TableSortState } from '../../utils/tableSort';
 
 interface IncompleteSignupsViewProps {
   shops?: Shop[];
@@ -95,6 +97,8 @@ export function IncompleteSignupsView({
   const [incompleteProfiles, setIncompleteProfiles] = useState<IncompleteProfileRow[]>([]);
   const [otpDropoffs, setOtpDropoffs] = useState<OtpDropoffRow[]>([]);
   const [deletingKey, setDeletingKey] = useState<string | null>(null);
+  const [profileSort, setProfileSort] = useState<TableSortState<string>>({ key: 'createdAt', dir: 'desc' });
+  const [otpSort, setOtpSort] = useState<TableSortState<string>>({ key: 'otpSent', dir: 'desc' });
 
   // In-page Shop Detail Drawer (preserves scroll & filter state matching IronDrobe)
   const [drawerShop, setDrawerShop] = useState<Shop | null>(null);
@@ -135,10 +139,37 @@ export function IncompleteSignupsView({
     totalScanned: 0,
   };
 
+  const sortedProfiles = useMemo(
+    () =>
+      sortByAccessors(incompleteProfiles, profileSort, {
+        uid: (r) => r.uid,
+        phone: (r) => r.phone,
+        email: (r) => r.email,
+        shopCode: (r) => r.shopCode,
+        status: (r) => r.status,
+        createdAt: (r) => new Date(r.createdAt || 0).getTime(),
+        lastSignInAt: (r) => new Date(r.lastSignInAt || 0).getTime(),
+        platform: (r) => r.platform,
+        webOrApp: (r) => r.webOrApp,
+      }),
+    [incompleteProfiles, profileSort]
+  );
+
   const filteredOtpRows = useMemo(() => {
-    if (statusFilter === 'all') return otpDropoffs;
-    return otpDropoffs.filter((row) => row.statusBucket === statusFilter);
-  }, [otpDropoffs, statusFilter]);
+    const base =
+      statusFilter === 'all'
+        ? otpDropoffs
+        : otpDropoffs.filter((row) => row.statusBucket === statusFilter);
+    return sortByAccessors(base, otpSort, {
+      phone: (r) => r.phone,
+      status: (r) => r.status,
+      otpSent: (r) => new Date(r.otpSent || 0).getTime(),
+      expires: (r) => new Date(r.expires || 0).getTime(),
+      attempts: (r) => r.attempts,
+      otpSendsCount: (r) => r.otpSendsCount,
+      sessionId: (r) => r.sessionId,
+    });
+  }, [otpDropoffs, statusFilter, otpSort]);
 
   // Native window.confirm matching IronDrobe's exact safe OTP-only deletion flow
   const handleDeleteOtpSession = async (row: OtpDropoffRow) => {
@@ -314,27 +345,27 @@ export function IncompleteSignupsView({
           <table className="w-full text-left border-collapse text-xs">
             <thead>
               <tr className="border-b border-slate-200 bg-slate-50/70 text-[10.5px] font-bold uppercase tracking-wider text-slate-500">
-                <th className="py-3 px-4">UID</th>
-                <th className="py-3 px-3">PHONE</th>
-                <th className="py-3 px-3">EMAIL</th>
-                <th className="py-3 px-3">SHOP ID</th>
-                <th className="py-3 px-3">STATUS</th>
-                <th className="py-3 px-3">CREATED</th>
-                <th className="py-3 px-3">LAST SIGN-IN</th>
-                <th className="py-3 px-3 text-center">PLATFORM</th>
-                <th className="py-3 px-3 text-center">WEB / APP</th>
+                <SortableTh label="UID" sortKey="uid" sort={profileSort} onSort={(k, d) => setProfileSort((s) => nextSortState(s, k, d))} defaultDir="asc" className="py-3 px-4" />
+                <SortableTh label="PHONE" sortKey="phone" sort={profileSort} onSort={(k, d) => setProfileSort((s) => nextSortState(s, k, d))} defaultDir="asc" className="py-3 px-3" />
+                <SortableTh label="EMAIL" sortKey="email" sort={profileSort} onSort={(k, d) => setProfileSort((s) => nextSortState(s, k, d))} defaultDir="asc" className="py-3 px-3" />
+                <SortableTh label="SHOP ID" sortKey="shopCode" sort={profileSort} onSort={(k, d) => setProfileSort((s) => nextSortState(s, k, d))} defaultDir="asc" className="py-3 px-3" />
+                <SortableTh label="STATUS" sortKey="status" sort={profileSort} onSort={(k, d) => setProfileSort((s) => nextSortState(s, k, d))} defaultDir="asc" className="py-3 px-3" />
+                <SortableTh label="CREATED" sortKey="createdAt" sort={profileSort} onSort={(k, d) => setProfileSort((s) => nextSortState(s, k, d))} className="py-3 px-3" />
+                <SortableTh label="LAST SIGN-IN" sortKey="lastSignInAt" sort={profileSort} onSort={(k, d) => setProfileSort((s) => nextSortState(s, k, d))} className="py-3 px-3" />
+                <SortableTh label="PLATFORM" sortKey="platform" sort={profileSort} onSort={(k, d) => setProfileSort((s) => nextSortState(s, k, d))} defaultDir="asc" align="center" className="py-3 px-3" />
+                <SortableTh label="WEB / APP" sortKey="webOrApp" sort={profileSort} onSort={(k, d) => setProfileSort((s) => nextSortState(s, k, d))} defaultDir="asc" align="center" className="py-3 px-3" />
                 <th className="py-3 px-4 text-right">ACTION</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {incompleteProfiles.length === 0 ? (
+              {sortedProfiles.length === 0 ? (
                 <tr>
                   <td colSpan={10} className="py-10 text-center text-slate-400">
                     {isLoading ? 'Loading incomplete profiles...' : 'No incomplete user profiles found.'}
                   </td>
                 </tr>
               ) : (
-                incompleteProfiles.map((row) => (
+                sortedProfiles.map((row) => (
                   <tr key={row.uid} className="hover:bg-[#F8F3F0]/40 transition-colors">
                     <td className="py-3 px-4 max-w-[150px]">
                       <div className="truncate font-semibold text-slate-800" title={row.uid}>
@@ -447,13 +478,13 @@ export function IncompleteSignupsView({
           <table className="w-full text-left border-collapse text-xs">
             <thead>
               <tr className="border-b border-slate-200 bg-slate-50/70 text-[10.5px] font-bold uppercase tracking-wider text-slate-500">
-                <th className="py-3 px-4">PHONE</th>
-                <th className="py-3 px-3">STATUS</th>
-                <th className="py-3 px-3">OTP SENT</th>
-                <th className="py-3 px-3">EXPIRES</th>
-                <th className="py-3 px-3 text-center">ATTEMPTS</th>
-                <th className="py-3 px-3 text-center">OTP SENDS</th>
-                <th className="py-3 px-3">SESSION</th>
+                <SortableTh label="PHONE" sortKey="phone" sort={otpSort} onSort={(k, d) => setOtpSort((s) => nextSortState(s, k, d))} defaultDir="asc" className="py-3 px-4" />
+                <SortableTh label="STATUS" sortKey="status" sort={otpSort} onSort={(k, d) => setOtpSort((s) => nextSortState(s, k, d))} defaultDir="asc" className="py-3 px-3" />
+                <SortableTh label="OTP SENT" sortKey="otpSent" sort={otpSort} onSort={(k, d) => setOtpSort((s) => nextSortState(s, k, d))} className="py-3 px-3" />
+                <SortableTh label="EXPIRES" sortKey="expires" sort={otpSort} onSort={(k, d) => setOtpSort((s) => nextSortState(s, k, d))} className="py-3 px-3" />
+                <SortableTh label="ATTEMPTS" sortKey="attempts" sort={otpSort} onSort={(k, d) => setOtpSort((s) => nextSortState(s, k, d))} align="center" className="py-3 px-3" />
+                <SortableTh label="OTP SENDS" sortKey="otpSendsCount" sort={otpSort} onSort={(k, d) => setOtpSort((s) => nextSortState(s, k, d))} align="center" className="py-3 px-3" />
+                <SortableTh label="SESSION" sortKey="sessionId" sort={otpSort} onSort={(k, d) => setOtpSort((s) => nextSortState(s, k, d))} defaultDir="asc" className="py-3 px-3" />
                 <th className="py-3 px-4 text-right">ACTION</th>
               </tr>
             </thead>

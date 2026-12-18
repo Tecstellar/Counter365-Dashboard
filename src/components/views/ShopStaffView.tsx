@@ -44,6 +44,8 @@ import {
 import { formatDateTime, formatDate } from '../../utils/dateUtils';
 import { getShopSubscriptionState } from '../../utils/subscriptionStatus';
 import { SubscriptionStatusIcon } from '../common/SubscriptionStatusIcon';
+import { SortableTh } from '../common/SortableTh';
+import { nextSortState, sortByAccessors, TableSortState } from '../../utils/tableSort';
 
 export interface ShopStaffViewProps {
   staff: Staff[];
@@ -92,6 +94,7 @@ export const ShopStaffView: React.FC<ShopStaffViewProps> = ({
   const [selectedShopFilter, setSelectedShopFilter] = useState<string>('all');
   const [inviteStatusFilter, setInviteStatusFilter] = useState<string>('all');
   const [activeStatusFilter, setActiveStatusFilter] = useState<string>('all');
+  const [sortState, setSortState] = useState<TableSortState>({ key: 'name', dir: 'asc' });
 
   // Modals
   const [permissionModalStaff, setPermissionModalStaff] = useState<Staff | null>(null);
@@ -155,6 +158,19 @@ export const ShopStaffView: React.FC<ShopStaffViewProps> = ({
       return true;
     });
   }, [staff, searchQuery, selectedShopFilter, inviteStatusFilter, activeStatusFilter, shops]);
+
+  const sortedStaff = useMemo(
+    () =>
+      sortByAccessors(filteredStaff, sortState, {
+        name: (st) => st.name || '',
+        shop: (st) => st.shop?.name || '',
+        phone: (st) => st.phone || '',
+        invite: (st) => st.invitation_status || 'not_invited',
+        status: (st) => (st.is_active ? 'active' : 'inactive'),
+        permissions: (st) => Object.values(st.permissions || DEFAULT_STAFF_PERMISSIONS).filter(Boolean).length,
+      }),
+    [filteredStaff, sortState]
+  );
 
   // Summary Metrics
   const metrics = useMemo(() => {
@@ -558,17 +574,17 @@ export const ShopStaffView: React.FC<ShopStaffViewProps> = ({
             <table className="w-full text-left border-collapse text-xs">
               <thead>
                 <tr className="bg-neutral-50 border-b border-neutral-200 text-neutral-700 font-bold uppercase tracking-wider text-[10px]">
-                  <th className="py-3 px-4">Staff Member</th>
-                  <th className="py-3 px-4">Shop Assigned</th>
-                  <th className="py-3 px-4">Mobile Number</th>
-                  <th className="py-3 px-4">Invitation Status</th>
-                  <th className="py-3 px-4">Status</th>
-                  <th className="py-3 px-4">Module Permissions</th>
+                  <SortableTh label="Staff Member" sortKey="name" sort={sortState} onSort={(k, d) => setSortState((prev) => nextSortState(prev, k, d))} className="py-3 px-4" />
+                  <SortableTh label="Shop Assigned" sortKey="shop" sort={sortState} onSort={(k, d) => setSortState((prev) => nextSortState(prev, k, d))} className="py-3 px-4" />
+                  <SortableTh label="Mobile Number" sortKey="phone" sort={sortState} onSort={(k, d) => setSortState((prev) => nextSortState(prev, k, d))} className="py-3 px-4" />
+                  <SortableTh label="Invitation Status" sortKey="invite" sort={sortState} onSort={(k, d) => setSortState((prev) => nextSortState(prev, k, d))} className="py-3 px-4" />
+                  <SortableTh label="Status" sortKey="status" sort={sortState} onSort={(k, d) => setSortState((prev) => nextSortState(prev, k, d))} className="py-3 px-4" />
+                  <SortableTh label="Module Permissions" sortKey="permissions" sort={sortState} onSort={(k, d) => setSortState((prev) => nextSortState(prev, k, d))} defaultDir="desc" className="py-3 px-4" />
                   <th className="py-3 px-4 text-right">Admin Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-neutral-200">
-                {filteredStaff.map((st) => {
+                {sortedStaff.map((st) => {
                   const perms = st.permissions || DEFAULT_STAFF_PERMISSIONS;
                   const grantedCount = Object.values(perms).filter(Boolean).length;
                   const isAppActive = st.invitation_status === 'active';

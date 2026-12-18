@@ -17,6 +17,8 @@ import {
 } from '../../services/adSpendService';
 import { isShopTestAccount } from '../../services/testAccountsService';
 import { resolveShopOwnerName } from '../../utils/subscriptionStatus';
+import { SortableTh } from '../common/SortableTh';
+import { nextSortState, sortByAccessors, TableSortState } from '../../utils/tableSort';
 
 interface SpendOnAdsViewProps {
   shops: Shop[];
@@ -102,6 +104,7 @@ export function SpendOnAdsView({
   const [pendingToDate, setPendingToDate] = useState<string>('');
   const [appliedFromDate, setAppliedFromDate] = useState<string>('');
   const [appliedToDate, setAppliedToDate] = useState<string>('');
+  const [tableSort, setTableSort] = useState<TableSortState<string>>({ key: 'date', dir: 'desc' });
 
   // Inline row editing drafts & active saving state
   const [rowDrafts, setRowDrafts] = useState<Record<string, string>>({});
@@ -261,7 +264,7 @@ export function SpendOnAdsView({
       .filter(matchesActiveDateFilter)
       .sort((a, b) => b.localeCompare(a));
 
-    return filteredDates.map((dk) => {
+    const mapped = filteredDates.map((dk) => {
       const counts = regionUsersByDate.get(dk) || {
         total: 0,
         tamil_nadu: 0,
@@ -296,6 +299,17 @@ export function SpendOnAdsView({
         hasSavedRecord: savedAmount > 0,
       };
     });
+    return sortByAccessors(mapped, tableSort, {
+      date: (r) => r.date,
+      totalUsers: (r) => r.totalUsers,
+      effectiveAmount: (r) => r.effectiveAmount,
+      cpr: (r) => (r.totalUsers > 0 && r.effectiveAmount > 0 ? r.effectiveAmount / r.totalUsers : -1),
+      tamilNadu: (r) => r.tamilNadu,
+      kerala: (r) => r.kerala,
+      karnataka: (r) => r.karnataka,
+      andhraTelangana: (r) => r.andhraTelangana,
+      others: (r) => r.others,
+    });
   }, [
     todayKey,
     earliestMonthStart,
@@ -304,6 +318,7 @@ export function SpendOnAdsView({
     matchesActiveDateFilter,
     entryByDate,
     rowDrafts,
+    tableSort,
   ]);
 
   // Footer totals computed strictly over active filtered rows (IronDrobe Parity)
@@ -744,15 +759,15 @@ export function SpendOnAdsView({
           <table className="w-full text-left border-collapse text-xs">
             <thead>
               <tr className="border-b border-slate-100 text-[10.5px] font-bold uppercase tracking-wider text-slate-500">
-                <th className="py-3.5 px-5">DATE</th>
-                <th className="py-3.5 px-4 text-right">TOTAL USERS</th>
-                <th className="py-3.5 px-4">AMOUNT SPENT (₹)</th>
-                <th className="py-3.5 px-4 text-right">CPR (₹)</th>
-                <th className="py-3.5 px-4 text-right">TAMIL NADU</th>
-                <th className="py-3.5 px-4 text-right">KERALA</th>
-                <th className="py-3.5 px-4 text-right">KARNATAKA</th>
-                <th className="py-3.5 px-4 text-right">ANDHRA &amp; TELANGANA</th>
-                <th className="py-3.5 px-5 text-right">OTHERS</th>
+                <SortableTh label="DATE" sortKey="date" sort={tableSort} onSort={(k, d) => setTableSort((s) => nextSortState(s, k, d))} className="py-3.5 px-5" />
+                <SortableTh label="TOTAL USERS" sortKey="totalUsers" sort={tableSort} onSort={(k, d) => setTableSort((s) => nextSortState(s, k, d))} align="right" className="py-3.5 px-4" />
+                <SortableTh label="AMOUNT SPENT (₹)" sortKey="effectiveAmount" sort={tableSort} onSort={(k, d) => setTableSort((s) => nextSortState(s, k, d))} className="py-3.5 px-4" />
+                <SortableTh label="CPR (₹)" sortKey="cpr" sort={tableSort} onSort={(k, d) => setTableSort((s) => nextSortState(s, k, d))} align="right" className="py-3.5 px-4" />
+                <SortableTh label="TAMIL NADU" sortKey="tamilNadu" sort={tableSort} onSort={(k, d) => setTableSort((s) => nextSortState(s, k, d))} align="right" className="py-3.5 px-4" />
+                <SortableTh label="KERALA" sortKey="kerala" sort={tableSort} onSort={(k, d) => setTableSort((s) => nextSortState(s, k, d))} align="right" className="py-3.5 px-4" />
+                <SortableTh label="KARNATAKA" sortKey="karnataka" sort={tableSort} onSort={(k, d) => setTableSort((s) => nextSortState(s, k, d))} align="right" className="py-3.5 px-4" />
+                <SortableTh label="ANDHRA & TELANGANA" sortKey="andhraTelangana" sort={tableSort} onSort={(k, d) => setTableSort((s) => nextSortState(s, k, d))} align="right" className="py-3.5 px-4" />
+                <SortableTh label="OTHERS" sortKey="others" sort={tableSort} onSort={(k, d) => setTableSort((s) => nextSortState(s, k, d))} align="right" className="py-3.5 px-5" />
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">

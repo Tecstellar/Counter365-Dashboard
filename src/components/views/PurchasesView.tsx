@@ -26,6 +26,8 @@ import { Payment, Shop } from '../../types/database';
 import { supabase } from '../../services/supabase';
 import { getShopSubscriptionState } from '../../utils/subscriptionStatus';
 import { SubscriptionStatusIcon } from '../common/SubscriptionStatusIcon';
+import { SortableTh } from '../common/SortableTh';
+import { nextSortState, sortByAccessors, TableSortState } from '../../utils/tableSort';
 
 // Official Pro Subscription Tiers & Pricing
 export type SubscriptionTier = '1m' | '3m' | '6m' | '1y' | 'custom';
@@ -82,6 +84,7 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
   const [cityFilter, setCityFilter] = useState<string>('all');
   const [methodFilter, setMethodFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [sortState, setSortState] = useState<TableSortState>({ key: 'activated', dir: 'desc' });
   const [invoiceRecord, setInvoiceRecord] = useState<SubscriptionPaymentRecord | null>(null);
 
   // Record Payment Modal State
@@ -341,6 +344,20 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
       return true;
     });
   }, [baseFiltered, salonFilter, exactDate, datePreset, tierFilter, methodFilter, cityFilter, searchQuery, shops]);
+
+  const sortedPayments = useMemo(
+    () =>
+      sortByAccessors(filteredPayments, sortState, {
+        id: (p) => p.id || '',
+        shop: (p) => p.shopName || '',
+        tier: (p) => p.planName || '',
+        amount: (p) => p.amountINR || 0,
+        method: (p) => `${p.paymentMethod || ''} ${p.reference || ''}`,
+        activated: (p) => (p.activatedAt ? new Date(p.activatedAt).getTime() : 0),
+        status: (p) => p.status || '',
+      }),
+    [filteredPayments, sortState]
+  );
 
   // Aggregate Metrics for KPI Cards
   const totalAmountINR = filteredPayments.reduce((acc, p) => acc + (p.amountINR || 0), 0);
@@ -677,25 +694,25 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
           <table className="w-full text-xs text-left">
             <thead>
               <tr className="border-b border-neutral-100 text-[10px] font-bold uppercase tracking-wider text-neutral-500 bg-neutral-50/50">
-                <th className="py-3 px-3.5">PAYMENT / TXN ID</th>
-                <th className="py-3 px-3">SHOP / SUBSCRIBER</th>
-                <th className="py-3 px-3">PLAN TIER</th>
-                <th className="py-3 px-3 text-right">AMOUNT</th>
-                <th className="py-3 px-3">METHOD &amp; REF</th>
-                <th className="py-3 px-3">ACTIVATED</th>
-                <th className="py-3 px-3">STATUS</th>
+                <SortableTh label="PAYMENT / TXN ID" sortKey="id" sort={sortState} onSort={(k, d) => setSortState((prev) => nextSortState(prev, k, d))} className="py-3 px-3.5" />
+                <SortableTh label="SHOP / SUBSCRIBER" sortKey="shop" sort={sortState} onSort={(k, d) => setSortState((prev) => nextSortState(prev, k, d))} className="py-3 px-3" />
+                <SortableTh label="PLAN TIER" sortKey="tier" sort={sortState} onSort={(k, d) => setSortState((prev) => nextSortState(prev, k, d))} className="py-3 px-3" />
+                <SortableTh label="AMOUNT" sortKey="amount" sort={sortState} onSort={(k, d) => setSortState((prev) => nextSortState(prev, k, d))} defaultDir="desc" align="right" className="py-3 px-3" />
+                <SortableTh label="METHOD & REF" sortKey="method" sort={sortState} onSort={(k, d) => setSortState((prev) => nextSortState(prev, k, d))} className="py-3 px-3" />
+                <SortableTh label="ACTIVATED" sortKey="activated" sort={sortState} onSort={(k, d) => setSortState((prev) => nextSortState(prev, k, d))} defaultDir="desc" className="py-3 px-3" />
+                <SortableTh label="STATUS" sortKey="status" sort={sortState} onSort={(k, d) => setSortState((prev) => nextSortState(prev, k, d))} className="py-3 px-3" />
                 <th className="py-3 px-3 text-right">ACTION</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-neutral-100 text-neutral-800">
-              {filteredPayments.length === 0 ? (
+              {sortedPayments.length === 0 ? (
                 <tr>
                   <td colSpan={8} className="py-12 text-center text-xs text-neutral-400">
                     No subscription payments matching the filter criteria.
                   </td>
                 </tr>
               ) : (
-                filteredPayments.map((p) => {
+                sortedPayments.map((p) => {
                   const shop = shopMap.get(p.shopId);
                   return (
                     <tr key={p.id} className="hover:bg-neutral-50/70 transition-colors">

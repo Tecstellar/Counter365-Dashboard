@@ -97,10 +97,14 @@ export type OverviewFilterType =
 type SortColumn =
   | 'name'
   | 'shop'
+  | 'type'
   | 'phone'
   | 'location'
   | 'registered'
+  | 'platform'
   | 'activity'
+  | 'response'
+  | 'quota'
   | 'orders'
   | 'revenue'
   | 'customers';
@@ -565,8 +569,8 @@ export function OverviewView({
         return true;
       })
       .sort((a, b) => {
-        let valA: any = (a as any)[sortCol] || '';
-        let valB: any = (b as any)[sortCol] || '';
+        let valA: any = (a as any)[sortCol] ?? '';
+        let valB: any = (b as any)[sortCol] ?? '';
 
         if (sortCol === 'name') {
           valA = a.ownerName.toLowerCase();
@@ -574,9 +578,24 @@ export function OverviewView({
         } else if (sortCol === 'shop') {
           valA = a.shopName.toLowerCase();
           valB = b.shopName.toLowerCase();
+        } else if (sortCol === 'type') {
+          valA = (a.shopType || '').toLowerCase();
+          valB = (b.shopType || '').toLowerCase();
         } else if (sortCol === 'registered') {
           valA = a.registeredDate.getTime();
           valB = b.registeredDate.getTime();
+        } else if (sortCol === 'platform') {
+          valA = (a.platform || '').toLowerCase();
+          valB = (b.platform || '').toLowerCase();
+        } else if (sortCol === 'activity') {
+          valA = a.isLive ? 0 : a.activityLabel === 'Today' ? 1 : parseInt(a.activityLabel, 10) || 9999;
+          valB = b.isLive ? 0 : b.activityLabel === 'Today' ? 1 : parseInt(b.activityLabel, 10) || 9999;
+        } else if (sortCol === 'response') {
+          valA = (a.responseCategory || '').toLowerCase();
+          valB = (b.responseCategory || '').toLowerCase();
+        } else if (sortCol === 'quota') {
+          valA = a.isPro ? 999999 : a.freeBillsUsed;
+          valB = b.isPro ? 999999 : b.freeBillsUsed;
         } else if (sortCol === 'orders') {
           valA = a.orderCount;
           valB = b.orderCount;
@@ -977,7 +996,7 @@ export function OverviewView({
                 >
                   <div className="flex items-center gap-1">
                     <span>Owner</span>
-                    <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                    {sortCol === 'name' ? (sortDirection === 'desc' ? <ArrowDown className="w-3 h-3 text-[#EA580C]" /> : <ArrowUp className="w-3 h-3 text-[#EA580C]" />) : <ArrowUpDown className="w-3 h-3 text-slate-400" />}
                   </div>
                 </th>
                 <th
@@ -986,11 +1005,17 @@ export function OverviewView({
                 >
                   <div className="flex items-center gap-1">
                     <span>Shop name</span>
-                    <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                    {sortCol === 'shop' ? (sortDirection === 'desc' ? <ArrowDown className="w-3 h-3 text-[#EA580C]" /> : <ArrowUp className="w-3 h-3 text-[#EA580C]" />) : <ArrowUpDown className="w-3 h-3 text-slate-400" />}
                   </div>
                 </th>
-                <th className="py-2.5 px-3.5 whitespace-nowrap font-medium">
-                  <span>Type</span>
+                <th
+                  onClick={() => handleSort('type')}
+                  className="py-2.5 px-3.5 cursor-pointer hover:text-slate-900 whitespace-nowrap font-medium"
+                >
+                  <div className="flex items-center gap-1">
+                    <span>Type</span>
+                    {sortCol === 'type' ? (sortDirection === 'desc' ? <ArrowDown className="w-3 h-3 text-[#EA580C]" /> : <ArrowUp className="w-3 h-3 text-[#EA580C]" />) : <ArrowUpDown className="w-3 h-3 text-slate-400" />}
+                  </div>
                 </th>
                 <th
                   onClick={() => handleSort('phone')}
@@ -998,7 +1023,7 @@ export function OverviewView({
                 >
                   <div className="flex items-center gap-1">
                     <span>Phone</span>
-                    <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                    {sortCol === 'phone' ? (sortDirection === 'desc' ? <ArrowDown className="w-3 h-3 text-[#EA580C]" /> : <ArrowUp className="w-3 h-3 text-[#EA580C]" />) : <ArrowUpDown className="w-3 h-3 text-slate-400" />}
                   </div>
                 </th>
                 <th
@@ -1007,7 +1032,7 @@ export function OverviewView({
                 >
                   <div className="flex items-center gap-1">
                     <span>Location</span>
-                    <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                    {sortCol === 'location' ? (sortDirection === 'desc' ? <ArrowDown className="w-3 h-3 text-[#EA580C]" /> : <ArrowUp className="w-3 h-3 text-[#EA580C]" />) : <ArrowUpDown className="w-3 h-3 text-slate-400" />}
                   </div>
                 </th>
                 <th
@@ -1018,27 +1043,58 @@ export function OverviewView({
                     <span>Registered</span>
                     {sortCol === 'registered' ? (
                       sortDirection === 'desc' ? (
-                        <ArrowDown className="w-3 h-3 text-slate-900" />
+                        <ArrowDown className="w-3 h-3 text-[#EA580C]" />
                       ) : (
-                        <ArrowUp className="w-3 h-3 text-slate-900" />
+                        <ArrowUp className="w-3 h-3 text-[#EA580C]" />
                       )
                     ) : (
                       <ArrowUpDown className="w-3 h-3 text-slate-400" />
                     )}
                   </div>
                 </th>
-                <th className="py-2.5 px-3.5 whitespace-nowrap font-medium">Platform</th>
-                <th className="py-2.5 px-3.5 whitespace-nowrap font-medium">Activity</th>
-                <th className="py-2.5 px-3.5 whitespace-nowrap text-center font-medium">Response</th>
-                <th className="py-2.5 px-3.5 whitespace-nowrap text-center font-medium">Current plan</th>
-                <th className="py-2.5 px-3.5 whitespace-nowrap font-medium">Quota (100)</th>
+                <th
+                  onClick={() => handleSort('platform')}
+                  className="py-2.5 px-3.5 cursor-pointer hover:text-slate-900 whitespace-nowrap font-medium"
+                >
+                  <div className="flex items-center gap-1">
+                    <span>Platform</span>
+                    {sortCol === 'platform' ? (sortDirection === 'desc' ? <ArrowDown className="w-3 h-3 text-[#EA580C]" /> : <ArrowUp className="w-3 h-3 text-[#EA580C]" />) : <ArrowUpDown className="w-3 h-3 text-slate-400" />}
+                  </div>
+                </th>
+                <th
+                  onClick={() => handleSort('activity')}
+                  className="py-2.5 px-3.5 cursor-pointer hover:text-slate-900 whitespace-nowrap font-medium"
+                >
+                  <div className="flex items-center gap-1">
+                    <span>Activity</span>
+                    {sortCol === 'activity' ? (sortDirection === 'desc' ? <ArrowDown className="w-3 h-3 text-[#EA580C]" /> : <ArrowUp className="w-3 h-3 text-[#EA580C]" />) : <ArrowUpDown className="w-3 h-3 text-slate-400" />}
+                  </div>
+                </th>
+                <th
+                  onClick={() => handleSort('response')}
+                  className="py-2.5 px-3.5 cursor-pointer hover:text-slate-900 whitespace-nowrap text-center font-medium"
+                >
+                  <div className="flex items-center justify-center gap-1">
+                    <span>Response</span>
+                    {sortCol === 'response' ? (sortDirection === 'desc' ? <ArrowDown className="w-3 h-3 text-[#EA580C]" /> : <ArrowUp className="w-3 h-3 text-[#EA580C]" />) : <ArrowUpDown className="w-3 h-3 text-slate-400" />}
+                  </div>
+                </th>
+                <th
+                  onClick={() => handleSort('quota')}
+                  className="py-2.5 px-3.5 cursor-pointer hover:text-slate-900 whitespace-nowrap font-medium"
+                >
+                  <div className="flex items-center gap-1">
+                    <span>Quota (100)</span>
+                    {sortCol === 'quota' ? (sortDirection === 'desc' ? <ArrowDown className="w-3 h-3 text-[#EA580C]" /> : <ArrowUp className="w-3 h-3 text-[#EA580C]" />) : <ArrowUpDown className="w-3 h-3 text-slate-400" />}
+                  </div>
+                </th>
                 <th
                   onClick={() => handleSort('orders')}
                   className="py-2.5 px-3.5 cursor-pointer hover:text-slate-900 whitespace-nowrap text-center font-medium"
                 >
                   <div className="flex items-center justify-center gap-1">
                     <span>Bills</span>
-                    <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                    {sortCol === 'orders' ? (sortDirection === 'desc' ? <ArrowDown className="w-3 h-3 text-[#EA580C]" /> : <ArrowUp className="w-3 h-3 text-[#EA580C]" />) : <ArrowUpDown className="w-3 h-3 text-slate-400" />}
                   </div>
                 </th>
                 <th
@@ -1047,7 +1103,7 @@ export function OverviewView({
                 >
                   <div className="flex items-center justify-end gap-1">
                     <span>Total revenue (₹)</span>
-                    <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                    {sortCol === 'revenue' ? (sortDirection === 'desc' ? <ArrowDown className="w-3 h-3 text-[#EA580C]" /> : <ArrowUp className="w-3 h-3 text-[#EA580C]" />) : <ArrowUpDown className="w-3 h-3 text-slate-400" />}
                   </div>
                 </th>
                 <th
@@ -1056,7 +1112,7 @@ export function OverviewView({
                 >
                   <div className="flex items-center justify-center gap-1">
                     <span>Customers</span>
-                    <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                    {sortCol === 'customers' ? (sortDirection === 'desc' ? <ArrowDown className="w-3 h-3 text-[#EA580C]" /> : <ArrowUp className="w-3 h-3 text-[#EA580C]" />) : <ArrowUpDown className="w-3 h-3 text-slate-400" />}
                   </div>
                 </th>
                 <th className="py-2.5 px-3.5 whitespace-nowrap text-right font-medium">
@@ -1071,7 +1127,7 @@ export function OverviewView({
             <tbody className="divide-y divide-slate-100">
               {filteredShops.length === 0 ? (
                 <tr>
-                  <td colSpan={16} className="py-12 text-center text-slate-400 text-xs">
+                  <td colSpan={15} className="py-12 text-center text-slate-400 text-xs">
                     <div className="flex flex-col items-center justify-center gap-1.5">
                       <span className="font-medium text-slate-600">No shops match the selected criteria.</span>
                       <span className="text-[11px] text-slate-400">
@@ -1216,19 +1272,6 @@ export function OverviewView({
                         </button>
                       ) : (
                         <span className="text-slate-300 font-mono text-xs">—</span>
-                      )}
-                    </td>
-
-                    {/* 9. ACTIVE CURRENT PLAN */}
-                    <td className="py-2.5 px-3.5 whitespace-nowrap text-center">
-                      {item.isPro ? (
-                        <span className="px-2 py-0.5 rounded text-[10.5px] font-medium bg-[#dcfae5] text-[#04250e]">
-                          Pro ({item.currentPlanStatus === 'active' ? 'Active' : item.currentPlanStatus})
-                        </span>
-                      ) : (
-                        <span className="px-2 py-0.5 rounded text-[10.5px] font-medium bg-[#ebedee] text-[#353736]">
-                          {item.currentPlanName} ({item.currentPlanStatus === 'active' ? 'Active' : item.currentPlanStatus})
-                        </span>
                       )}
                     </td>
 

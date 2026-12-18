@@ -35,6 +35,8 @@ import {
   ProductAnalyticsPayload,
   CSOpportunity,
 } from '../../lib/productAnalyticsService';
+import { SortableTh } from '../common/SortableTh';
+import { nextSortState, sortByAccessors, TableSortState } from '../../utils/tableSort';
 
 interface ProductAnalyticsViewProps {
   onShowToast?: (msg: string) => void;
@@ -56,6 +58,15 @@ export function ProductAnalyticsView({
   const [selectedReason, setSelectedReason] = useState<string>('all');
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 6;
+  const [journeySort, setJourneySort] = useState<TableSortState | null>(null);
+  const [subFunnelSort, setSubFunnelSort] = useState<TableSortState | null>(null);
+  const [coreFunnelSort, setCoreFunnelSort] = useState<TableSortState | null>(null);
+  const [interSort, setInterSort] = useState<TableSortState>({ key: 'count', dir: 'desc' });
+  const [screenSort, setScreenSort] = useState<TableSortState>({ key: 'visits', dir: 'desc' });
+  const [scrollSort, setScrollSort] = useState<TableSortState | null>(null);
+  const [citySort, setCitySort] = useState<TableSortState>({ key: 'users', dir: 'desc' });
+  const [stateSort, setStateSort] = useState<TableSortState>({ key: 'users', dir: 'desc' });
+  const [csSort, setCsSort] = useState<TableSortState>({ key: 'priority', dir: 'asc' });
 
   // Fetch from API route
   const loadAnalytics = async (forceRefresh = false) => {
@@ -93,7 +104,7 @@ export function ProductAnalyticsView({
   // Filtered CS Opportunities
   const filteredCS = useMemo(() => {
     if (!data?.csOpportunities) return [];
-    return data.csOpportunities.filter((item) => {
+    const filtered = data.csOpportunities.filter((item) => {
       const matchSearch =
         searchQuery === '' ||
         item.shopName.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -106,7 +117,114 @@ export function ProductAnalyticsView({
 
       return matchSearch && matchPriority && matchReason;
     });
-  }, [data?.csOpportunities, searchQuery, selectedPriority, selectedReason]);
+    const priorityRank = (p: string) => (p === 'High' ? 0 : p === 'Medium' ? 1 : 2);
+    return sortByAccessors(filtered, csSort, {
+      priority: (item) => priorityRank(item.priority),
+      shop: (item) => item.shopName || '',
+      owner: (item) => item.ownerName || item.phone || '',
+      location: (item) => item.city || '',
+      reason: (item) => item.reason || '',
+      detail: (item) => item.detail || '',
+    });
+  }, [data?.csOpportunities, searchQuery, selectedPriority, selectedReason, csSort]);
+
+  const sortedJourneyFunnel = useMemo(() => {
+    const rows = data?.userJourneyFunnel || [];
+    return journeySort
+      ? sortByAccessors(rows, journeySort, {
+          step: (r) => r.step,
+          users: (r) => r.users,
+          from_prev: (r) => r.fromPrevPct,
+          from_start: (r) => r.fromStartPct,
+          dropoff: (r) => r.dropOffPct,
+        })
+      : rows;
+  }, [data?.userJourneyFunnel, journeySort]);
+
+  const sortedSubFunnel = useMemo(() => {
+    const rows = data?.subscriptionFunnel || [];
+    return subFunnelSort
+      ? sortByAccessors(rows, subFunnelSort, {
+          step: (r) => r.step,
+          users: (r) => r.users,
+          from_prev: (r) => r.fromPrevPct,
+          from_start: (r) => r.fromStartPct,
+          dropoff: (r) => r.dropOffPct,
+        })
+      : rows;
+  }, [data?.subscriptionFunnel, subFunnelSort]);
+
+  const sortedCoreFunnel = useMemo(() => {
+    const rows = data?.coreActionFunnel || [];
+    return coreFunnelSort
+      ? sortByAccessors(rows, coreFunnelSort, {
+          step: (r) => r.step,
+          users: (r) => r.users,
+          from_prev: (r) => r.fromPrevPct,
+          from_start: (r) => r.fromStartPct,
+          dropoff: (r) => r.dropOffPct,
+        })
+      : rows;
+  }, [data?.coreActionFunnel, coreFunnelSort]);
+
+  const sortedInteractions = useMemo(
+    () =>
+      sortByAccessors(data?.topInteractions || [], interSort, {
+        name: (r) => r.name || '',
+        type: (r) => r.type || '',
+        count: (r) => r.count,
+      }),
+    [data?.topInteractions, interSort]
+  );
+
+  const sortedScreens = useMemo(
+    () =>
+      sortByAccessors(data?.screenAnalytics || [], screenSort, {
+        screen: (r) => r.screen || '',
+        visits: (r) => r.visits,
+        users: (r) => r.users,
+        exit: (r) => r.exitPct,
+        clicks: (r) => r.topClicks || '',
+      }),
+    [data?.screenAnalytics, screenSort]
+  );
+
+  const sortedScrollDepth = useMemo(() => {
+    const rows = data?.scrollDepth.rows || [];
+    return scrollSort
+      ? sortByAccessors(rows, scrollSort, {
+          screen: (r) => r.screen || '',
+          p25: (r) => r.p25,
+          p50: (r) => r.p50,
+          p75: (r) => r.p75,
+          p100: (r) => r.p100,
+        })
+      : rows;
+  }, [data?.scrollDepth.rows, scrollSort]);
+
+  const sortedTopCities = useMemo(
+    () =>
+      sortByAccessors(data?.topCities || [], citySort, {
+        city: (r) => r.name || '',
+        users: (r) => r.users,
+        engaged: (r) => r.engaged,
+        subscribers: (r) => r.subscribers,
+        avg_score: (r) => r.avgScore,
+      }),
+    [data?.topCities, citySort]
+  );
+
+  const sortedTopStates = useMemo(
+    () =>
+      sortByAccessors(data?.topStates || [], stateSort, {
+        state: (r) => r.name || '',
+        users: (r) => r.users,
+        engaged: (r) => r.engaged,
+        subscribers: (r) => r.subscribers,
+        avg_score: (r) => r.avgScore,
+      }),
+    [data?.topStates, stateSort]
+  );
 
   // Paginated CS Opportunities
   const totalPages = Math.max(1, Math.ceil(filteredCS.length / itemsPerPage));
@@ -392,15 +510,15 @@ export function ProductAnalyticsView({
             <table className="w-full text-left border-collapse text-[12px]">
               <thead>
                 <tr className="border-b border-gray-200 text-[10px] font-mono font-bold uppercase tracking-wider text-gray-500">
-                  <th className="py-2.5 px-2">STEP</th>
-                  <th className="py-2.5 px-2 text-center">USERS</th>
-                  <th className="py-2.5 px-2 text-center">FROM PREV</th>
-                  <th className="py-2.5 px-2 text-center">FROM START</th>
-                  <th className="py-2.5 px-2 text-right">DROP-OFF</th>
+                  <SortableTh label="STEP" sortKey="step" sort={journeySort} onSort={(k, d) => setJourneySort((prev) => nextSortState(prev, k, d))} className="py-2.5 px-2" />
+                  <SortableTh label="USERS" sortKey="users" sort={journeySort} onSort={(k, d) => setJourneySort((prev) => nextSortState(prev, k, d))} defaultDir="desc" align="center" className="py-2.5 px-2" />
+                  <SortableTh label="FROM PREV" sortKey="from_prev" sort={journeySort} onSort={(k, d) => setJourneySort((prev) => nextSortState(prev, k, d))} defaultDir="desc" align="center" className="py-2.5 px-2" />
+                  <SortableTh label="FROM START" sortKey="from_start" sort={journeySort} onSort={(k, d) => setJourneySort((prev) => nextSortState(prev, k, d))} defaultDir="desc" align="center" className="py-2.5 px-2" />
+                  <SortableTh label="DROP-OFF" sortKey="dropoff" sort={journeySort} onSort={(k, d) => setJourneySort((prev) => nextSortState(prev, k, d))} defaultDir="desc" align="right" className="py-2.5 px-2" />
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
-                {data.userJourneyFunnel.map((row, i) => (
+                {sortedJourneyFunnel.map((row, i) => (
                   <tr key={i} className="hover:bg-gray-50/80 transition-colors">
                     <td className="py-2.5 px-2 font-medium text-gray-900 whitespace-nowrap flex items-center gap-1.5">
                       <span className="w-4 h-4 rounded-full bg-gray-100 text-gray-700 text-[10px] font-mono flex items-center justify-center font-bold shrink-0">
@@ -449,15 +567,15 @@ export function ProductAnalyticsView({
             <table className="w-full text-left border-collapse text-[12px]">
               <thead>
                 <tr className="border-b border-gray-200 text-[10px] font-mono font-bold uppercase tracking-wider text-gray-500">
-                  <th className="py-2.5 px-2">STEP</th>
-                  <th className="py-2.5 px-2 text-center">USERS</th>
-                  <th className="py-2.5 px-2 text-center">FROM PREV</th>
-                  <th className="py-2.5 px-2 text-center">FROM START</th>
-                  <th className="py-2.5 px-2 text-right">DROP-OFF</th>
+                  <SortableTh label="STEP" sortKey="step" sort={subFunnelSort} onSort={(k, d) => setSubFunnelSort((prev) => nextSortState(prev, k, d))} className="py-2.5 px-2" />
+                  <SortableTh label="USERS" sortKey="users" sort={subFunnelSort} onSort={(k, d) => setSubFunnelSort((prev) => nextSortState(prev, k, d))} defaultDir="desc" align="center" className="py-2.5 px-2" />
+                  <SortableTh label="FROM PREV" sortKey="from_prev" sort={subFunnelSort} onSort={(k, d) => setSubFunnelSort((prev) => nextSortState(prev, k, d))} defaultDir="desc" align="center" className="py-2.5 px-2" />
+                  <SortableTh label="FROM START" sortKey="from_start" sort={subFunnelSort} onSort={(k, d) => setSubFunnelSort((prev) => nextSortState(prev, k, d))} defaultDir="desc" align="center" className="py-2.5 px-2" />
+                  <SortableTh label="DROP-OFF" sortKey="dropoff" sort={subFunnelSort} onSort={(k, d) => setSubFunnelSort((prev) => nextSortState(prev, k, d))} defaultDir="desc" align="right" className="py-2.5 px-2" />
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
-                {data.subscriptionFunnel.map((row, i) => (
+                {sortedSubFunnel.map((row, i) => (
                   <tr key={i} className="hover:bg-gray-50/80 transition-colors">
                     <td className="py-2.5 px-2 font-medium text-gray-900 whitespace-nowrap flex items-center gap-1.5">
                       <span className="w-4 h-4 rounded-full bg-gray-100 text-gray-700 text-[10px] font-mono flex items-center justify-center font-bold shrink-0">
@@ -509,15 +627,15 @@ export function ProductAnalyticsView({
             <table className="w-full text-left border-collapse text-[12px]">
               <thead>
                 <tr className="border-b border-gray-200 text-[10px] font-mono font-bold uppercase tracking-wider text-gray-500">
-                  <th className="py-2.5 px-2">STEP</th>
-                  <th className="py-2.5 px-2 text-center">USERS</th>
-                  <th className="py-2.5 px-2 text-center">FROM PREV</th>
-                  <th className="py-2.5 px-2 text-center">FROM START</th>
-                  <th className="py-2.5 px-2 text-right">DROP-OFF</th>
+                  <SortableTh label="STEP" sortKey="step" sort={coreFunnelSort} onSort={(k, d) => setCoreFunnelSort((prev) => nextSortState(prev, k, d))} className="py-2.5 px-2" />
+                  <SortableTh label="USERS" sortKey="users" sort={coreFunnelSort} onSort={(k, d) => setCoreFunnelSort((prev) => nextSortState(prev, k, d))} defaultDir="desc" align="center" className="py-2.5 px-2" />
+                  <SortableTh label="FROM PREV" sortKey="from_prev" sort={coreFunnelSort} onSort={(k, d) => setCoreFunnelSort((prev) => nextSortState(prev, k, d))} defaultDir="desc" align="center" className="py-2.5 px-2" />
+                  <SortableTh label="FROM START" sortKey="from_start" sort={coreFunnelSort} onSort={(k, d) => setCoreFunnelSort((prev) => nextSortState(prev, k, d))} defaultDir="desc" align="center" className="py-2.5 px-2" />
+                  <SortableTh label="DROP-OFF" sortKey="dropoff" sort={coreFunnelSort} onSort={(k, d) => setCoreFunnelSort((prev) => nextSortState(prev, k, d))} defaultDir="desc" align="right" className="py-2.5 px-2" />
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
-                {data.coreActionFunnel.map((row, i) => (
+                {sortedCoreFunnel.map((row, i) => (
                   <tr key={i} className="hover:bg-gray-50/80 transition-colors">
                     <td className="py-2.5 px-2 font-medium text-gray-900 whitespace-nowrap flex items-center gap-1.5">
                       <span className="w-4 h-4 rounded-full bg-gray-100 text-gray-700 text-[10px] font-mono flex items-center justify-center font-bold shrink-0">
@@ -609,13 +727,13 @@ export function ProductAnalyticsView({
               <thead className="sticky top-0 bg-white">
                 <tr className="border-b border-gray-200 text-[10px] font-mono font-bold uppercase tracking-wider text-gray-500">
                   <th className="py-2.5 px-2">#</th>
-                  <th className="py-2.5 px-2">INTERACTION</th>
-                  <th className="py-2.5 px-2 text-center">TYPE</th>
-                  <th className="py-2.5 px-2 text-right">COUNT</th>
+                  <SortableTh label="INTERACTION" sortKey="name" sort={interSort} onSort={(k, d) => setInterSort((prev) => nextSortState(prev, k, d))} className="py-2.5 px-2" />
+                  <SortableTh label="TYPE" sortKey="type" sort={interSort} onSort={(k, d) => setInterSort((prev) => nextSortState(prev, k, d))} align="center" className="py-2.5 px-2" />
+                  <SortableTh label="COUNT" sortKey="count" sort={interSort} onSort={(k, d) => setInterSort((prev) => nextSortState(prev, k, d))} defaultDir="desc" align="right" className="py-2.5 px-2" />
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
-                {data.topInteractions.map((item, idx) => (
+                {sortedInteractions.map((item, idx) => (
                   <tr key={item.id} className="hover:bg-gray-50/80 transition-colors">
                     <td className="py-2 px-2 text-gray-400 font-mono text-[11px]">{idx + 1}</td>
                     <td className="py-2 px-2 font-medium text-gray-900 truncate max-w-[200px]" title={item.name}>
@@ -660,15 +778,15 @@ export function ProductAnalyticsView({
             <table className="w-full text-left border-collapse text-[12px]">
               <thead className="sticky top-0 bg-white">
                 <tr className="border-b border-gray-200 text-[10px] font-mono font-bold uppercase tracking-wider text-gray-500">
-                  <th className="py-2.5 px-2">SCREEN</th>
-                  <th className="py-2.5 px-2 text-center">VISITS</th>
-                  <th className="py-2.5 px-2 text-center">USERS</th>
-                  <th className="py-2.5 px-2 text-center">EXIT %</th>
-                  <th className="py-2.5 px-2 text-right">TOP CLICKS</th>
+                  <SortableTh label="SCREEN" sortKey="screen" sort={screenSort} onSort={(k, d) => setScreenSort((prev) => nextSortState(prev, k, d))} className="py-2.5 px-2" />
+                  <SortableTh label="VISITS" sortKey="visits" sort={screenSort} onSort={(k, d) => setScreenSort((prev) => nextSortState(prev, k, d))} defaultDir="desc" align="center" className="py-2.5 px-2" />
+                  <SortableTh label="USERS" sortKey="users" sort={screenSort} onSort={(k, d) => setScreenSort((prev) => nextSortState(prev, k, d))} defaultDir="desc" align="center" className="py-2.5 px-2" />
+                  <SortableTh label="EXIT %" sortKey="exit" sort={screenSort} onSort={(k, d) => setScreenSort((prev) => nextSortState(prev, k, d))} defaultDir="desc" align="center" className="py-2.5 px-2" />
+                  <SortableTh label="TOP CLICKS" sortKey="clicks" sort={screenSort} onSort={(k, d) => setScreenSort((prev) => nextSortState(prev, k, d))} align="right" className="py-2.5 px-2" />
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
-                {data.screenAnalytics.map((s, idx) => (
+                {sortedScreens.map((s, idx) => (
                   <tr key={idx} className="hover:bg-gray-50/80 transition-colors">
                     <td className="py-2.5 px-2 font-medium text-gray-900 whitespace-nowrap">
                       {s.screen}
@@ -726,15 +844,15 @@ export function ProductAnalyticsView({
               <table className="w-full text-left border-collapse text-[12px]">
                 <thead>
                   <tr className="border-b border-gray-200 text-[10px] font-mono font-bold uppercase tracking-wider text-gray-500">
-                    <th className="py-2.5 px-2">SCREEN</th>
-                    <th className="py-2.5 px-2 text-center">25%</th>
-                    <th className="py-2.5 px-2 text-center">50%</th>
-                    <th className="py-2.5 px-2 text-center">75%</th>
-                    <th className="py-2.5 px-2 text-center">100%</th>
+                    <SortableTh label="SCREEN" sortKey="screen" sort={scrollSort} onSort={(k, d) => setScrollSort((prev) => nextSortState(prev, k, d))} className="py-2.5 px-2" />
+                    <SortableTh label="25%" sortKey="p25" sort={scrollSort} onSort={(k, d) => setScrollSort((prev) => nextSortState(prev, k, d))} defaultDir="desc" align="center" className="py-2.5 px-2" />
+                    <SortableTh label="50%" sortKey="p50" sort={scrollSort} onSort={(k, d) => setScrollSort((prev) => nextSortState(prev, k, d))} defaultDir="desc" align="center" className="py-2.5 px-2" />
+                    <SortableTh label="75%" sortKey="p75" sort={scrollSort} onSort={(k, d) => setScrollSort((prev) => nextSortState(prev, k, d))} defaultDir="desc" align="center" className="py-2.5 px-2" />
+                    <SortableTh label="100%" sortKey="p100" sort={scrollSort} onSort={(k, d) => setScrollSort((prev) => nextSortState(prev, k, d))} defaultDir="desc" align="center" className="py-2.5 px-2" />
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
-                  {data.scrollDepth.rows.map((r, idx) => (
+                  {sortedScrollDepth.map((r, idx) => (
                     <tr key={idx} className="hover:bg-gray-50/80 transition-colors">
                       <td className="py-2.5 px-2 font-medium text-gray-900 whitespace-nowrap">
                         {r.screen}
@@ -852,15 +970,15 @@ export function ProductAnalyticsView({
             <table className="w-full text-left border-collapse text-[12px]">
               <thead>
                 <tr className="border-b border-gray-200 text-[10px] font-mono font-bold uppercase tracking-wider text-gray-500">
-                  <th className="py-2.5 px-2">CITY</th>
-                  <th className="py-2.5 px-2 text-center">USERS</th>
-                  <th className="py-2.5 px-2 text-center">ENGAGED</th>
-                  <th className="py-2.5 px-2 text-center">SUBSCRIBERS</th>
-                  <th className="py-2.5 px-2 text-right">AVG SCORE</th>
+                  <SortableTh label="CITY" sortKey="city" sort={citySort} onSort={(k, d) => setCitySort((prev) => nextSortState(prev, k, d))} className="py-2.5 px-2" />
+                  <SortableTh label="USERS" sortKey="users" sort={citySort} onSort={(k, d) => setCitySort((prev) => nextSortState(prev, k, d))} defaultDir="desc" align="center" className="py-2.5 px-2" />
+                  <SortableTh label="ENGAGED" sortKey="engaged" sort={citySort} onSort={(k, d) => setCitySort((prev) => nextSortState(prev, k, d))} defaultDir="desc" align="center" className="py-2.5 px-2" />
+                  <SortableTh label="SUBSCRIBERS" sortKey="subscribers" sort={citySort} onSort={(k, d) => setCitySort((prev) => nextSortState(prev, k, d))} defaultDir="desc" align="center" className="py-2.5 px-2" />
+                  <SortableTh label="AVG SCORE" sortKey="avg_score" sort={citySort} onSort={(k, d) => setCitySort((prev) => nextSortState(prev, k, d))} defaultDir="desc" align="right" className="py-2.5 px-2" />
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
-                {data.topCities.map((city, idx) => (
+                {sortedTopCities.map((city, idx) => (
                   <tr key={idx} className="hover:bg-gray-50/80 transition-colors">
                     <td className="py-2.5 px-2 font-medium text-gray-900 flex items-center gap-1.5">
                       <MapPin className="w-3.5 h-3.5 text-gray-400" />
@@ -888,15 +1006,15 @@ export function ProductAnalyticsView({
             <table className="w-full text-left border-collapse text-[12px]">
               <thead>
                 <tr className="border-b border-gray-200 text-[10px] font-mono font-bold uppercase tracking-wider text-gray-500">
-                  <th className="py-2.5 px-2">STATE</th>
-                  <th className="py-2.5 px-2 text-center">USERS</th>
-                  <th className="py-2.5 px-2 text-center">ENGAGED</th>
-                  <th className="py-2.5 px-2 text-center">SUBSCRIBERS</th>
-                  <th className="py-2.5 px-2 text-right">AVG SCORE</th>
+                  <SortableTh label="STATE" sortKey="state" sort={stateSort} onSort={(k, d) => setStateSort((prev) => nextSortState(prev, k, d))} className="py-2.5 px-2" />
+                  <SortableTh label="USERS" sortKey="users" sort={stateSort} onSort={(k, d) => setStateSort((prev) => nextSortState(prev, k, d))} defaultDir="desc" align="center" className="py-2.5 px-2" />
+                  <SortableTh label="ENGAGED" sortKey="engaged" sort={stateSort} onSort={(k, d) => setStateSort((prev) => nextSortState(prev, k, d))} defaultDir="desc" align="center" className="py-2.5 px-2" />
+                  <SortableTh label="SUBSCRIBERS" sortKey="subscribers" sort={stateSort} onSort={(k, d) => setStateSort((prev) => nextSortState(prev, k, d))} defaultDir="desc" align="center" className="py-2.5 px-2" />
+                  <SortableTh label="AVG SCORE" sortKey="avg_score" sort={stateSort} onSort={(k, d) => setStateSort((prev) => nextSortState(prev, k, d))} defaultDir="desc" align="right" className="py-2.5 px-2" />
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
-                {data.topStates.map((st, idx) => (
+                {sortedTopStates.map((st, idx) => (
                   <tr key={idx} className="hover:bg-gray-50/80 transition-colors">
                     <td className="py-2.5 px-2 font-medium text-gray-900 flex items-center gap-1.5">
                       <MapPin className="w-3.5 h-3.5 text-gray-400" />
@@ -1000,12 +1118,12 @@ export function ProductAnalyticsView({
           <table className="w-full text-left border-collapse text-[12px]">
             <thead>
               <tr className="border-b border-gray-200 text-[10px] font-mono font-bold uppercase tracking-wider text-gray-500">
-                <th className="py-2.5 px-2">PRIORITY</th>
-                <th className="py-2.5 px-2">SHOP NAME</th>
-                <th className="py-2.5 px-2">OWNER & PHONE</th>
-                <th className="py-2.5 px-2">LOCATION</th>
-                <th className="py-2.5 px-2">REASON</th>
-                <th className="py-2.5 px-2">ACTIONABLE DETAIL</th>
+                <SortableTh label="PRIORITY" sortKey="priority" sort={csSort} onSort={(k, d) => { setCsSort((prev) => nextSortState(prev, k, d)); setCurrentPage(1); }} className="py-2.5 px-2" />
+                <SortableTh label="SHOP NAME" sortKey="shop" sort={csSort} onSort={(k, d) => { setCsSort((prev) => nextSortState(prev, k, d)); setCurrentPage(1); }} className="py-2.5 px-2" />
+                <SortableTh label="OWNER & PHONE" sortKey="owner" sort={csSort} onSort={(k, d) => { setCsSort((prev) => nextSortState(prev, k, d)); setCurrentPage(1); }} className="py-2.5 px-2" />
+                <SortableTh label="LOCATION" sortKey="location" sort={csSort} onSort={(k, d) => { setCsSort((prev) => nextSortState(prev, k, d)); setCurrentPage(1); }} className="py-2.5 px-2" />
+                <SortableTh label="REASON" sortKey="reason" sort={csSort} onSort={(k, d) => { setCsSort((prev) => nextSortState(prev, k, d)); setCurrentPage(1); }} className="py-2.5 px-2" />
+                <SortableTh label="ACTIONABLE DETAIL" sortKey="detail" sort={csSort} onSort={(k, d) => { setCsSort((prev) => nextSortState(prev, k, d)); setCurrentPage(1); }} className="py-2.5 px-2" />
                 <th className="py-2.5 px-2 text-right">OUTREACH</th>
               </tr>
             </thead>

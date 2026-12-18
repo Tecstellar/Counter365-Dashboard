@@ -6,6 +6,8 @@ import { formatINR } from '../../lib/adminData';
 import { Pencil, Trash2, X, AlertTriangle, Copy } from 'lucide-react';
 import { getShopSubscriptionState, resolveShopOwnerName } from '../../utils/subscriptionStatus';
 import { SubscriptionStatusIcon, SubscriptionBadgeLegend } from '../common/SubscriptionStatusIcon';
+import { SortableTh } from '../common/SortableTh';
+import { nextSortState, sortByAccessors, TableSortState } from '../../utils/tableSort';
 
 interface UserDetailsViewProps {
   shops: Shop[];
@@ -47,6 +49,7 @@ export function UserDetailsView({
   const [deleteTargetShop, setDeleteTargetShop] = useState<Shop | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [sortState, setSortState] = useState<TableSortState>({ key: 'earned', dir: 'desc' });
 
   const handleConfirmDeleteShop = async () => {
     if (!deleteTargetShop || isDeleting) return;
@@ -159,6 +162,23 @@ export function UserDetailsView({
       };
     });
   }, [shops, completedBills, subscriptions, profiles, shopMembers, bills]);
+
+  const sortedUserRows = useMemo(
+    () =>
+      sortByAccessors(userRows, sortState, {
+        id: (r) => r.id,
+        shop: (r) => r.name || '',
+        phone: (r) => r.phone || '',
+        version: (r) => r.version || '',
+        city: (r) => r.city || '',
+        status: (r) => r.status || '',
+        free_orders: (r) => r.usedOrders,
+        earned: (r) => r.earned,
+        taps: (r) => r.taps,
+        subscribed: (r) => r.subscribed || '',
+      }),
+    [userRows, sortState]
+  );
 
   const handleCopyId = (id: string) => {
     if (navigator.clipboard) {
@@ -281,21 +301,21 @@ export function UserDetailsView({
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-gray-100 text-[11px] font-bold tracking-wider uppercase text-gray-500 bg-white">
-                <th className="py-3.5 px-4">ID</th>
-                <th className="py-3.5 px-4">SHOP</th>
-                <th className="py-3.5 px-4">PHONE</th>
-                <th className="py-3.5 px-4">VERSION</th>
-                <th className="py-3.5 px-4">CITY</th>
-                <th className="py-3.5 px-4">STATUS</th>
-                <th className="py-3.5 px-4">FREE ORDERS</th>
-                <th className="py-3.5 px-4">EARNED</th>
-                <th className="py-3.5 px-4">TAPS</th>
-                <th className="py-3.5 px-4">SUBSCRIBED</th>
+                <SortableTh label="ID" sortKey="id" sort={sortState} onSort={(k, d) => setSortState((prev) => nextSortState(prev, k, d))} className="py-3.5 px-4" />
+                <SortableTh label="SHOP" sortKey="shop" sort={sortState} onSort={(k, d) => setSortState((prev) => nextSortState(prev, k, d))} className="py-3.5 px-4" />
+                <SortableTh label="PHONE" sortKey="phone" sort={sortState} onSort={(k, d) => setSortState((prev) => nextSortState(prev, k, d))} className="py-3.5 px-4" />
+                <SortableTh label="VERSION" sortKey="version" sort={sortState} onSort={(k, d) => setSortState((prev) => nextSortState(prev, k, d))} className="py-3.5 px-4" />
+                <SortableTh label="CITY" sortKey="city" sort={sortState} onSort={(k, d) => setSortState((prev) => nextSortState(prev, k, d))} className="py-3.5 px-4" />
+                <SortableTh label="STATUS" sortKey="status" sort={sortState} onSort={(k, d) => setSortState((prev) => nextSortState(prev, k, d))} className="py-3.5 px-4" />
+                <SortableTh label="FREE ORDERS" sortKey="free_orders" sort={sortState} onSort={(k, d) => setSortState((prev) => nextSortState(prev, k, d))} defaultDir="desc" className="py-3.5 px-4" />
+                <SortableTh label="EARNED" sortKey="earned" sort={sortState} onSort={(k, d) => setSortState((prev) => nextSortState(prev, k, d))} defaultDir="desc" className="py-3.5 px-4" />
+                <SortableTh label="TAPS" sortKey="taps" sort={sortState} onSort={(k, d) => setSortState((prev) => nextSortState(prev, k, d))} defaultDir="desc" className="py-3.5 px-4" />
+                <SortableTh label="SUBSCRIBED" sortKey="subscribed" sort={sortState} onSort={(k, d) => setSortState((prev) => nextSortState(prev, k, d))} className="py-3.5 px-4" />
                 <th className="py-3.5 px-4 text-center">ACTIONS</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 text-xs">
-              {userRows.map((row) => (
+              {sortedUserRows.map((row) => (
                 <tr key={row.shop.id} className="hover:bg-gray-50/70 transition-colors">
                   {/* Real Supabase ID */}
                   <td className="py-3.5 px-4 whitespace-nowrap">

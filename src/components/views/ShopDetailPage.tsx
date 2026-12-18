@@ -49,6 +49,8 @@ import {
 } from '../../services/responseService';
 import { getShopSubscriptionState, resolveShopOwnerName } from '../../utils/subscriptionStatus';
 import { SubscriptionStatusIcon } from '../common/SubscriptionStatusIcon';
+import { SortableTh } from '../common/SortableTh';
+import { nextSortState, sortByAccessors, TableSortState } from '../../utils/tableSort';
 
 function formatLocalDateTimeInput(d: Date = new Date()): string {
   const yyyy = d.getFullYear();
@@ -142,6 +144,8 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
   const [isStaffOpen, setIsStaffOpen] = useState(false);
   const [isProductsOpen, setIsProductsOpen] = useState(false);
   const [isBillsOpen, setIsBillsOpen] = useState(true);
+  const [productsSort, setProductsSort] = useState<TableSortState>({ key: 'name', dir: 'asc' });
+  const [billsSort, setBillsSort] = useState<TableSortState>({ key: 'date', dir: 'desc' });
 
   // Add Response Modal State (matching operations console response form)
   const [isAddResponseOpen, setIsAddResponseOpen] = useState(false);
@@ -1947,10 +1951,10 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
             <table className="w-full text-xs text-left">
               <thead>
                 <tr className="border-b border-[#D4621A]/15 text-[10px] font-bold uppercase tracking-wider text-black/60 bg-[#D4621A]/5 font-mono">
-                  <th className="py-3 px-4">Product Name</th>
-                  <th className="py-3 px-3 text-right">Price</th>
-                  <th className="py-3 px-3 text-center">Contents / Category</th>
-                  <th className="py-3 px-3 text-center">Catalog Status</th>
+                  <SortableTh label="Product Name" sortKey="name" sort={productsSort} onSort={(k, d) => setProductsSort((prev) => nextSortState(prev, k, d))} className="py-3 px-4" />
+                  <SortableTh label="Price" sortKey="price" sort={productsSort} onSort={(k, d) => setProductsSort((prev) => nextSortState(prev, k, d))} defaultDir="desc" align="right" className="py-3 px-3" />
+                  <SortableTh label="Contents / Category" sortKey="category" sort={productsSort} onSort={(k, d) => setProductsSort((prev) => nextSortState(prev, k, d))} align="center" className="py-3 px-3" />
+                  <SortableTh label="Catalog Status" sortKey="status" sort={productsSort} onSort={(k, d) => setProductsSort((prev) => nextSortState(prev, k, d))} defaultDir="desc" align="center" className="py-3 px-3" />
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#D4621A]/10 text-black">
@@ -1967,7 +1971,12 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
                     </td>
                   </tr>
                 ) : (
-                  products.map((srv) => (
+                  sortByAccessors(products, productsSort, {
+                    name: (srv) => srv.name || '',
+                    price: (srv) => srv.price_minor || 0,
+                    category: (srv) => srv.category || '',
+                    status: (srv) => (srv.is_active ? 1 : 0),
+                  }).map((srv) => (
                     <tr key={srv.id} className="hover:bg-[#D4621A]/5 transition-colors">
                       <td className="py-3 px-4 font-bold text-black">{srv.name}</td>
                       <td className="py-3 px-3 text-right font-mono font-bold text-black">
@@ -2021,11 +2030,11 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
             <table className="w-full text-xs text-left">
               <thead>
                 <tr className="border-b border-[#D4621A]/15 text-[10px] font-bold uppercase tracking-wider text-black/60 bg-[#D4621A]/5 font-mono">
-                  <th className="py-3 px-4">Invoice #</th>
-                  <th className="py-3 px-3">Date</th>
-                  <th className="py-3 px-3">Customer</th>
-                  <th className="py-3 px-3 text-right">Amount</th>
-                  <th className="py-3 px-3 text-center">Status</th>
+                  <SortableTh label="Invoice #" sortKey="invoice" sort={billsSort} onSort={(k, d) => setBillsSort((prev) => nextSortState(prev, k, d))} className="py-3 px-4" />
+                  <SortableTh label="Date" sortKey="date" sort={billsSort} onSort={(k, d) => setBillsSort((prev) => nextSortState(prev, k, d))} defaultDir="desc" className="py-3 px-3" />
+                  <SortableTh label="Customer" sortKey="customer" sort={billsSort} onSort={(k, d) => setBillsSort((prev) => nextSortState(prev, k, d))} className="py-3 px-3" />
+                  <SortableTh label="Amount" sortKey="amount" sort={billsSort} onSort={(k, d) => setBillsSort((prev) => nextSortState(prev, k, d))} defaultDir="desc" align="right" className="py-3 px-3" />
+                  <SortableTh label="Status" sortKey="status" sort={billsSort} onSort={(k, d) => setBillsSort((prev) => nextSortState(prev, k, d))} align="center" className="py-3 px-3" />
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#D4621A]/10 text-black">
@@ -2036,7 +2045,13 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
                     </td>
                   </tr>
                 ) : (
-                  salonBills.map((b) => (
+                  sortByAccessors(salonBills, billsSort, {
+                    invoice: (b) => b.invoice_number || b.bill_number || b.id,
+                    date: (b) => new Date(b.issued_at || b.created_at).getTime(),
+                    customer: (b) => b.customer?.name || b.customer_name || 'Walk-in Customer',
+                    amount: (b) => Number(b.total_amount ?? (b.total_minor ? b.total_minor / 100 : 0)),
+                    status: (b) => b.status || '',
+                  }).map((b) => (
                     <tr key={b.id} className="hover:bg-[#D4621A]/5 transition-colors">
                       <td className="py-3 px-4 font-mono font-bold text-[#D4621A]">{b.invoice_number}</td>
                       <td className="py-3 px-3 font-mono text-black/70 text-[11px]">

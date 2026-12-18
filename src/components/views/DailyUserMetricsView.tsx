@@ -22,6 +22,8 @@ import {
   SubscriptionStatusIcon,
   SubscriptionBadgeLegend,
 } from '../common/SubscriptionStatusIcon';
+import { SortableTh } from '../common/SortableTh';
+import { nextSortState, sortByAccessors, TableSortState } from '../../utils/tableSort';
 
 interface DailyUserMetricsViewProps {
   shops?: Shop[];
@@ -95,6 +97,7 @@ export function DailyUserMetricsView({
   onShowToast,
 }: DailyUserMetricsViewProps) {
   const [selectedMonth, setSelectedMonth] = useState<string>('all');
+  const [tableSort, setTableSort] = useState<TableSortState<string>>({ key: 'date', dir: 'desc' });
   const [selectedDrilldown, setSelectedDrilldown] = useState<{
     dateFormatted: string;
     metricLabel: string;
@@ -349,13 +352,21 @@ export function DailyUserMetricsView({
     return rows;
   }, [shops, bills, subscriptions, accountDeletions, telemetryRecords, shopMembers, profiles]);
 
-  // Filtered rows by selected month tab
+  // Filtered + sorted rows by selected month tab
   const filteredRows = useMemo(() => {
-    if (selectedMonth === 'all' || selectedMonth === 'All dates') {
-      return dailyData;
-    }
-    return dailyData.filter((r) => r.monthKey.toLowerCase() === selectedMonth.toLowerCase());
-  }, [dailyData, selectedMonth]);
+    const base =
+      selectedMonth === 'all' || selectedMonth === 'All dates'
+        ? dailyData
+        : dailyData.filter((r) => r.monthKey.toLowerCase() === selectedMonth.toLowerCase());
+    return sortByAccessors(base, tableSort, {
+      date: (r) => r.dateKey,
+      newUsers: (r) => r.newUsers,
+      activeUsers: (r) => r.activeUsers,
+      premiumConversions: (r) => r.premiumConversions,
+      premiumChurned: (r) => r.premiumChurned,
+      totalUsers: (r) => r.totalUsers,
+    });
+  }, [dailyData, selectedMonth, tableSort]);
 
   // Strictly filter real paid subscriptions (Free Plan with 100 free bills is NOT a paid subscriber)
   const isPaidSubscription = (s: any) => {
@@ -811,12 +822,12 @@ export function DailyUserMetricsView({
           <table className="w-full text-left border-collapse text-[13px]">
             <thead>
               <tr className="border-b border-gray-200 text-[11px] font-mono font-bold uppercase tracking-wider text-gray-500">
-                <th className="py-3 px-3 font-mono">DATE</th>
-                <th className="py-3 px-3 text-center font-mono">NEW SHOPS</th>
-                <th className="py-3 px-3 text-center font-mono">ACTIVE SHOPS</th>
-                <th className="py-3 px-3 text-center font-mono">PRO UPGRADES</th>
-                <th className="py-3 px-3 text-center font-mono">CHURNED</th>
-                <th className="py-3 px-3 text-right font-mono">TOTAL SHOPS</th>
+                <SortableTh label="DATE" sortKey="date" sort={tableSort} onSort={(k, d) => setTableSort((s) => nextSortState(s, k, d))} className="py-3 px-3 font-mono" />
+                <SortableTh label="NEW SHOPS" sortKey="newUsers" sort={tableSort} onSort={(k, d) => setTableSort((s) => nextSortState(s, k, d))} align="center" className="py-3 px-3 font-mono" />
+                <SortableTh label="ACTIVE SHOPS" sortKey="activeUsers" sort={tableSort} onSort={(k, d) => setTableSort((s) => nextSortState(s, k, d))} align="center" className="py-3 px-3 font-mono" />
+                <SortableTh label="PRO UPGRADES" sortKey="premiumConversions" sort={tableSort} onSort={(k, d) => setTableSort((s) => nextSortState(s, k, d))} align="center" className="py-3 px-3 font-mono" />
+                <SortableTh label="CHURNED" sortKey="premiumChurned" sort={tableSort} onSort={(k, d) => setTableSort((s) => nextSortState(s, k, d))} align="center" className="py-3 px-3 font-mono" />
+                <SortableTh label="TOTAL SHOPS" sortKey="totalUsers" sort={tableSort} onSort={(k, d) => setTableSort((s) => nextSortState(s, k, d))} align="right" className="py-3 px-3 font-mono" />
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">

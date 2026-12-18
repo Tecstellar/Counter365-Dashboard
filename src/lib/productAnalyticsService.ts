@@ -1,6 +1,8 @@
 import { supabase } from './supabase';
 import { PRODUCT_ANALYTICS_CONFIG } from '../config/productAnalyticsConfig';
 import { Shop, Bill, Customer, MenuItem, Subscription, Profile, ShopMember } from '../types/database';
+import { buildTestExclusionContext } from './testAccountFilter';
+import { readSafeJsonArray } from './safeJsonStore';
 
 export interface FunnelRow {
   step: string;
@@ -137,6 +139,7 @@ export async function fetchProductAnalyticsData(forceRefresh = false): Promise<P
     auditLogsRes,
     accountDeletionsRes,
     eventsRes,
+    testAccountsRes,
   ] = await Promise.all([
     supabase.from('shops').select('*'),
     supabase.from('bills').select('*'),
@@ -150,34 +153,61 @@ export async function fetchProductAnalyticsData(forceRefresh = false): Promise<P
     supabase.from('audit_logs').select('*'),
     supabase.from('account_deletions').select('*'),
     Promise.resolve(supabase.from('events').select('*').limit(2000)).catch(() => ({ data: [] })),
+    Promise.resolve(supabase.from('test_accounts').select('*')).catch(() => ({ data: [] })),
   ]);
 
   const rawShops: Shop[] = shopsRes.data || [];
-  const bills: Bill[] = billsRes.data || [];
+  const rawBills: Bill[] = billsRes.data || [];
   const billItems: any[] = billItemsRes.data || [];
-  const payments: any[] = paymentsRes.data || [];
-  const customers: Customer[] = customersRes.data || [];
-  const menuItems: MenuItem[] = menuItemsRes.data || [];
-  const subscriptions: Subscription[] = subscriptionsRes.data || [];
-  const profiles: Profile[] = profilesRes.data || [];
-  const shopMembers: ShopMember[] = shopMembersRes.data || [];
+  const rawPayments: any[] = paymentsRes.data || [];
+  const rawCustomers: Customer[] = customersRes.data || [];
+  const rawMenuItems: MenuItem[] = menuItemsRes.data || [];
+  const rawSubscriptions: Subscription[] = subscriptionsRes.data || [];
+  const rawProfiles: Profile[] = profilesRes.data || [];
+  const rawShopMembers: ShopMember[] = shopMembersRes.data || [];
   const auditLogs: any[] = auditLogsRes.data || [];
-  const accountDeletions: any[] = accountDeletionsRes.data || [];
-  const telemetryEvents: any[] = eventsRes.data || [];
+  const rawAccountDeletions: any[] = accountDeletionsRes.data || [];
+  const rawTelemetryEvents: any[] = eventsRes.data || [];
 
-  // Exclude internal test/audit shops from all analytics metrics
-  const shops = rawShops.filter((s) => {
-    const nameLower = (s.name || '').toLowerCase();
-    return (
-      !nameLower.includes('test') &&
-      !nameLower.includes('audit') &&
-      !nameLower.includes('saravana bhavan') &&
-      !nameLower.includes('supabase ad')
-    );
+  const testIdSet = new Set<string>();
+  readSafeJsonArray<any>('test-accounts.json').forEach((t) => {
+    if (t?.shop_id) testIdSet.add(t.shop_id);
+  });
+  (testAccountsRes?.data || []).forEach((row: any) => {
+    if (row?.shop_id) testIdSet.add(row.shop_id);
+  });
+  auditLogs
+    .filter((l: any) => l.action === 'test_account.added' || l.action === 'test_account.removed')
+    .sort((a: any, b: any) => new Date(a.created_at || 0).getTime() - new Date(b.created_at || 0).getTime())
+    .forEach((l: any) => {
+      const sid = l.shop_id || l.metadata?.shop_id;
+      if (!sid) return;
+      if (l.action === 'test_account.removed') testIdSet.delete(sid);
+      else testIdSet.add(sid);
+    });
+
+  const testExclusion = buildTestExclusionContext({
+    shops: rawShops,
+    profiles: rawProfiles,
+    shopMembers: rawShopMembers,
+    bills: rawBills,
+    testAccountIds: testIdSet,
   });
 
+  // Exclude internal test/audit shops & test profiles from all analytics metrics
+  const shops = rawShops.filter((s) => !testExclusion.isShopExcluded(s));
   const validShopIds = new Set(shops.map((s) => s.id));
-  const validBills = bills.filter((b) => validShopIds.has(b.shop_id));
+  const bills = rawBills.filter((b) => validShopIds.has(b.shop_id));
+  const payments = rawPayments.filter((p) => validShopIds.has(p.shop_id));
+  const customers = rawCustomers.filter((c) => validShopIds.has(c.shop_id));
+  const menuItems = rawMenuItems.filter((m) => validShopIds.has(m.shop_id));
+  const subscriptions = rawSubscriptions.filter((sub) => validShopIds.has(sub.shop_id));
+  const profiles = rawProfiles.filter((p) => !testExclusion.isProfileExcluded(p));
+  const shopMembers = rawShopMembers.filter((m) => validShopIds.has(m.shop_id));
+  const accountDeletions = rawAccountDeletions.filter((d) => !testExclusion.isDeletionExcluded(d));
+  const telemetryEvents = rawTelemetryEvents.filter((ev) => !ev?.shop_id || validShopIds.has(ev.shop_id));
+
+  const validBills = bills;
   const completedBills = validBills.filter((b) => !b.is_cancelled && !b.is_deleted && b.status !== 'cancelled' && b.status !== 'deleted');
 
   // Map shop owner profile lookup

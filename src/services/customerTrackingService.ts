@@ -9,6 +9,7 @@ import {
 } from './responseService';
 import { isExcludedDemoShopName } from './shopsService';
 import { isShopTestAccount } from './testAccountsService';
+import { buildTestExclusionContext } from '../lib/testAccountFilter';
 import {
   getShopSubscriptionState,
   resolveShopOwnerName,
@@ -187,7 +188,16 @@ export function buildCustomerTrackingRoster(params: {
     responsesByShop.get(r.shop_id)!.push(r);
   });
 
-  // Deduplicate real deletion records (ignoring known synthetic placeholder Test Shop)
+  // Build complete test-account exclusion sets (shops, member profiles, phones)
+  const testExclusion = buildTestExclusionContext({
+    shops,
+    profiles,
+    shopMembers,
+    bills,
+    testAccountIds,
+  });
+
+  // Deduplicate real deletion records (ignoring synthetic test/demo entries)
   const deletedByShopId = new Map<string, AccountDeletion>();
   const deletedByPhone = new Map<string, AccountDeletion>();
   const uniqueDeletions: AccountDeletion[] = [];
@@ -198,7 +208,7 @@ export function buildCustomerTrackingRoster(params: {
     if (cleanName === 'test shop' || d.shop_id === '11111111-2222-3333-4444-555555555555') {
       return;
     }
-    if (isExcludedDemoShopName(d.shop_name)) return;
+    if (testExclusion.isDeletionExcluded(d)) return;
     const p10 = normalizePhone10(d.phone);
     const day = (d.deleted_at || d.created_at || '').slice(0, 10);
     const dedupKey = d.shop_id ? `id:${d.shop_id}` : `${cleanName}_${p10}_${day}`;
@@ -217,13 +227,12 @@ export function buildCustomerTrackingRoster(params: {
   const linkedProfileIds = new Set<string>();
 
   shops.forEach((s) => {
-    if (!s?.id || !s.name) return;
-    if (isExcludedDemoShopName(s.name)) return;
+    if (!s?.id) return;
+    const resolvedOwner = resolveShopOwnerName(s, profiles, shopMembers, bills);
+    if (testExclusion.isShopExcluded(s, resolvedOwner)) return;
     activeShopIds.add(s.id);
     if ((s as any).owner_id) linkedProfileIds.add((s as any).owner_id);
     if (s.owner_profile_id) linkedProfileIds.add(s.owner_profile_id);
-    const resolvedOwner = resolveShopOwnerName(s, profiles, shopMembers, bills);
-    if (s.is_test_account || isShopTestAccount(s, testAccountIds, resolvedOwner)) return;
 
     const p10 = normalizePhone10(s.phone);
     if (p10) activeShopPhones.add(p10);
@@ -246,7 +255,6 @@ export function buildCustomerTrackingRoster(params: {
   });
 
   shopMembers.forEach((m) => {
-    if (!activeShopIds.has(m.shop_id)) return;
     if (m.profile_id) linkedProfileIds.add(m.profile_id);
     if (m.user_id) linkedProfileIds.add(m.user_id);
   });
@@ -254,6 +262,7 @@ export function buildCustomerTrackingRoster(params: {
   // Include incomplete-registration profiles (authenticated users who have not finished creating a shop yet)
   profiles.forEach((p) => {
     if (!p?.id || linkedProfileIds.has(p.id)) return;
+    if (testExclusion.isProfileExcluded(p)) return;
     const p10 = normalizePhone10(p.phone);
     if (p10 && activeShopPhones.has(p10)) return;
     const isDel =
@@ -261,39 +270,43 @@ export function buildCustomerTrackingRoster(params: {
       (Boolean(p10) && deletedByPhone.has(p10));
     if (isDel) return;
 
-    const dt = new Date(p.created_at || Date.now());
-    const yyyy = !isNaN(dt.getTime()) ? dt.getFullYear() : 2026;
-    const mm = !isNaN(dt.getTime()) ? String(dt.getMonth() + 1).padStart(2, '0') : '01';
-    const shortUid = p.id.replace(/-/g, '').slice(0, 6).toUpperCase();
+    const rawProfName = (p.full_name || (p as any).name || '').trim();
+    const realProfileName =
+      rawProfName.toLowerCase() === 'shop owner' || rawProfName.toLowerCase() === 'owner'
+        ? ''
+        : rawProfName;
+
     const synthIncompleteShop: Shop = {
       id: p.id,
-      name: (p.full_name || (p as any).name || `CS${yyyy}${mm}${shortUid}`).trim(),
+      name: '',
       phone: p.phone || '',
       owner_profile_id: p.id,
-      owner_name: (p.full_name || (p as any).name || '').trim() || undefined,
+      owner_name: realProfileName || undefined,
       city: (p as any).city || '',
       state: (p as any).state || 'Tamil Nadu',
       is_active: true,
       created_at: p.created_at || new Date().toISOString(),
     };
-    if (isShopTestAccount(synthIncompleteShop, testAccountIds, synthIncompleteShop.owner_name || undefined)) return;
+    if (testExclusion.isShopExcluded(synthIncompleteShop, synthIncompleteShop.owner_name || undefined)) return;
     workingShops.push({ shop: synthIncompleteShop, deletionRecord: null });
   });
 
   // Include deleted accounts whose shop row was removed from `shops`
   uniqueDeletions.forEach((d) => {
     if (matchedDeletionIds.has(d.id)) return;
+    const rawDelOwner = (d.owner_name || '').trim();
+    const cleanDelOwner = rawDelOwner.toLowerCase() === 'shop owner' ? '' : rawDelOwner;
     const synthShop: Shop = {
       id: d.shop_id || `del_${d.id}`,
-      name: d.shop_name || 'Deleted Shop',
+      name: d.shop_name || '',
       phone: d.phone || '',
-      owner_name: d.owner_name || 'Shop Owner',
+      owner_name: cleanDelOwner || undefined,
       city: 'Tamil Nadu',
       state: 'Tamil Nadu',
       is_active: false,
       created_at: d.created_at || d.deleted_at || new Date().toISOString(),
     };
-    if (isShopTestAccount(synthShop, testAccountIds, d.owner_name || undefined)) return;
+    if (testExclusion.isShopExcluded(synthShop, cleanDelOwner || undefined)) return;
     workingShops.push({ shop: synthShop, deletionRecord: d });
   });
 
@@ -324,7 +337,11 @@ export function buildCustomerTrackingRoster(params: {
       ? profiles.find((p) => p.id === shop.owner_profile_id) || null
       : null;
 
-    const ownerName = resolveShopOwnerName(shop, profiles, shopMembers, bills);
+    const rawResolvedOwner = resolveShopOwnerName(shop, profiles, shopMembers, bills).trim();
+    const ownerName =
+      rawResolvedOwner.toLowerCase() === 'shop owner' || rawResolvedOwner.toLowerCase() === 'owner'
+        ? ''
+        : rawResolvedOwner;
     const phone = normalizePhone10(shop.phone || ownerProfile?.phone) || shop.phone || '';
 
     // Orders & Customers
@@ -342,11 +359,12 @@ export function buildCustomerTrackingRoster(params: {
     const isRealShopRecord = activeShopIds.has(shop.id);
     const trimmedName = (shop.name || '').trim();
     const isPlaceholderName = /^(ts|cs)\d{6,}$/i.test(trimmedName) || trimmedName.length === 0;
-    const hasOwnerInfo = ownerName && ownerName !== 'Shop Owner' && ownerName !== `${shop.name} Owner`;
+    const hasOwnerInfo = Boolean(ownerName);
     const profileSetup =
       isRealShopRecord &&
       !isPlaceholderName &&
       Boolean(hasOwnerInfo || shop.city || shop.address || ordersCount > 0);
+    const displayShopName = isPlaceholderName ? '' : trimmedName;
 
     // Responses for this shop (newest first)
     const collectedResponses: AdminResponse[] = [];
@@ -386,11 +404,11 @@ export function buildCustomerTrackingRoster(params: {
       shop,
       shopId: shop.id,
       customerCode: codeByShopId.get(shop.id) || `CS${shop.id.slice(0, 8).toUpperCase()}`,
-      shopName: shop.name,
+      shopName: displayShopName,
       ownerName,
       phone,
       state: normalizeStateName(shop.state),
-      city: (shop.city || '').trim() || 'Coimbatore',
+      city: (shop.city || '').trim() || (isRealShopRecord ? 'Coimbatore' : ''),
       createdAt,
       dateJoinedTimestamp: isNaN(createdTs) ? 0 : createdTs,
       dateJoinedFormatted: formatJoinedDateTime(createdAt),

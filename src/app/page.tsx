@@ -40,6 +40,7 @@ import { DateFilterProvider, useDateFilter } from '../context/DateFilterContext'
 import { AuthProvider, useAuth } from '../context/AuthContext';
 import { fetchShops } from '../services/shopsService';
 import { fetchTestAccounts, isShopTestAccount, TestAccountEntry } from '../services/testAccountsService';
+import { buildTestExclusionContext } from '../lib/testAccountFilter';
 import { resolveShopOwnerName } from '../utils/subscriptionStatus';
 import { fetchProfiles, fetchStaff, fetchCustomers, fetchShopMembers } from '../services/usersService';
 import { fetchBills, fetchPayments, fetchSubscriptions, subscribeToSubscriptions } from '../services/billingService';
@@ -163,6 +164,18 @@ function MainDashboardContent() {
     [testAccounts]
   );
 
+  const testExclusion = useMemo(
+    () =>
+      buildTestExclusionContext({
+        shops,
+        profiles,
+        shopMembers,
+        bills,
+        testAccountIds,
+      }),
+    [shops, profiles, shopMembers, bills, testAccountIds]
+  );
+
   const effectiveTestAccountsCount = useMemo(
     () =>
       shops.filter((s) =>
@@ -173,6 +186,72 @@ function MainDashboardContent() {
         )
       ).length,
     [shops, testAccountIds, profiles, shopMembers, bills]
+  );
+
+  // Strict production-only datasets so test accounts never appear outside Test Access page
+  const productionShops = useMemo(
+    () => shops.filter((s) => !testExclusion.isShopExcluded(s)),
+    [shops, testExclusion]
+  );
+  const productionProfiles = useMemo(
+    () => profiles.filter((p) => !testExclusion.isProfileExcluded(p)),
+    [profiles, testExclusion]
+  );
+  const productionShopMembers = useMemo(
+    () => shopMembers.filter((m) => !testExclusion.testShopIds.has(m.shop_id)),
+    [shopMembers, testExclusion]
+  );
+  const productionStaff = useMemo(
+    () => staff.filter((st) => !testExclusion.testShopIds.has(st.shop_id)),
+    [staff, testExclusion]
+  );
+  const productionCustomers = useMemo(
+    () => customers.filter((c) => !testExclusion.testShopIds.has(c.shop_id)),
+    [customers, testExclusion]
+  );
+  const productionBills = useMemo(
+    () => bills.filter((b) => !testExclusion.testShopIds.has(b.shop_id)),
+    [bills, testExclusion]
+  );
+  const productionPayments = useMemo(
+    () => payments.filter((p) => !testExclusion.testShopIds.has(p.shop_id)),
+    [payments, testExclusion]
+  );
+  const productionSubscriptions = useMemo(
+    () => subscriptions.filter((sub) => !testExclusion.testShopIds.has(sub.shop_id)),
+    [subscriptions, testExclusion]
+  );
+  const productionDeletions = useMemo(
+    () => deletions.filter((d) => !testExclusion.isDeletionExcluded(d)),
+    [deletions, testExclusion]
+  );
+  const productionSupportMessages = useMemo(
+    () => supportMessages.filter((m) => !testExclusion.isSupportMessageExcluded(m)),
+    [supportMessages, testExclusion]
+  );
+  const productionTelemetryRecords = useMemo(
+    () => telemetryRecords.filter((t) => !t?.shop_id || !testExclusion.testShopIds.has(t.shop_id)),
+    [telemetryRecords, testExclusion]
+  );
+  const productionSystemHealthRecords = useMemo(
+    () => systemHealthRecords.filter((h) => !h?.shop_id || !testExclusion.testShopIds.has(h.shop_id)),
+    [systemHealthRecords, testExclusion]
+  );
+  const productionSystemLogs = useMemo(
+    () => systemLogs.filter((l) => !l?.shop_id || !testExclusion.testShopIds.has(l.shop_id)),
+    [systemLogs, testExclusion]
+  );
+
+  // Only show Support indicator dot when there is at least one new/unreplied support message
+  const hasUnreadSupportMessages = useMemo(
+    () =>
+      productionSupportMessages.some(
+        (m) =>
+          (!Array.isArray(m.answers) || m.answers.length === 0) &&
+          m.status !== 'resolved' &&
+          (m.status as string) !== 'closed'
+      ),
+    [productionSupportMessages]
   );
 
   const [loading, setLoading] = useState(true);
@@ -569,12 +648,13 @@ function MainDashboardContent() {
           setViewingShopDetail(null);
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }}
-        shopCount={shops.length}
-        staffCount={staff.length}
-        billsCount={bills.length}
-        deletionsCount={deletions.length}
+        shopCount={productionShops.length}
+        staffCount={productionStaff.length}
+        billsCount={productionBills.length}
+        deletionsCount={productionDeletions.length}
         testAccountsCount={effectiveTestAccountsCount}
         lastUpdated={new Date()}
+        hasSupportAlert={hasUnreadSupportMessages}
         adminUser={
           user
             ? {
@@ -621,15 +701,15 @@ function MainDashboardContent() {
               {/* 1. Founder Dashboard */}
               {currentView === 'dashboard' && (
                 <DashboardView
-                  shops={shops}
-                  profiles={profiles}
-                  staff={staff}
-                  customers={customers}
-                  bills={bills}
-                  payments={payments}
-                  subscriptions={subscriptions}
-                  deletions={deletions}
-                  supportMessages={supportMessages}
+                  shops={productionShops}
+                  profiles={productionProfiles}
+                  staff={productionStaff}
+                  customers={productionCustomers}
+                  bills={productionBills}
+                  payments={productionPayments}
+                  subscriptions={productionSubscriptions}
+                  deletions={productionDeletions}
+                  supportMessages={productionSupportMessages}
                   loading={loading || isRefreshing}
                   onRefresh={handleManualRefresh}
                   initialTab="daily_ledger"
@@ -652,13 +732,13 @@ function MainDashboardContent() {
               {/* 2. Daily User Metrics */}
               {currentView === 'daily_user_metrics' && (
                 <DailyUserMetricsView
-                  shops={shops}
-                  profiles={profiles}
-                  shopMembers={shopMembers}
-                  subscriptions={subscriptions}
-                  bills={bills}
-                  accountDeletions={deletions}
-                  telemetryRecords={telemetryRecords}
+                  shops={productionShops}
+                  profiles={productionProfiles}
+                  shopMembers={productionShopMembers}
+                  subscriptions={productionSubscriptions}
+                  bills={productionBills}
+                  accountDeletions={productionDeletions}
+                  telemetryRecords={productionTelemetryRecords}
                   lastFetched={new Date()}
                   onRefresh={handleManualRefresh}
                   onShowToast={showToast}
@@ -668,11 +748,11 @@ function MainDashboardContent() {
               {/* 3. Daily Order Metrics */}
               {currentView === 'daily_bills' && (
                 <DailyBillsView
-                  bills={bills}
-                  shops={shops}
-                  payments={payments}
-                  customers={customers}
-                  subscriptions={subscriptions}
+                  bills={productionBills}
+                  shops={productionShops}
+                  payments={productionPayments}
+                  customers={productionCustomers}
+                  subscriptions={productionSubscriptions}
                   onOpenShopDrawer={handleSelectSalonDrilldown}
                   onRefresh={handleManualRefresh}
                   onShowToast={showToast}
@@ -682,8 +762,8 @@ function MainDashboardContent() {
               {/* 4. Revenue Trend */}
               {currentView === 'revenue_trend' && (
                 <RevenueTrendView
-                  subscriptions={subscriptions}
-                  shops={shops}
+                  subscriptions={productionSubscriptions}
+                  shops={productionShops}
                   onShowToast={showToast}
                 />
               )}
@@ -691,10 +771,10 @@ function MainDashboardContent() {
               {/* 4b. Spend on Ads */}
               {currentView === 'spend_on_ads' && (
                 <SpendOnAdsView
-                  shops={shops}
-                  profiles={profiles}
-                  shopMembers={shopMembers}
-                  bills={bills}
+                  shops={productionShops}
+                  profiles={productionProfiles}
+                  shopMembers={productionShopMembers}
+                  bills={productionBills}
                   testAccountIds={testAccountIds}
                   currentUserLabel={user?.name || user?.email || 'Super Admin'}
                   onShowToast={showToast}
@@ -705,13 +785,13 @@ function MainDashboardContent() {
               {currentView === 'overview' && (
                 <OverviewView
                   shops={shops}
-                  bills={bills}
+                  bills={productionBills}
                   billItems={[]}
-                  subscriptions={subscriptions}
-                  payments={payments}
-                  customers={customers}
-                  profiles={profiles}
-                  shopMembers={shopMembers}
+                  subscriptions={productionSubscriptions}
+                  payments={productionPayments}
+                  customers={productionCustomers}
+                  profiles={productionProfiles}
+                  shopMembers={productionShopMembers}
                   period="Month"
                   testAccountIds={testAccountIds}
                   onOpenShopDrawer={handleSelectSalonDrilldown}
@@ -725,10 +805,10 @@ function MainDashboardContent() {
               {/* 6. Subscription Plans & 100 Quotas Hub */}
               {currentView === 'subscription_plans' && (
                 <SubscriptionPlansView
-                  shops={shops}
-                  bills={bills}
-                  payments={payments}
-                  subscriptions={subscriptions}
+                  shops={productionShops}
+                  bills={productionBills}
+                  payments={productionPayments}
+                  subscriptions={productionSubscriptions}
                   onOpenShopDrawer={handleSelectSalonDrilldown}
                   onShowToast={showToast}
                 />
@@ -737,13 +817,13 @@ function MainDashboardContent() {
               {/* 7. Shops Directory & Combined */}
               {currentView === 'salons_360' && (
                 <ShopsCombinedView
-                  shops={shops}
-                  profiles={profiles}
-                  staff={staff}
-                  customers={customers}
-                  bills={bills}
-                  payments={payments}
-                  subscriptions={subscriptions}
+                  shops={productionShops}
+                  profiles={productionProfiles}
+                  staff={productionStaff}
+                  customers={productionCustomers}
+                  bills={productionBills}
+                  payments={productionPayments}
+                  subscriptions={productionSubscriptions}
                   loading={loading}
                   onRefresh={handleManualRefresh}
                   onSelectSalon={handleSelectSalonDrilldown}
@@ -754,11 +834,11 @@ function MainDashboardContent() {
               {/* 8. User Details */}
               {currentView === 'user_details' && (
                 <UserDetailsView
-                  profiles={profiles}
-                  shopMembers={shopMembers}
-                  shops={shops}
-                  bills={bills}
-                  subscriptions={subscriptions}
+                  profiles={productionProfiles}
+                  shopMembers={productionShopMembers}
+                  shops={productionShops}
+                  bills={productionBills}
+                  subscriptions={productionSubscriptions}
                   currentUserLabel={user?.name || user?.email || 'Admin'}
                   onOpenShopDrawer={handleSelectSalonDrilldown}
                   onRefresh={handleManualRefresh}
@@ -769,15 +849,15 @@ function MainDashboardContent() {
               {/* 9. Customer Tracking */}
               {currentView === 'customer_tracking' && (
                 <CustomerTrackingView
-                  shops={shops}
-                  staff={staff}
-                  bills={bills}
-                  customers={customers}
-                  profiles={profiles}
-                  shopMembers={shopMembers}
-                  subscriptions={subscriptions}
-                  payments={payments}
-                  deletions={deletions}
+                  shops={productionShops}
+                  staff={productionStaff}
+                  bills={productionBills}
+                  customers={productionCustomers}
+                  profiles={productionProfiles}
+                  shopMembers={productionShopMembers}
+                  subscriptions={productionSubscriptions}
+                  payments={productionPayments}
+                  deletions={productionDeletions}
                   testAccountIds={testAccountIds}
                   loading={loading || isRefreshing}
                   onOpenShopDrawer={handleSelectSalonDrilldown}
@@ -789,15 +869,15 @@ function MainDashboardContent() {
               {/* 10. Incomplete Signups Drop-off Recovery */}
               {currentView === 'incomplete_signups' && (
                 <IncompleteSignupsView
-                  shops={shops}
-                  profiles={profiles}
-                  shopMembers={shopMembers}
-                  staff={staff}
-                  customers={customers}
-                  bills={bills}
-                  payments={payments}
-                  subscriptions={subscriptions}
-                  accountDeletions={deletions}
+                  shops={productionShops}
+                  profiles={productionProfiles}
+                  shopMembers={productionShopMembers}
+                  staff={productionStaff}
+                  customers={productionCustomers}
+                  bills={productionBills}
+                  payments={productionPayments}
+                  subscriptions={productionSubscriptions}
+                  accountDeletions={productionDeletions}
                   onOpenShopDrawer={handleSelectSalonDrilldown}
                   onRefresh={handleManualRefresh}
                   onShowToast={showToast}
@@ -807,9 +887,9 @@ function MainDashboardContent() {
               {/* 11. Shops (Staff & Roles) */}
               {currentView === 'staff_access' && (
                 <ShopStaffView
-                  staff={staff}
-                  shops={shops}
-                  subscriptions={subscriptions}
+                  staff={productionStaff}
+                  shops={productionShops}
+                  subscriptions={productionSubscriptions}
                   loading={loading}
                   onRefresh={handleManualRefresh}
                   onSelectShop={handleSelectSalonDrilldown}
@@ -819,9 +899,9 @@ function MainDashboardContent() {
               {/* 12. Payment History */}
               {currentView === 'purchases' && (
                 <PurchasesView
-                  payments={payments}
-                  shops={shops}
-                  subscriptions={subscriptions}
+                  payments={productionPayments}
+                  shops={productionShops}
+                  subscriptions={productionSubscriptions}
                   loading={loading}
                   onSelectSalon={handleSelectSalonDrilldown}
                 />
@@ -830,22 +910,22 @@ function MainDashboardContent() {
               {/* 13. Reports & BI */}
               {currentView === 'reports_bi' && (
                 <ReportsView
-                  shops={shops}
-                  profiles={profiles}
-                  bills={bills}
+                  shops={productionShops}
+                  profiles={productionProfiles}
+                  bills={productionBills}
                   appointments={[]}
-                  deletions={deletions}
-                  subscriptions={subscriptions}
+                  deletions={productionDeletions}
+                  subscriptions={productionSubscriptions}
                 />
               )}
 
               {/* 14. Support Messages */}
               {currentView === 'support_messages' && (
                 <SupportMessagesView
-                  messages={supportMessages}
-                  shops={shops}
-                  profiles={profiles}
-                  subscriptions={subscriptions}
+                  messages={productionSupportMessages}
+                  shops={productionShops}
+                  profiles={productionProfiles}
+                  subscriptions={productionSubscriptions}
                   loading={loading}
                   onRefresh={handleManualRefresh}
                   onShowToast={showToast}
@@ -856,7 +936,7 @@ function MainDashboardContent() {
               {currentView === 'broadcasts' && (
                 <BroadcastNotificationsView
                   type="broadcast"
-                  shops={shops}
+                  shops={productionShops}
                   onShowToast={showToast}
                 />
               )}
@@ -865,7 +945,7 @@ function MainDashboardContent() {
               {currentView === 'promo_popups' && (
                 <BroadcastNotificationsView
                   type="popup"
-                  shops={shops}
+                  shops={productionShops}
                   onShowToast={showToast}
                 />
               )}
@@ -874,7 +954,7 @@ function MainDashboardContent() {
               {currentView === 'push_notifications' && (
                 <BroadcastNotificationsView
                   type="push"
-                  shops={shops}
+                  shops={productionShops}
                   onShowToast={showToast}
                 />
               )}
@@ -883,7 +963,7 @@ function MainDashboardContent() {
               {currentView === 'scheduled_pushes' && (
                 <BroadcastNotificationsView
                   type="scheduled"
-                  shops={shops}
+                  shops={productionShops}
                   onShowToast={showToast}
                 />
               )}
@@ -891,9 +971,9 @@ function MainDashboardContent() {
               {/* 15. Touch Heatmap & App Telemetry */}
               {currentView === 'app_telemetry' && (
                 <AppTelemetryCombinedView
-                  records={telemetryRecords}
-                  shops={shops}
-                  subscriptions={subscriptions}
+                  records={productionTelemetryRecords}
+                  shops={productionShops}
+                  subscriptions={productionSubscriptions}
                   loading={loading}
                   onRefresh={handleManualRefresh}
                 />
@@ -902,12 +982,12 @@ function MainDashboardContent() {
               {/* 16. Activity Logs */}
               {currentView === 'platform_audit' && (
                 <AuditTrailView
-                  payments={payments}
-                  bills={bills}
+                  payments={productionPayments}
+                  bills={productionBills}
                   appointments={[]}
-                  deletions={deletions}
-                  shops={shops}
-                  subscriptions={subscriptions}
+                  deletions={productionDeletions}
+                  shops={productionShops}
+                  subscriptions={productionSubscriptions}
                   loading={loading}
                 />
               )}
@@ -915,11 +995,11 @@ function MainDashboardContent() {
               {/* 17. Shop & System Health */}
               {(currentView === 'system_health' || currentView === 'diagnostic_logs') && (
                 <SystemHealthView
-                  healthRecords={systemHealthRecords}
-                  logs={systemLogs}
-                  shops={shops}
-                  bills={bills}
-                  subscriptions={subscriptions}
+                  healthRecords={productionSystemHealthRecords}
+                  logs={productionSystemLogs}
+                  shops={productionShops}
+                  bills={productionBills}
+                  subscriptions={productionSubscriptions}
                   loading={loading}
                   onRefresh={handleManualRefresh}
                   onSelectShop={handleSelectSalonDrilldown}
@@ -930,9 +1010,9 @@ function MainDashboardContent() {
               {/* 18. Account Deletions */}
               {currentView === 'account_deletions' && (
                 <AccountDeletionsView
-                  deletions={deletions}
-                  shops={shops}
-                  subscriptions={subscriptions}
+                  deletions={productionDeletions}
+                  shops={productionShops}
+                  subscriptions={productionSubscriptions}
                   loading={loading}
                   onRefresh={handleManualRefresh}
                   onOpenDeleteAccountInstructions={openDeleteAccountPage}
