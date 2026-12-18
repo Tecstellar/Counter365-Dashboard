@@ -8,6 +8,38 @@ function normalizePhone10(phone?: string | null): string {
   return String(phone).replace(/\D/g, '').slice(-10);
 }
 
+const DUMMY_SEED_PHONES = new Set<string>([
+  '9876543210',
+  '9876543211',
+  '9876543299',
+  '9840188888',
+  '9840155555',
+]);
+
+const DUMMY_SEED_NAMES = new Set<string>([
+  'kumar biller',
+  'anand supervisor',
+  'supabase audit shop owner',
+  'supabase audit',
+  'supabase ad shop',
+  'supabase ad',
+]);
+
+export function isDummyOrAuditAccount(name?: string | null, phone?: string | null): boolean {
+  const n = String(name || '').trim().toLowerCase();
+  if (n) {
+    if (isExcludedDemoShopName(n)) return true;
+    if (DUMMY_SEED_NAMES.has(n)) return true;
+  }
+  const p10 = normalizePhone10(phone);
+  if (p10) {
+    if (DUMMY_SEED_PHONES.has(p10)) return true;
+    if (/^98765432\d{2}$/.test(p10)) return true;
+    if (/(\d)\1{4,}$/.test(p10)) return true;
+  }
+  return false;
+}
+
 export interface TestExclusionContext {
   testShopIds: Set<string>;
   testProfileIds: Set<string>;
@@ -92,6 +124,8 @@ export function buildTestExclusionContext(params: {
     if (shop.id && testShopIds.has(shop.id)) return true;
     if ((shop as any).is_test_account === true) return true;
     if (shop.name && isExcludedDemoShopName(shop.name)) return true;
+    if (isDummyOrAuditAccount(shop.name, shop.phone)) return true;
+    if (isDummyOrAuditAccount(ownerName || (shop as any).owner_name, shop.phone)) return true;
     if (
       isShopTestAccount(
         shop as Shop,
@@ -111,7 +145,9 @@ export function buildTestExclusionContext(params: {
     if (profile.id && testProfileIds.has(profile.id)) return true;
     const p10 = normalizePhone10(profile.phone);
     if (p10 && testPhones.has(p10)) return true;
-    const fullName = String(profile.full_name || (profile as any).name || '').trim().toLowerCase();
+    const rawFullName = String(profile.full_name || (profile as any).name || '').trim();
+    const fullName = rawFullName.toLowerCase();
+    if (isDummyOrAuditAccount(rawFullName, profile.phone)) return true;
     if (fullName && permanentNameSet.has(fullName)) return true;
     if (
       fullName &&

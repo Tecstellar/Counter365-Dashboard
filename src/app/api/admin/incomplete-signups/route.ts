@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { supabase } from '../../../../lib/supabase';
 import { readSafeJsonArray, writeSafeJsonArray } from '../../../../lib/safeJsonStore';
 import { isExcludedDemoShopName } from '../../../../services/shopsService';
-import { buildTestExclusionContext } from '../../../../lib/testAccountFilter';
+import { buildTestExclusionContext, isDummyOrAuditAccount } from '../../../../lib/testAccountFilter';
 
 export const dynamic = 'force-dynamic';
 
@@ -217,7 +217,7 @@ export async function GET(req: NextRequest) {
     rawOtpSessions.forEach((sess) => {
       const p10 = normalizePhone10(sess.phone);
       if (!p10) return;
-      if (testExclusion.testPhones.has(p10)) return;
+      if (testExclusion.testPhones.has(p10) || isDummyOrAuditAccount(null, p10)) return;
       if (activeShopPhones.has(p10) || deletedPhones.has(p10)) return;
       if (dismissedKeys.has(`p:${p10}`) || (sess.id && dismissedKeys.has(`id:${sess.id}`))) return;
       if (!isWithinPeriod(sess.otp_sent_at || sess.created_at, period)) return;
