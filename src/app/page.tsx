@@ -664,7 +664,7 @@ function MainDashboardContent() {
   const currentMeta = viewMeta[currentView] || ['Founder Dashboard', 'Counter365 Platform'];
 
   return (
-    <div className="min-h-screen flex bg-[#F1F5F9] text-[#0F172A]">
+    <div className="min-h-screen flex bg-[#FAFAFA] text-[#0A0A0A]">
       {/* Sticky Left Sidebar */}
       <Sidebar
         currentView={currentView}
@@ -1122,7 +1122,7 @@ function MainDashboardContent() {
 
       {/* Toast Notification */}
       {toastMessage && (
-        <div className="fixed left-1/2 -translate-x-1/2 bottom-[26px] bg-[#101318] text-white px-5 py-3 text-[13px] font-semibold rounded-[6px] shadow-xl z-50 animate-in fade-in slide-in-from-bottom-2 duration-150 border border-white/10">
+        <div className="fixed left-1/2 -translate-x-1/2 bottom-[26px] bg-[#0A0A0A] text-white px-5 py-3 text-[13px] font-semibold rounded-[8px] shadow-xl z-50 animate-in fade-in slide-in-from-bottom-2 duration-150 border border-neutral-800">
           {toastMessage}
         </div>
       )}

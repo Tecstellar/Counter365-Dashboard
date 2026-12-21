@@ -1,7 +1,6 @@
 'use client';
 
 import React from 'react';
-import { Tag } from 'antd';
 
 interface StatusBadgeProps {
   status: string | null | undefined;
@@ -11,37 +10,38 @@ interface StatusBadgeProps {
 export const StatusBadge: React.FC<StatusBadgeProps> = ({ status, size = 'sm' }) => {
   if (!status) {
     return (
-      <Tag style={{ margin: 0, fontSize: size === 'sm' ? 11 : 12, fontWeight: 600 }}>
+      <span
+        className={`inline-flex items-center px-2.5 py-0.5 rounded-full border border-neutral-200 bg-neutral-50 text-neutral-500 font-semibold ${
+          size === 'sm' ? 'text-[11px]' : 'text-xs'
+        }`}
+      >
         Unknown
-      </Tag>
+      </span>
     );
   }
 
   const normalized = status.toLowerCase().trim();
 
-  let color: string = 'default';
-  if (['active', 'completed', 'paid', 'resolved', 'processed', 'done', 'confirmed', 'live', 'successful'].includes(normalized)) {
-    color = 'green';
-  } else if (['pending', 'in_progress', 'open', 'not confirmed', 'trial', 'trialing', 'warning'].includes(normalized)) {
-    color = 'gold';
+  let pillClass = 'border-neutral-200 bg-neutral-50 text-neutral-700';
+  if (
+    ['active', 'completed', 'paid', 'resolved', 'processed', 'done', 'confirmed', 'live', 'successful', 'pro', 'premium', 'subscriber', 'vip'].includes(
+      normalized
+    )
+  ) {
+    pillClass = 'border-neutral-950 bg-neutral-950 text-white';
+  } else if (['pending', 'in_progress', 'open', 'not confirmed', 'trial', 'trialing', 'warning', 'broadcast', 'featured'].includes(normalized)) {
+    pillClass = 'border-neutral-300 bg-neutral-100 text-neutral-800';
   } else if (['cancelled', 'closed', 'expired', 'failed', 'deleted', 'suspended', 'churned', 'refunded'].includes(normalized)) {
-    color = 'red';
-  } else if (['pro', 'premium', 'subscriber', 'vip', 'broadcast', 'featured'].includes(normalized)) {
-    color = 'orange';
+    pillClass = 'border-neutral-400 bg-white text-neutral-700 border-dashed';
   }
 
   return (
-    <Tag
-      color={color}
-      className="capitalize"
-      style={{
-        margin: 0,
-        fontSize: size === 'sm' ? 11 : 12,
-        fontWeight: 600,
-        borderRadius: 999,
-      }}
+    <span
+      className={`inline-flex items-center px-2.5 py-0.5 rounded-full border capitalize font-semibold ${pillClass} ${
+        size === 'sm' ? 'text-[11px]' : 'text-xs'
+      }`}
     >
       {status}
-    </Tag>
+    </span>
   );
 };

@@ -68,37 +68,34 @@ export const LoginView: React.FC<LoginViewProps> = ({
 
   return (
     <div
-      className="min-h-screen flex items-center justify-center p-4 relative selection:bg-[#D4621A] selection:text-white"
-      style={{
-        backgroundColor: '#F8F3F0',
-      }}
+      className="min-h-screen flex items-center justify-center p-4 relative selection:bg-neutral-950 selection:text-white bg-[#FAFAFA]"
     >
       {/* Home / Website Link in Corner */}
       <a
         href="https://counter365.tecstellar.com"
         target="_blank"
         rel="noopener noreferrer"
-        className="fixed top-5 left-5 sm:top-6 sm:left-6 z-50 min-h-[32px] px-3.5 py-1.5 rounded-lg border border-[#EA580C]/25 bg-white text-stone-700 hover:text-[#EA580C] hover:bg-[#FFEDD5] hover:border-[#EA580C] transition-all flex items-center gap-1.5 text-xs font-bold shadow-xs cursor-pointer group"
+        className="fixed top-5 left-5 sm:top-6 sm:left-6 z-50 min-h-[32px] px-3.5 py-1.5 rounded-lg border border-neutral-200 bg-white text-neutral-800 hover:text-white hover:bg-neutral-950 hover:border-neutral-950 transition-all flex items-center gap-1.5 text-xs font-bold shadow-2xs cursor-pointer group"
         title="Visit Counter365 Website (counter365.tecstellar.com)"
       >
-        <Home className="w-4 h-4 text-[#EA580C] group-hover:scale-110 transition-transform" />
+        <Home className="w-4 h-4 text-neutral-950 group-hover:text-white group-hover:scale-105 transition-all" />
         <span>Website</span>
       </a>
 
       <div className="w-full max-w-[420px] relative z-10">
         {/* White Card Container */}
-        <div className="bg-white rounded-[28px] border border-[#D4621A]/15 shadow-[0_20px_50px_rgba(212,98,26,0.06),0_1px_3px_rgba(0,0,0,0.04)] px-8 py-9 sm:px-10 sm:py-10">
+        <div className="bg-white rounded-[24px] border border-neutral-200 shadow-[0_20px_50px_rgba(0,0,0,0.06),0_1px_3px_rgba(0,0,0,0.04)] px-8 py-9 sm:px-10 sm:py-10">
           {/* Logo & Brand Header */}
           <div className="text-center mb-8">
             <div className="flex items-center justify-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-[#D4621A] flex items-center justify-center shadow-xs">
+              <div className="w-10 h-10 rounded-xl bg-neutral-950 flex items-center justify-center shadow-2xs">
                 <span className="font-heading font-black text-white text-base tracking-tighter">C</span>
               </div>
               <div className="text-left">
-                <span className="text-2xl font-bold tracking-tight text-slate-900 block leading-tight">
-                  COUNTER<span className="text-[#D4621A]">365</span>
+                <span className="text-2xl font-bold tracking-tight text-neutral-950 block leading-tight">
+                  COUNTER<span className="text-neutral-500">365</span>
                 </span>
-                <span className="text-[9px] font-bold text-slate-400 tracking-[0.22em] uppercase block mt-0.5">
+                <span className="text-[9px] font-bold text-neutral-400 tracking-[0.22em] uppercase block mt-0.5">
                   ADMIN CONSOLE
                 </span>
               </div>
@@ -107,8 +104,8 @@ export const LoginView: React.FC<LoginViewProps> = ({
 
           {/* Error Message */}
           {error && (
-            <div className="mb-5 p-3 rounded-xl border border-[#D4621A]/30 bg-[#F8F3F0] text-[#D4621A] text-xs flex items-center gap-2.5 font-medium animate-fadeIn">
-              <AlertCircle className="w-4 h-4 shrink-0 text-[#D4621A]" />
+            <div className="mb-5 p-3 rounded-xl border border-neutral-900/20 bg-neutral-100 text-neutral-950 text-xs flex items-center gap-2.5 font-medium animate-fadeIn">
+              <AlertCircle className="w-4 h-4 shrink-0 text-neutral-950" />
               <span>{error}</span>
             </div>
           )}
@@ -119,11 +116,11 @@ export const LoginView: React.FC<LoginViewProps> = ({
               <>
                 {/* Email Field */}
                 <div className="space-y-1.5">
-                  <label className="block text-[13px] font-semibold text-slate-800">
+                  <label className="block text-[13px] font-semibold text-neutral-900">
                     Username or Email
                   </label>
                   <div className="relative">
-                    <Mail className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+                    <Mail className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400 pointer-events-none" />
                     <input
                       type="email"
                       required
@@ -131,18 +128,18 @@ export const LoginView: React.FC<LoginViewProps> = ({
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="info@tecstellar.com"
-                      className="w-full pl-10 pr-4 py-3 rounded-xl border border-[#D4621A]/25 bg-white text-slate-900 text-sm font-normal placeholder:text-slate-400 focus:outline-none focus:border-[#D4621A] transition-colors shadow-2xs"
+                      className="w-full pl-10 pr-4 py-3 rounded-xl border border-neutral-300 bg-white text-neutral-950 text-sm font-normal placeholder:text-neutral-400 focus:outline-none focus:border-neutral-950 transition-colors shadow-2xs"
                     />
                   </div>
                 </div>
 
                 {/* Password Field */}
                 <div className="space-y-1.5">
-                  <label className="block text-[13px] font-semibold text-slate-800">
+                  <label className="block text-[13px] font-semibold text-neutral-900">
                     Password
                   </label>
                   <div className="relative">
-                    <Lock className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+                    <Lock className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400 pointer-events-none" />
                     <input
                       type={showPassword ? 'text' : 'password'}
                       required
@@ -150,12 +147,12 @@ export const LoginView: React.FC<LoginViewProps> = ({
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="Enter your password"
-                      className="w-full pl-10 pr-11 py-3 rounded-xl border border-[#D4621A]/25 bg-white text-slate-900 text-sm font-normal placeholder:text-slate-400 focus:outline-none focus:border-[#D4621A] transition-colors shadow-2xs"
+                      className="w-full pl-10 pr-11 py-3 rounded-xl border border-neutral-300 bg-white text-neutral-950 text-sm font-normal placeholder:text-neutral-400 focus:outline-none focus:border-neutral-950 transition-colors shadow-2xs"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors p-1 cursor-pointer"
+                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-900 transition-colors p-1 cursor-pointer"
                       title={showPassword ? 'Hide password' : 'Show password'}
                     >
                       {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -168,7 +165,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
                   <button
                     type="submit"
                     disabled={loading || !email.trim() || !password.trim()}
-                    className="w-full py-3.5 px-4 rounded-xl text-[13px] font-bold uppercase tracking-wider text-white transition-all flex items-center justify-center gap-2 cursor-pointer shadow-md shadow-[#D4621A]/20 disabled:opacity-40 disabled:cursor-not-allowed bg-[#D4621A] hover:bg-[#bf5312]"
+                    className="w-full py-3.5 px-4 rounded-xl text-[13px] font-bold uppercase tracking-wider text-white transition-all flex items-center justify-center gap-2 cursor-pointer shadow-sm disabled:opacity-40 disabled:cursor-not-allowed bg-neutral-950 hover:bg-neutral-800"
                   >
                     {loading ? (
                       <>
@@ -187,28 +184,28 @@ export const LoginView: React.FC<LoginViewProps> = ({
             ) : (
               /* 2FA OTP STEP */
               <div className="space-y-4 animate-in fade-in zoom-in-95 duration-150">
-                <div className="p-3.5 rounded-2xl bg-[#D4621A]/5 border border-[#D4621A]/15 text-center space-y-1">
-                  <div className="w-10 h-10 rounded-full bg-[#D4621A] text-white flex items-center justify-center mx-auto shadow-xs">
+                <div className="p-3.5 rounded-2xl bg-neutral-50 border border-neutral-200 text-center space-y-1">
+                  <div className="w-10 h-10 rounded-full bg-neutral-950 text-white flex items-center justify-center mx-auto shadow-2xs">
                     <ShieldCheck className="w-5 h-5 text-white" />
                   </div>
-                  <h4 className="text-sm font-bold text-[#D4621A] pt-1">
+                  <h4 className="text-sm font-bold text-neutral-950 pt-1">
                     Two-Factor Verification
                   </h4>
-                  <p className="text-xs text-slate-600">
-                    A secure 6-digit login OTP was generated for <strong className="text-slate-900">{email}</strong>
+                  <p className="text-xs text-neutral-600">
+                    A secure 6-digit login OTP was generated for <strong className="text-neutral-950">{email}</strong>
                   </p>
                 </div>
 
                 {/* Live OTP Demo / Dispatch Helper */}
-                <div className="p-2.5 rounded-xl bg-[#F8F3F0] border border-[#D4621A]/20 text-xs flex items-center justify-between text-[#101318]">
+                <div className="p-2.5 rounded-xl bg-neutral-50 border border-neutral-200 text-xs flex items-center justify-between text-neutral-950">
                   <div className="flex items-center gap-2">
-                    <KeyRound className="w-4 h-4 text-[#D4621A] shrink-0" />
-                    <span>OTP Code: <strong className="font-mono text-sm tracking-wider text-[#D4621A]">{generatedOtpHint || '849201'}</strong></span>
+                    <KeyRound className="w-4 h-4 text-neutral-900 shrink-0" />
+                    <span>OTP Code: <strong className="font-mono text-sm tracking-wider text-neutral-950">{generatedOtpHint || '849201'}</strong></span>
                   </div>
                   <button
                     type="button"
                     onClick={() => setOtpCode(generatedOtpHint || '849201')}
-                    className="px-2 py-0.5 rounded bg-[#D4621A] hover:bg-[#bf5312] text-white font-bold text-[11px] cursor-pointer"
+                    className="px-2 py-0.5 rounded bg-neutral-950 hover:bg-neutral-800 text-white font-bold text-[11px] cursor-pointer"
                   >
                     Auto-Fill
                   </button>
@@ -216,7 +213,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
 
                 {/* OTP Input */}
                 <div className="space-y-1.5">
-                  <label className="block text-[13px] font-semibold text-slate-800 text-center">
+                  <label className="block text-[13px] font-semibold text-neutral-900 text-center">
                     Enter 6-Digit OTP Code
                   </label>
                   <input
@@ -227,7 +224,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
                     value={otpCode}
                     onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                     placeholder="••••••"
-                    className="w-full py-3.5 px-4 rounded-xl border-2 border-[#D4621A]/30 bg-white text-slate-900 text-center font-mono text-xl tracking-[0.4em] font-bold focus:outline-none focus:border-[#D4621A] shadow-2xs"
+                    className="w-full py-3.5 px-4 rounded-xl border-2 border-neutral-300 bg-white text-neutral-950 text-center font-mono text-xl tracking-[0.4em] font-bold focus:outline-none focus:border-neutral-950 shadow-2xs"
                   />
                 </div>
 
@@ -236,7 +233,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
                   <button
                     type="submit"
                     disabled={loading || otpCode.length < 6}
-                    className="w-full py-3.5 px-4 rounded-xl text-[13px] font-bold uppercase tracking-wider text-white transition-all flex items-center justify-center gap-2 cursor-pointer shadow-md bg-[#D4621A] hover:bg-[#bf5312] disabled:opacity-40"
+                    className="w-full py-3.5 px-4 rounded-xl text-[13px] font-bold uppercase tracking-wider text-white transition-all flex items-center justify-center gap-2 cursor-pointer shadow-sm bg-neutral-950 hover:bg-neutral-800 disabled:opacity-40"
                   >
                     {loading ? (
                       <>
@@ -258,7 +255,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
                       setOtpCode('');
                       setError(null);
                     }}
-                    className="w-full py-2 text-xs font-semibold text-slate-500 hover:text-slate-800 flex items-center justify-center gap-1 cursor-pointer"
+                    className="w-full py-2 text-xs font-semibold text-neutral-500 hover:text-neutral-950 flex items-center justify-center gap-1 cursor-pointer"
                   >
                     <ArrowLeft className="w-3.5 h-3.5" />
                     <span>Back to credentials</span>
@@ -269,33 +266,33 @@ export const LoginView: React.FC<LoginViewProps> = ({
           </form>
 
           {/* Legal / Policy & Website Links */}
-          <div className="mt-8 pt-5 border-t border-slate-100 flex items-center justify-center gap-3.5 text-xs font-medium text-slate-500 flex-wrap">
+          <div className="mt-8 pt-5 border-t border-neutral-100 flex items-center justify-center gap-3.5 text-xs font-medium text-neutral-500 flex-wrap">
             <a
               href="https://counter365.tecstellar.com"
               target="_blank"
               rel="noopener noreferrer"
-              className="hover:text-[#EA580C] transition-colors flex items-center gap-1 font-semibold"
+              className="hover:text-neutral-950 transition-colors flex items-center gap-1 font-semibold"
               title="Visit Counter365 Website (counter365.tecstellar.com)"
             >
-              <Home className="w-3.5 h-3.5 text-[#EA580C]" />
+              <Home className="w-3.5 h-3.5 text-neutral-950" />
               <span>Website</span>
             </a>
-            <span className="text-slate-300">•</span>
+            <span className="text-neutral-300">•</span>
             {onOpenPrivacyPolicy && (
               <button
                 type="button"
                 onClick={onOpenPrivacyPolicy}
-                className="hover:text-slate-900 underline transition-colors cursor-pointer"
+                className="hover:text-neutral-950 underline transition-colors cursor-pointer"
               >
                 Privacy Policy
               </button>
             )}
-            <span className="text-slate-300">•</span>
+            <span className="text-neutral-300">•</span>
             {onOpenDeleteAccount && (
               <button
                 type="button"
                 onClick={onOpenDeleteAccount}
-                className="hover:text-slate-900 underline transition-colors cursor-pointer"
+                className="hover:text-neutral-950 underline transition-colors cursor-pointer"
               >
                 Delete Account
               </button>

@@ -108,13 +108,13 @@ export function ShopDrawer({
   };
 
   return (
-    <div className="fixed inset-0 bg-[#101318]/50 flex justify-end z-50 backdrop-blur-xs transition-opacity animate-in fade-in duration-200">
+    <div className="fixed inset-0 bg-[#0A0A0A]/50 flex justify-end z-50 backdrop-blur-xs transition-opacity animate-in fade-in duration-200">
       <div className="flex-1" onClick={onClose} />
       
       <div className="w-[min(480px,94vw)] bg-white h-full overflow-y-auto shadow-2xl flex flex-col border-l border-[var(--color-divider)]">
         {/* Drawer Header */}
-        <div className="p-[20px] bg-[#101318] text-white flex items-start gap-3">
-          <div className="w-11 h-11 rounded-full bg-white/20 flex items-center justify-center font-heading font-black text-[20px] flex-none text-[#D4621A]">
+        <div className="p-[20px] bg-[#0A0A0A] text-white flex items-start gap-3">
+          <div className="w-11 h-11 rounded-full bg-white/20 flex items-center justify-center font-heading font-black text-[20px] flex-none text-[#0A0A0A]">
             {shop.name.charAt(0).toUpperCase()}
           </div>
           <div className="flex-1 min-w-0">
@@ -140,33 +140,33 @@ export function ShopDrawer({
         {/* Drawer Body */}
         <div className="p-[20px_22px_32px] flex flex-col gap-6">
           {/* 100 Sales Limit Free Quota Box */}
-          <div className="bg-[#F8F3F0] border border-[#FED7AA] rounded-[8px] p-3.5">
+          <div className="bg-[#FAFAFA] border border-[#FED7AA] rounded-[8px] p-3.5">
             <div className="flex items-center justify-between mb-1">
-              <span className="text-xs font-bold text-[#C2410C] uppercase tracking-wide">
+              <span className="text-xs font-bold text-[#262626] uppercase tracking-wide">
                 100 Sales Limit Quota Tracker
               </span>
-              <span className="tag text-[10px] font-bold bg-[#D4621A] text-white">
+              <span className="tag text-[10px] font-bold bg-[#0A0A0A] text-white">
                 {subscription?.plan?.toUpperCase() || 'FREE TIER'}
               </span>
             </div>
-            <div className="flex items-center justify-between text-xs text-[#9A3412] font-medium mb-1.5">
+            <div className="flex items-center justify-between text-xs text-[#262626] font-medium mb-1.5">
               <span>{completedBills.length} / 100 sales completed</span>
               <span className="font-bold">{Math.max(0, 100 - completedBills.length)} remaining</span>
             </div>
-            <div className="w-full h-2 rounded-full bg-orange-100 overflow-hidden">
+            <div className="w-full h-2 rounded-full bg-neutral-100 overflow-hidden">
               <div
-                className="h-full bg-[#D4621A] rounded-full"
+                className="h-full bg-[#0A0A0A] rounded-full"
                 style={{ width: `${Math.min(100, (completedBills.length / 100) * 100)}%` }}
               />
             </div>
-            <div className="text-[10.5px] text-[#9A3412]/80 mt-1.5">
+            <div className="text-[10.5px] text-[#262626]/80 mt-1.5">
               Multi-user staff members and unlimited billing unlock upon upgrading to CounterPro Pro.
             </div>
           </div>
 
           {/* 4 KPIs Grid */}
           <div className="grid grid-cols-2 gap-3">
-            <div className="bg-[#F8F3F0] rounded-[8px] p-3.5 border border-[var(--color-divider)]">
+            <div className="bg-[#FAFAFA] rounded-[8px] p-3.5 border border-[var(--color-divider)]">
               <div className="card-kicker">GMV / {period.toUpperCase()}</div>
               <div className="font-heading text-[22px] font-bold text-[var(--color-text)] mt-1">
                 {formatLakhs(shopGmv)}
@@ -176,7 +176,7 @@ export function ShopDrawer({
               </div>
             </div>
 
-            <div className="bg-[#F8F3F0] rounded-[8px] p-3.5 border border-[var(--color-divider)]">
+            <div className="bg-[#FAFAFA] rounded-[8px] p-3.5 border border-[var(--color-divider)]">
               <div className="card-kicker">ORDERS / {period.toUpperCase()}</div>
               <div className="font-heading text-[22px] font-bold text-[var(--color-text)] mt-1">
                 {completedBills.length}
@@ -186,7 +186,7 @@ export function ShopDrawer({
               </div>
             </div>
 
-            <div className="bg-[#F8F3F0] rounded-[8px] p-3.5 border border-[var(--color-divider)]">
+            <div className="bg-[#FAFAFA] rounded-[8px] p-3.5 border border-[var(--color-divider)]">
               <div className="card-kicker">CATALOG ITEMS</div>
               <div className="font-heading text-[22px] font-bold text-[var(--color-text)] mt-1">
                 {shopItems.length}
@@ -196,7 +196,7 @@ export function ShopDrawer({
               </div>
             </div>
 
-            <div className="bg-[#F8F3F0] rounded-[8px] p-3.5 border border-[var(--color-divider)]">
+            <div className="bg-[#FAFAFA] rounded-[8px] p-3.5 border border-[var(--color-divider)]">
               <div className="card-kicker">REGISTERED USERS</div>
               <div className="font-heading text-[22px] font-bold text-[var(--color-text)] mt-1">
                 {userList.length}
@@ -216,49 +216,49 @@ export function ShopDrawer({
               <table className="w-full text-left text-[13px]">
                 <tbody className="divide-y divide-[var(--color-divider)]">
                   <tr>
-                    <td className="px-3 py-2 text-black/60 bg-gray-50/50 w-2/5">Shop Name</td>
+                    <td className="px-3 py-2 text-black/60 bg-neutral-50/50 w-2/5">Shop Name</td>
                     <td className="px-3 py-2 font-medium text-right">{shop.name}</td>
                   </tr>
                   <tr>
-                    <td className="px-3 py-2 text-black/60 bg-gray-50/50">Shop Type</td>
+                    <td className="px-3 py-2 text-black/60 bg-neutral-50/50">Shop Type</td>
                     <td className="px-3 py-2 font-medium text-right">{shop.shop_type}</td>
                   </tr>
                   <tr>
-                    <td className="px-3 py-2 text-black/60 bg-gray-50/50">City / State</td>
+                    <td className="px-3 py-2 text-black/60 bg-neutral-50/50">City / State</td>
                     <td className="px-3 py-2 font-medium text-right">{shop.city}, {shop.state}</td>
                   </tr>
                   {shop.address && (
                     <tr>
-                      <td className="px-3 py-2 text-black/60 bg-gray-50/50">Address</td>
+                      <td className="px-3 py-2 text-black/60 bg-neutral-50/50">Address</td>
                       <td className="px-3 py-2 text-right">{shop.address}</td>
                     </tr>
                   )}
                   <tr>
-                    <td className="px-3 py-2 text-black/60 bg-gray-50/50">Owner Phone</td>
+                    <td className="px-3 py-2 text-black/60 bg-neutral-50/50">Owner Phone</td>
                     <td className="px-3 py-2 font-mono font-medium text-right">+91 {shop.phone}</td>
                   </tr>
                   <tr>
-                    <td className="px-3 py-2 text-black/60 bg-gray-50/50">GST Setup</td>
+                    <td className="px-3 py-2 text-black/60 bg-neutral-50/50">GST Setup</td>
                     <td className="px-3 py-2 font-medium text-right">
                       {shop.gst_enabled ? `Enabled (${shop.gst_rate}%)` : 'Disabled'}
                     </td>
                   </tr>
                   <tr>
-                    <td className="px-3 py-2 text-black/60 bg-gray-50/50">Thermal Printer</td>
+                    <td className="px-3 py-2 text-black/60 bg-neutral-50/50">Thermal Printer</td>
                     <td className="px-3 py-2 text-right">
                       {shop.printer_enabled ? shop.printer_name || 'Enabled' : 'Disabled'}
                     </td>
                   </tr>
                   <tr>
-                    <td className="px-3 py-2 text-black/60 bg-gray-50/50">Registered</td>
+                    <td className="px-3 py-2 text-black/60 bg-neutral-50/50">Registered</td>
                     <td className="px-3 py-2 text-black/70 text-right">{formatDate(shop.created_at)}</td>
                   </tr>
                   <tr>
-                    <td className="px-3 py-2 text-black/60 bg-gray-50/50">Plan Status</td>
-                    <td className="px-3 py-2 font-semibold text-right text-[#D4621A]">{planName}</td>
+                    <td className="px-3 py-2 text-black/60 bg-neutral-50/50">Plan Status</td>
+                    <td className="px-3 py-2 font-semibold text-right text-[#0A0A0A]">{planName}</td>
                   </tr>
                   <tr>
-                    <td className="px-3 py-2 text-black/60 bg-gray-50/50">Last Active</td>
+                    <td className="px-3 py-2 text-black/60 bg-neutral-50/50">Last Active</td>
                     <td className="px-3 py-2 text-black/70 text-right">{timeAgo(shop.updated_at || shop.created_at)}</td>
                   </tr>
                 </tbody>
@@ -277,7 +277,7 @@ export function ShopDrawer({
                 return (
                   <div
                     key={user.id}
-                    className="flex items-center gap-3 bg-[#F8F3F0] rounded-[6px] p-2.5 border border-[var(--color-divider)]"
+                    className="flex items-center gap-3 bg-[#FAFAFA] rounded-[6px] p-2.5 border border-[var(--color-divider)]"
                   >
                     <div className="flex-1 min-w-0">
                       <div className="text-[14px] font-medium text-[var(--color-text)] truncate">
@@ -290,8 +290,8 @@ export function ShopDrawer({
                     <span
                       className={`tag ${
                         isOwner
-                          ? 'bg-[#101318] text-white'
-                          : 'bg-[#F8F3F0] text-[#C2410C]'
+                          ? 'bg-[#0A0A0A] text-white'
+                          : 'bg-[#FAFAFA] text-[#262626]'
                       }`}
                     >
                       {user.role}
@@ -308,7 +308,7 @@ export function ShopDrawer({
               Recent Activity
             </h3>
             {activityList.length === 0 ? (
-              <div className="text-[12px] text-black/40 italic p-3 bg-gray-50 rounded-md">
+              <div className="text-[12px] text-black/40 italic p-3 bg-neutral-50 rounded-md">
                 No recent activity logged for this shop yet.
               </div>
             ) : (
@@ -333,7 +333,7 @@ export function ShopDrawer({
               onClick={handleMessageOwner}
               className="btn btn-secondary flex-1 min-h-[42px] gap-2 font-semibold"
             >
-              <MessageSquare className="w-4 h-4 text-[#D4621A]" />
+              <MessageSquare className="w-4 h-4 text-[#0A0A0A]" />
               WhatsApp Owner
             </button>
             <button

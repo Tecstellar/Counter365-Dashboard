@@ -43,17 +43,17 @@ export function SortableTh<K extends string = string>({
     <th
       onClick={() => onSort(sortKey, defaultDir)}
       title={title || `Sort by ${typeof label === 'string' ? label : sortKey}`}
-      className={`cursor-pointer select-none transition-colors hover:text-slate-900 ${textAlignClass} ${
-        isActive ? 'text-slate-900' : ''
+      className={`cursor-pointer select-none transition-colors hover:text-neutral-950 ${textAlignClass} ${
+        isActive ? 'text-neutral-950' : ''
       } ${className}`}
     >
       <span className={`inline-flex items-center gap-1 ${justifyClass}`}>
         <span>{label}</span>
         {isActive ? (
           sort?.dir === 'asc' ? (
-            <ArrowUp className="w-3 h-3 text-[#EA580C] shrink-0" />
+            <ArrowUp className="w-3 h-3 text-neutral-950 shrink-0" />
           ) : (
-            <ArrowDown className="w-3 h-3 text-[#EA580C] shrink-0" />
+            <ArrowDown className="w-3 h-3 text-neutral-950 shrink-0" />
           )
         ) : null}
       </span>

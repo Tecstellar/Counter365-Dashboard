@@ -168,30 +168,30 @@ export function ShopsView({
   return (
     <div className="flex flex-col gap-[20px]">
       {/* Hero Banner */}
-      <div className="bg-white rounded-xl shadow-xs p-5 border border-gray-200/80 flex items-center justify-between gap-4 flex-wrap">
+      <div className="bg-white rounded-xl shadow-xs p-5 border border-neutral-200/80 flex items-center justify-between gap-4 flex-wrap">
         <div>
           <div className="flex items-center gap-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#D4621A] animate-pulse" />
-            <h2 className="text-[17px] font-bold text-[#101318] m-0">
+            <span className="w-2.5 h-2.5 rounded-full bg-[#0A0A0A] animate-pulse" />
+            <h2 className="text-[17px] font-bold text-[#0A0A0A] m-0">
               Merchant Store Directory & Lineage
             </h2>
-            <span className="text-xs px-2.5 py-0.5 rounded-full bg-orange-50 text-[#D4621A] border border-orange-200 font-semibold">
+            <span className="text-xs px-2.5 py-0.5 rounded-full bg-neutral-100 text-[#0A0A0A] border border-neutral-200 font-semibold">
               Live Supabase
             </span>
           </div>
-          <p className="text-xs text-gray-500 m-0 mt-1">
+          <p className="text-xs text-neutral-500 m-0 mt-1">
             Complete registry of all {shops.length} merchant retail stores, multi-tenant setups, and 100 sales limit consumption.
           </p>
         </div>
 
         <div className="flex items-center gap-2.5">
-          <div className="flex items-center bg-gray-100 p-1 rounded-lg border border-gray-200">
+          <div className="flex items-center bg-neutral-100 p-1 rounded-lg border border-neutral-200">
             <button
               onClick={() => setActiveTab('directory')}
               className={`text-xs px-3 py-1.5 rounded-md font-bold transition-all flex items-center gap-1.5 ${
                 activeTab === 'directory'
-                  ? 'bg-white text-[#D4621A] shadow-xs'
-                  : 'text-gray-600 hover:text-gray-900'
+                  ? 'bg-white text-[#0A0A0A] shadow-xs'
+                  : 'text-neutral-600 hover:text-neutral-900'
               }`}
             >
               <Store className="w-3.5 h-3.5" />
@@ -201,8 +201,8 @@ export function ShopsView({
               onClick={() => setActiveTab('lineage_360')}
               className={`text-xs px-3 py-1.5 rounded-md font-bold transition-all flex items-center gap-1.5 ${
                 activeTab === 'lineage_360'
-                  ? 'bg-[#D4621A] text-white shadow-xs'
-                  : 'text-gray-600 hover:text-gray-900'
+                  ? 'bg-[#0A0A0A] text-white shadow-xs'
+                  : 'text-neutral-600 hover:text-neutral-900'
               }`}
             >
               <Layers className="w-3.5 h-3.5" />
@@ -212,9 +212,9 @@ export function ShopsView({
 
           <button
             onClick={handleExportCSV}
-            className="btn btn-secondary text-xs min-h-[34px] px-3 gap-1.5 border-gray-300 hover:border-[#D4621A]"
+            className="btn btn-secondary text-xs min-h-[34px] px-3 gap-1.5 border-neutral-300 hover:border-[#0A0A0A]"
           >
-            <Download className="w-3.5 h-3.5 text-gray-500" />
+            <Download className="w-3.5 h-3.5 text-neutral-500" />
             <span>Export CSV</span>
           </button>
         </div>
@@ -222,51 +222,51 @@ export function ShopsView({
 
       {/* 4 KPI Summary Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white rounded-xl p-4 border border-gray-200/80 shadow-xs flex flex-col justify-between">
+        <div className="bg-white rounded-xl p-4 border border-neutral-200/80 shadow-xs flex flex-col justify-between">
           <div>
-            <div className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">TOTAL REGISTERED STORES</div>
-            <div className="mt-2 text-2xl font-bold font-heading text-[#101318]">
+            <div className="text-[11px] font-bold text-neutral-400 uppercase tracking-wider">TOTAL REGISTERED STORES</div>
+            <div className="mt-2 text-2xl font-bold font-heading text-[#0A0A0A]">
               {shops.length}
             </div>
           </div>
-          <div className="mt-2 text-[11px] text-gray-500 flex items-center gap-1">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#D4621A]" />
+          <div className="mt-2 text-[11px] text-neutral-500 flex items-center gap-1">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#0A0A0A]" />
             Multi-tenant PostgreSQL database
           </div>
         </div>
 
-        <div className="bg-white rounded-xl p-4 border border-gray-200/80 shadow-xs flex flex-col justify-between">
+        <div className="bg-white rounded-xl p-4 border border-neutral-200/80 shadow-xs flex flex-col justify-between">
           <div>
-            <div className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">FREE TIER (100 LIMIT)</div>
-            <div className="mt-2 text-2xl font-bold font-heading text-[#D4621A]">
-              {freeStoresCount} <span className="text-sm font-normal text-gray-400">/ {shops.length}</span>
+            <div className="text-[11px] font-bold text-neutral-400 uppercase tracking-wider">FREE TIER (100 LIMIT)</div>
+            <div className="mt-2 text-2xl font-bold font-heading text-[#0A0A0A]">
+              {freeStoresCount} <span className="text-sm font-normal text-neutral-400">/ {shops.length}</span>
             </div>
           </div>
-          <div className="mt-2 text-[11px] text-amber-700 font-medium">
+          <div className="mt-2 text-[11px] text-neutral-950 font-medium">
             100 free sales allowance per store
           </div>
         </div>
 
-        <div className="bg-white rounded-xl p-4 border border-gray-200/80 shadow-xs flex flex-col justify-between">
+        <div className="bg-white rounded-xl p-4 border border-neutral-200/80 shadow-xs flex flex-col justify-between">
           <div>
-            <div className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">ACTIVE BILLING SHOPS</div>
-            <div className="mt-2 text-2xl font-bold font-heading text-[#D4621A]">
+            <div className="text-[11px] font-bold text-neutral-400 uppercase tracking-wider">ACTIVE BILLING SHOPS</div>
+            <div className="mt-2 text-2xl font-bold font-heading text-[#0A0A0A]">
               {activeStoresCount}
             </div>
           </div>
-          <div className="mt-2 text-[11px] text-[#D4621A] font-medium">
+          <div className="mt-2 text-[11px] text-[#0A0A0A] font-medium">
             {totalOrders} completed transactions logged
           </div>
         </div>
 
-        <div className="bg-white rounded-xl p-4 border border-gray-200/80 shadow-xs flex flex-col justify-between">
+        <div className="bg-white rounded-xl p-4 border border-neutral-200/80 shadow-xs flex flex-col justify-between">
           <div>
-            <div className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">PLATFORM GMV GENERATED</div>
-            <div className="mt-2 text-2xl font-bold font-heading text-[#101318]">
+            <div className="text-[11px] font-bold text-neutral-400 uppercase tracking-wider">PLATFORM GMV GENERATED</div>
+            <div className="mt-2 text-2xl font-bold font-heading text-[#0A0A0A]">
               {formatINR(totalGMV)}
             </div>
           </div>
-          <div className="mt-2 text-[11px] text-gray-500">
+          <div className="mt-2 text-[11px] text-neutral-500">
             Across {period.toLowerCase()} period
           </div>
         </div>
@@ -274,9 +274,9 @@ export function ShopsView({
 
       {/* Mode 1: Standard Directory */}
       {activeTab === 'directory' && (
-        <div className="bg-white rounded-xl shadow-xs p-5 border border-gray-200/80">
+        <div className="bg-white rounded-xl shadow-xs p-5 border border-neutral-200/80">
           {/* Filter Chips Bar */}
-          <div className="flex items-center gap-2 flex-wrap pb-4 border-b border-gray-100">
+          <div className="flex items-center gap-2 flex-wrap pb-4 border-b border-neutral-100">
             {filterChips.map((chip) => {
               const isActive = filter === chip;
               return (
@@ -285,15 +285,15 @@ export function ShopsView({
                   onClick={() => setFilter(chip)}
                   className={`min-h-[34px] px-3.5 rounded-lg text-xs font-semibold transition-all cursor-pointer border ${
                     isActive
-                      ? 'border-[#D4621A] bg-[#D4621A] text-white shadow-xs'
-                      : 'border-gray-200 bg-white text-gray-700 hover:bg-[#F8F3F0] hover:border-orange-200'
+                      ? 'border-[#0A0A0A] bg-[#0A0A0A] text-white shadow-xs'
+                      : 'border-neutral-200 bg-white text-neutral-700 hover:bg-[#FAFAFA] hover:border-neutral-200'
                   }`}
                 >
                   {chip}
                 </button>
               );
             })}
-            <span className="text-xs text-gray-400 ml-auto font-medium">
+            <span className="text-xs text-neutral-400 ml-auto font-medium">
               Showing {filtered.length} of {shops.length} merchant stores
             </span>
           </div>
@@ -302,10 +302,10 @@ export function ShopsView({
           <div className="overflow-x-auto mt-3">
             <table className="table w-full">
               <thead>
-                <tr className="border-b border-gray-100 text-[11px] text-gray-400 uppercase tracking-wider">
+                <tr className="border-b border-neutral-100 text-[11px] text-neutral-400 uppercase tracking-wider">
                   <th
                     onClick={() => setSortBy('name')}
-                    className="cursor-pointer hover:text-[#D4621A] py-3 text-left"
+                    className="cursor-pointer hover:text-[#0A0A0A] py-3 text-left"
                   >
                     Store Identity {sortBy === 'name' ? '▲' : ''}
                   </th>
@@ -313,14 +313,14 @@ export function ShopsView({
                   <th className="py-3 text-left">Owner Mobile</th>
                   <th
                     onClick={() => setSortBy('orders')}
-                    className="text-right cursor-pointer hover:text-[#D4621A] py-3"
+                    className="text-right cursor-pointer hover:text-[#0A0A0A] py-3"
                   >
                     Orders {sortBy === 'orders' ? '▼' : ''}
                   </th>
                   <th className="min-w-[160px] py-3 text-left">100 Sales Limit</th>
                   <th
                     onClick={() => setSortBy('gmv')}
-                    className="text-right cursor-pointer hover:text-[#D4621A] py-3"
+                    className="text-right cursor-pointer hover:text-[#0A0A0A] py-3"
                   >
                     GMV Volume {sortBy === 'gmv' ? '▼' : ''}
                   </th>
@@ -329,10 +329,10 @@ export function ShopsView({
                   <th className="text-right py-3">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-50">
+              <tbody className="divide-y divide-neutral-50">
                 {filtered.length === 0 ? (
                   <tr>
-                    <td colSpan={9} className="text-center text-gray-400 py-12 text-xs">
+                    <td colSpan={9} className="text-center text-neutral-400 py-12 text-xs">
                       No merchant store matches filter &ldquo;{filter}&rdquo; or query &ldquo;{searchQuery}&rdquo;.
                     </td>
                   </tr>
@@ -346,30 +346,30 @@ export function ShopsView({
                     return (
                       <tr
                         key={shop.id}
-                        className="hover:bg-orange-50/30 transition-colors group cursor-pointer"
+                        className="hover:bg-neutral-100/30 transition-colors group cursor-pointer"
                         onClick={() => onOpenShopDrawer(shop)}
                       >
                         <td className="py-3.5">
                           <div className="flex items-center gap-3">
-                            <span className="w-9 h-9 rounded-full bg-orange-100/70 text-[#D4621A] flex items-center justify-center font-heading font-black text-xs shrink-0 border border-orange-200">
+                            <span className="w-9 h-9 rounded-full bg-neutral-100/70 text-[#0A0A0A] flex items-center justify-center font-heading font-black text-xs shrink-0 border border-neutral-200">
                               {shop.name.charAt(0).toUpperCase()}
                             </span>
                             <div className="min-w-0">
-                              <span className="block font-heading font-bold text-[13.5px] text-[#101318] truncate group-hover:text-[#D4621A] transition-colors">
+                              <span className="block font-heading font-bold text-[13.5px] text-[#0A0A0A] truncate group-hover:text-[#0A0A0A] transition-colors">
                                 {shop.name}
                               </span>
-                              <span className="text-[10.5px] font-mono text-gray-400 truncate block">
+                              <span className="text-[10.5px] font-mono text-neutral-400 truncate block">
                                 ID: {shop.id.slice(0, 8)}...
                               </span>
                             </div>
                           </div>
                         </td>
                         <td className="py-3.5">
-                          <div className="text-xs font-medium text-gray-800">{shop.shop_type || 'Retail POS'}</div>
-                          <div className="text-[11px] text-gray-400">{shop.city || 'India'}, {shop.state || ''}</div>
+                          <div className="text-xs font-medium text-neutral-800">{shop.shop_type || 'Retail POS'}</div>
+                          <div className="text-[11px] text-neutral-400">{shop.city || 'India'}, {shop.state || ''}</div>
                         </td>
                         <td className="py-3.5">
-                          <div className="flex items-center gap-1.5 font-mono text-xs text-gray-700">
+                          <div className="flex items-center gap-1.5 font-mono text-xs text-neutral-700">
                             <span>+91 {shop.phone}</span>
                             <button
                               onClick={(e) => {
@@ -377,30 +377,30 @@ export function ShopsView({
                                 handleWhatsApp(shop.phone || '', shop.name, orders);
                               }}
                               title="Chat on WhatsApp"
-                              className="p-1 rounded hover:bg-[#F8F3F0] text-[#D4621A] transition-colors"
+                              className="p-1 rounded hover:bg-[#FAFAFA] text-[#0A0A0A] transition-colors"
                             >
                               <MessageSquare className="w-3.5 h-3.5" />
                             </button>
                           </div>
                         </td>
-                        <td className="py-3.5 text-right font-heading font-bold text-xs text-[#101318]">
+                        <td className="py-3.5 text-right font-heading font-bold text-xs text-[#0A0A0A]">
                           {orders}
                         </td>
                         <td className="py-3.5">
                           {isPro ? (
-                            <span className="text-[10px] px-2 py-0.5 rounded font-bold uppercase bg-[#F8F3F0] text-[#D4621A] border border-[#D4621A]/25">
+                            <span className="text-[10px] px-2 py-0.5 rounded font-bold uppercase bg-[#FAFAFA] text-[#0A0A0A] border border-[#0A0A0A]/25">
                               UNLIMITED PRO
                             </span>
                           ) : (
                             <div className="min-w-[150px]">
                               <div className="flex items-center justify-between text-[10.5px] mb-1 font-medium">
-                                <span className="text-gray-800 font-bold">{orders} / {FREE_LIMIT} bills</span>
-                                <span className="text-[#D4621A] font-mono font-semibold">{remaining} left</span>
+                                <span className="text-neutral-800 font-bold">{orders} / {FREE_LIMIT} bills</span>
+                                <span className="text-[#0A0A0A] font-mono font-semibold">{remaining} left</span>
                               </div>
-                              <div className="w-full h-1.5 rounded-full bg-gray-100 overflow-hidden">
+                              <div className="w-full h-1.5 rounded-full bg-neutral-100 overflow-hidden">
                                 <div
                                   className={`h-full rounded-full transition-all ${
-                                    quotaPercent > 80 ? 'bg-red-500' : 'bg-[#D4621A]'
+                                    quotaPercent > 80 ? '-900' : 'bg-[#0A0A0A]'
                                   }`}
                                   style={{ width: `${quotaPercent}%` }}
                                 />
@@ -408,18 +408,18 @@ export function ShopsView({
                             </div>
                           )}
                         </td>
-                        <td className="py-3.5 text-right font-heading font-bold text-xs text-[#101318]">
+                        <td className="py-3.5 text-right font-heading font-bold text-xs text-[#0A0A0A]">
                           {formatINR(gmv)}
                         </td>
-                        <td className="py-3.5 text-right text-gray-400 text-xs">
+                        <td className="py-3.5 text-right text-neutral-400 text-xs">
                           {timeAgo(lastSeen)}
                         </td>
                         <td className="py-3.5 text-right">
                           <span
                             className={`text-[10px] px-2 py-0.5 rounded font-bold uppercase tracking-wider ${
                               plan === 'Pro'
-                                ? 'bg-[#F8F3F0] text-[#D4621A] border border-[#D4621A]/25'
-                                : 'bg-orange-50 text-orange-700 border border-orange-200'
+                                ? 'bg-[#FAFAFA] text-[#0A0A0A] border border-[#0A0A0A]/25'
+                                : 'bg-neutral-100 text-neutral-950 border border-neutral-200'
                             }`}
                           >
                             {plan} TIER
@@ -432,13 +432,13 @@ export function ShopsView({
                                 setSelected360ShopId(shop.id);
                                 setActiveTab('lineage_360');
                               }}
-                              className="px-2.5 py-1 text-[11px] font-bold text-[#D4621A] bg-orange-50 hover:bg-orange-100 rounded-md border border-orange-200 transition-colors"
+                              className="px-2.5 py-1 text-[11px] font-bold text-[#0A0A0A] bg-neutral-100 hover:bg-neutral-100 rounded-md border border-neutral-200 transition-colors"
                             >
                               360° Lineage ↗
                             </button>
                             <button
                               onClick={() => onOpenShopDrawer(shop)}
-                              className="p-1 text-gray-400 hover:text-gray-700 rounded transition-colors"
+                              className="p-1 text-neutral-400 hover:text-neutral-700 rounded transition-colors"
                               title="Open Shop Drawer"
                             >
                               <ChevronRight className="w-4 h-4" />
@@ -459,15 +459,15 @@ export function ShopsView({
       {activeTab === 'lineage_360' && current360Shop && (
         <div className="flex flex-col gap-5">
           {/* Shop Selector Dropdown */}
-          <div className="bg-white p-4 rounded-xl border border-gray-200/80 shadow-xs flex items-center justify-between gap-4 flex-wrap">
+          <div className="bg-white p-4 rounded-xl border border-neutral-200/80 shadow-xs flex items-center justify-between gap-4 flex-wrap">
             <div className="flex items-center gap-3">
-              <span className="text-xs font-bold text-gray-700 uppercase tracking-wider">
+              <span className="text-xs font-bold text-neutral-700 uppercase tracking-wider">
                 Select Store to Audit:
               </span>
               <select
                 value={selected360ShopId}
                 onChange={(e) => setSelected360ShopId(e.target.value)}
-                className="text-xs font-semibold py-1.5 px-3 rounded-lg border border-gray-200 bg-white text-gray-900 focus:border-[#D4621A] outline-none shadow-xs"
+                className="text-xs font-semibold py-1.5 px-3 rounded-lg border border-neutral-200 bg-white text-neutral-900 focus:border-[#0A0A0A] outline-none shadow-xs"
               >
                 {shops.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -480,14 +480,14 @@ export function ShopsView({
             <div className="flex items-center gap-2">
               <button
                 onClick={() => handleWhatsApp(current360Shop.phone || '', current360Shop.name, currentShopBills.length)}
-                className="btn btn-secondary text-xs min-h-[32px] px-3 gap-1.5 text-[#D4621A] border-[#D4621A]/25 hover:bg-[#F8F3F0]"
+                className="btn btn-secondary text-xs min-h-[32px] px-3 gap-1.5 text-[#0A0A0A] border-[#0A0A0A]/25 hover:bg-[#FAFAFA]"
               >
                 <MessageSquare className="w-3.5 h-3.5" />
                 <span>WhatsApp Owner</span>
               </button>
               <button
                 onClick={() => onOpenShopDrawer(current360Shop)}
-                className="btn btn-secondary text-xs min-h-[32px] px-3 gap-1.5 border-gray-300 hover:border-[#D4621A]"
+                className="btn btn-secondary text-xs min-h-[32px] px-3 gap-1.5 border-neutral-300 hover:border-[#0A0A0A]"
               >
                 <span>Open Full Drawer</span>
               </button>
@@ -497,125 +497,125 @@ export function ShopsView({
           {/* 6 Lineage Audit Cards */}
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
             {/* Step 1: Owner Profile */}
-            <div className="bg-white p-5 rounded-xl border border-gray-200/80 shadow-xs flex flex-col justify-between">
+            <div className="bg-white p-5 rounded-xl border border-neutral-200/80 shadow-xs flex flex-col justify-between">
               <div>
-                <div className="text-[10px] font-bold uppercase tracking-wider text-[#D4621A] mb-1">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-[#0A0A0A] mb-1">
                   Step 1: User / Owner Identity
                 </div>
-                <h4 className="text-sm font-bold text-gray-900 m-0 mb-3 flex items-center gap-2">
-                  <User className="w-4 h-4 text-gray-500" />
+                <h4 className="text-sm font-bold text-neutral-900 m-0 mb-3 flex items-center gap-2">
+                  <User className="w-4 h-4 text-neutral-500" />
                   <span>{ownerProfile?.full_name || 'Registered Store Owner'}</span>
                 </h4>
-                <div className="space-y-1.5 text-xs text-gray-600">
-                  <div><strong>Mobile Phone:</strong> <span className="font-mono text-gray-900">+91 {ownerProfile?.phone || current360Shop.phone}</span></div>
-                  <div><strong>Profile UID:</strong> <code className="text-[10px] bg-gray-100 px-1 py-0.5 rounded font-mono">{ownerProfile?.id || ownerMember?.user_id || 'UID-TENANT'}</code></div>
-                  <div><strong>Identity Verified:</strong> <span className="text-[#D4621A] font-semibold">Active Supabase Auth</span></div>
+                <div className="space-y-1.5 text-xs text-neutral-600">
+                  <div><strong>Mobile Phone:</strong> <span className="font-mono text-neutral-900">+91 {ownerProfile?.phone || current360Shop.phone}</span></div>
+                  <div><strong>Profile UID:</strong> <code className="text-[10px] bg-neutral-100 px-1 py-0.5 rounded font-mono">{ownerProfile?.id || ownerMember?.user_id || 'UID-TENANT'}</code></div>
+                  <div><strong>Identity Verified:</strong> <span className="text-[#0A0A0A] font-semibold">Active Supabase Auth</span></div>
                 </div>
               </div>
-              <div className="mt-4 pt-3 border-t border-gray-100 text-[11px] text-gray-400">
+              <div className="mt-4 pt-3 border-t border-neutral-100 text-[11px] text-neutral-400">
                 Created: {formatDate(ownerProfile?.created_at || current360Shop.created_at)}
               </div>
             </div>
 
             {/* Step 2: Shop Entity */}
-            <div className="bg-white p-5 rounded-xl border border-gray-200/80 shadow-xs flex flex-col justify-between">
+            <div className="bg-white p-5 rounded-xl border border-neutral-200/80 shadow-xs flex flex-col justify-between">
               <div>
-                <div className="text-[10px] font-bold uppercase tracking-wider text-[#D4621A] mb-1">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-[#0A0A0A] mb-1">
                   Step 2: Shop Business Entity
                 </div>
-                <h4 className="text-sm font-bold text-gray-900 m-0 mb-3 flex items-center gap-2">
-                  <Store className="w-4 h-4 text-gray-500" />
+                <h4 className="text-sm font-bold text-neutral-900 m-0 mb-3 flex items-center gap-2">
+                  <Store className="w-4 h-4 text-neutral-500" />
                   <span>{current360Shop.name}</span>
                 </h4>
-                <div className="space-y-1.5 text-xs text-gray-600">
-                  <div><strong>Business Type:</strong> <span className="tag bg-gray-100 text-gray-800">{current360Shop.shop_type || 'Retail'}</span></div>
+                <div className="space-y-1.5 text-xs text-neutral-600">
+                  <div><strong>Business Type:</strong> <span className="tag bg-neutral-100 text-neutral-800">{current360Shop.shop_type || 'Retail'}</span></div>
                   <div><strong>Location:</strong> {current360Shop.city || 'India'}, {current360Shop.state || ''}</div>
                   <div><strong>GST Setting:</strong> {current360Shop.gst_enabled ? `${current360Shop.gst_rate || 5}% GST (${current360Shop.gst_number || 'Registered'})` : 'Tax Exempt'}</div>
                   <div><strong>Receipt Printer:</strong> {current360Shop.printer_enabled ? `ESC/POS ${current360Shop.printer_name || '58mm'}` : 'Disabled'}</div>
                 </div>
               </div>
-              <div className="mt-4 pt-3 border-t border-gray-100 text-[11px] text-gray-400">
+              <div className="mt-4 pt-3 border-t border-neutral-100 text-[11px] text-neutral-400">
                 Tenant ID: {current360Shop.id.slice(0, 8)}...
               </div>
             </div>
 
             {/* Step 3: Staff & Access */}
-            <div className="bg-white p-5 rounded-xl border border-gray-200/80 shadow-xs flex flex-col justify-between">
+            <div className="bg-white p-5 rounded-xl border border-neutral-200/80 shadow-xs flex flex-col justify-between">
               <div>
-                <div className="text-[10px] font-bold uppercase tracking-wider text-[#D4621A] mb-1">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-[#0A0A0A] mb-1">
                   Step 3: Staff & Access
                 </div>
-                <h4 className="text-sm font-bold text-gray-900 m-0 mb-3 flex items-center gap-2">
-                  <ShieldCheck className="w-4 h-4 text-gray-500" />
+                <h4 className="text-sm font-bold text-neutral-900 m-0 mb-3 flex items-center gap-2">
+                  <ShieldCheck className="w-4 h-4 text-neutral-500" />
                   <span>{shopStaff.length || 1} Staff Member(s)</span>
                 </h4>
-                <div className="space-y-1.5 text-xs text-gray-600">
+                <div className="space-y-1.5 text-xs text-neutral-600">
                   <div><strong>Active Status:</strong> {shopStaff.filter((s) => s.is_active).length || 1} operator(s)</div>
                   <div><strong>RBAC Roles:</strong> {Array.from(new Set(shopStaff.map((s) => s.role))).join(', ') || 'Owner'}</div>
                   <div><strong>Policy:</strong> 1 Owner locked on Free Tier (100 bills)</div>
                 </div>
               </div>
-              <div className="mt-4 pt-3 border-t border-gray-100 text-[11px] text-[#D4621A] font-semibold flex items-center gap-1">
+              <div className="mt-4 pt-3 border-t border-neutral-100 text-[11px] text-[#0A0A0A] font-semibold flex items-center gap-1">
                 <CheckCircle2 className="w-3.5 h-3.5" /> Multi-Tenant Secured
               </div>
             </div>
 
             {/* Step 4: Catalog & Menu */}
-            <div className="bg-white p-5 rounded-xl border border-gray-200/80 shadow-xs flex flex-col justify-between">
+            <div className="bg-white p-5 rounded-xl border border-neutral-200/80 shadow-xs flex flex-col justify-between">
               <div>
-                <div className="text-[10px] font-bold uppercase tracking-wider text-[#D4621A] mb-1">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-[#0A0A0A] mb-1">
                   Step 4: Catalog & Menu Density
                 </div>
-                <h4 className="text-sm font-bold text-gray-900 m-0 mb-3 flex items-center gap-2">
-                  <FileText className="w-4 h-4 text-gray-500" />
+                <h4 className="text-sm font-bold text-neutral-900 m-0 mb-3 flex items-center gap-2">
+                  <FileText className="w-4 h-4 text-neutral-500" />
                   <span>{currentShopItems.length} Catalog Items</span>
                 </h4>
-                <div className="space-y-1.5 text-xs text-gray-600">
+                <div className="space-y-1.5 text-xs text-neutral-600">
                   <div><strong>Active in Menu:</strong> {currentShopItems.filter((i) => i.is_available).length} items</div>
                   <div><strong>Average Item Price:</strong> {currentShopItems.length ? formatINR(currentShopItems.reduce((acc, i) => acc + Number(i.price || 0), 0) / currentShopItems.length) : '₹0'}</div>
                 </div>
               </div>
-              <div className="mt-4 pt-3 border-t border-gray-100 text-[11px] text-gray-400">
+              <div className="mt-4 pt-3 border-t border-neutral-100 text-[11px] text-neutral-400">
                 Menu taxonomy verified
               </div>
             </div>
 
             {/* Step 5: Billing & Performance */}
-            <div className="bg-white p-5 rounded-xl border border-gray-200/80 shadow-xs flex flex-col justify-between">
+            <div className="bg-white p-5 rounded-xl border border-neutral-200/80 shadow-xs flex flex-col justify-between">
               <div>
-                <div className="text-[10px] font-bold uppercase tracking-wider text-[#D4621A] mb-1">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-[#0A0A0A] mb-1">
                   Step 5: Billing & Revenue
                 </div>
-                <h4 className="text-sm font-bold text-gray-900 m-0 mb-3 flex items-center gap-2">
-                  <DollarSign className="w-4 h-4 text-[#D4621A]" />
-                  <span className="text-[#D4621A] font-bold">{formatINR(currentShopGMV)} GMV</span>
+                <h4 className="text-sm font-bold text-neutral-900 m-0 mb-3 flex items-center gap-2">
+                  <DollarSign className="w-4 h-4 text-[#0A0A0A]" />
+                  <span className="text-[#0A0A0A] font-bold">{formatINR(currentShopGMV)} GMV</span>
                 </h4>
-                <div className="space-y-1.5 text-xs text-gray-600">
+                <div className="space-y-1.5 text-xs text-neutral-600">
                   <div><strong>Completed Invoices:</strong> {currentShopBills.length} orders</div>
                   <div><strong>Average Order Value:</strong> {currentShopBills.length ? formatINR(currentShopGMV / currentShopBills.length) : '₹0'}</div>
                 </div>
               </div>
-              <div className="mt-4 pt-3 border-t border-gray-100 text-[11px] text-gray-400">
+              <div className="mt-4 pt-3 border-t border-neutral-100 text-[11px] text-neutral-400">
                 Live POS billing stream
               </div>
             </div>
 
             {/* Step 6: Subscription & Retention */}
-            <div className="bg-white p-5 rounded-xl border border-gray-200/80 shadow-xs flex flex-col justify-between">
+            <div className="bg-white p-5 rounded-xl border border-neutral-200/80 shadow-xs flex flex-col justify-between">
               <div>
-                <div className="text-[10px] font-bold uppercase tracking-wider text-[#D4621A] mb-1">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-[#0A0A0A] mb-1">
                   Step 6: Subscription & Quota
                 </div>
-                <h4 className="text-sm font-bold text-gray-900 m-0 mb-3 flex items-center gap-2">
-                  <Calendar className="w-4 h-4 text-[#D4621A]" />
+                <h4 className="text-sm font-bold text-neutral-900 m-0 mb-3 flex items-center gap-2">
+                  <Calendar className="w-4 h-4 text-[#0A0A0A]" />
                   <span className="uppercase">{currentSub?.plan || 'FREE TIER (100 LIMIT)'}</span>
                 </h4>
-                <div className="space-y-1.5 text-xs text-gray-600">
+                <div className="space-y-1.5 text-xs text-neutral-600">
                   <div><strong>Bills Used:</strong> {currentShopBills.length} / 100 sales</div>
                   <div><strong>Remaining:</strong> {Math.max(0, 100 - currentShopBills.length)} free sales left</div>
                 </div>
               </div>
-              <div className="mt-4 pt-3 border-t border-gray-100 text-[11px] text-[#D4621A] font-semibold flex items-center gap-1">
+              <div className="mt-4 pt-3 border-t border-neutral-100 text-[11px] text-[#0A0A0A] font-semibold flex items-center gap-1">
                 <CheckCircle2 className="w-3.5 h-3.5" /> Account In Good Standing
               </div>
             </div>

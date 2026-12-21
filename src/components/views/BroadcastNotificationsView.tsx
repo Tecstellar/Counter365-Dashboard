@@ -714,13 +714,13 @@ export function BroadcastNotificationsView({
       {/* ==================== TOP NAVIGATION HEADER ==================== */}
       <div className="crm-panel p-3.5 sm:p-4 flex items-center justify-between flex-wrap gap-3">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-[#EA580C]/10 text-[#EA580C] flex items-center justify-center font-bold">
+          <div className="w-8 h-8 rounded-lg bg-[#0A0A0A]/10 text-[#0A0A0A] flex items-center justify-center font-bold">
             <Radio className="w-4 h-4" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-[#EA580C] animate-pulse" />
-              <h2 className="text-base font-bold text-[#101318] m-0">
+              <span className="w-2 h-2 rounded-full bg-[#0A0A0A] animate-pulse" />
+              <h2 className="text-base font-bold text-[#0A0A0A] m-0">
                 Broadcast &amp; Notification Manager
               </h2>
             </div>
@@ -738,7 +738,7 @@ export function BroadcastNotificationsView({
               onClick={() => setActiveTab('popup')}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-all cursor-pointer ${
                 activeTab === 'popup'
-                  ? 'bg-white text-[#EA580C] shadow-xs'
+                  ? 'bg-white text-[#0A0A0A] shadow-xs'
                   : 'text-neutral-600 hover:text-black'
               }`}
             >
@@ -751,7 +751,7 @@ export function BroadcastNotificationsView({
               onClick={() => setActiveTab('push')}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-all cursor-pointer ${
                 activeTab === 'push'
-                  ? 'bg-white text-[#EA580C] shadow-xs'
+                  ? 'bg-white text-[#0A0A0A] shadow-xs'
                   : 'text-neutral-600 hover:text-black'
               }`}
             >
@@ -764,14 +764,14 @@ export function BroadcastNotificationsView({
               onClick={() => setActiveTab('scheduled')}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-all cursor-pointer ${
                 activeTab === 'scheduled'
-                  ? 'bg-white text-[#EA580C] shadow-xs'
+                  ? 'bg-white text-[#0A0A0A] shadow-xs'
                   : 'text-neutral-600 hover:text-black'
               }`}
             >
               <Clock className="w-3.5 h-3.5" />
               <span>Scheduled Pushes</span>
               {scheduledLedger.length > 0 && (
-                <span className="px-1.5 py-0.2 rounded-full text-[9px] font-mono font-bold bg-[#EA580C] text-white">
+                <span className="px-1.5 py-0.2 rounded-full text-[9px] font-mono font-bold bg-[#0A0A0A] text-white">
                   {scheduledLedger.length}
                 </span>
               )}
@@ -782,7 +782,7 @@ export function BroadcastNotificationsView({
             size="small"
             loading={isLoading}
             onClick={loadData}
-            icon={!isLoading ? <RefreshCw className="w-3.5 h-3.5 text-[#EA580C]" /> : undefined}
+            icon={!isLoading ? <RefreshCw className="w-3.5 h-3.5 text-[#0A0A0A]" /> : undefined}
             title="Refresh Ledger"
           >
             Sync
@@ -802,12 +802,12 @@ export function BroadcastNotificationsView({
                 <div className="text-[10px] font-semibold uppercase tracking-wider text-neutral-500 font-mono">
                   Live Pop-ups &amp; Banners
                 </div>
-                <div className="text-xl font-black text-[#101318] mt-0.5 font-mono">
+                <div className="text-xl font-black text-[#0A0A0A] mt-0.5 font-mono">
                   {metrics.totalPopups}
                 </div>
                 <div className="text-[10px] text-neutral-400">Active across mobile POS</div>
               </div>
-              <div className="w-8 h-8 rounded-lg bg-orange-50 text-[#EA580C] flex items-center justify-center border border-orange-100">
+              <div className="w-8 h-8 rounded-lg bg-neutral-100 text-[#0A0A0A] flex items-center justify-center border border-neutral-200">
                 <Layers className="w-4 h-4" />
               </div>
             </div>
@@ -817,14 +817,14 @@ export function BroadcastNotificationsView({
                 <div className="text-[10px] font-semibold uppercase tracking-wider text-neutral-500 font-mono">
                   Active POS Terminals
                 </div>
-                <div className="text-xl font-black text-[#101318] mt-0.5 font-mono">
+                <div className="text-xl font-black text-[#0A0A0A] mt-0.5 font-mono">
                   {metrics.activeDevices}
                 </div>
                 <div className="text-[10px] text-neutral-400">
                   {deviceTokens.android} Android • {deviceTokens.ios} iOS
                 </div>
               </div>
-              <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center border border-blue-100">
+              <div className="w-8 h-8 rounded-lg bg-neutral-100 text-neutral-800 flex items-center justify-center border border-neutral-200">
                 <Smartphone className="w-4 h-4" />
               </div>
             </div>
@@ -834,15 +834,15 @@ export function BroadcastNotificationsView({
                 <div className="text-[10px] font-semibold uppercase tracking-wider text-neutral-500 font-mono">
                   Screen Views
                 </div>
-                <div className="text-xl font-black text-emerald-600 mt-0.5 font-mono">
+                <div className="text-xl font-black text-neutral-800 mt-0.5 font-mono">
                   {metrics.totalViews}
                 </div>
-                <div className="text-[10px] text-emerald-700 font-medium flex items-center gap-1">
+                <div className="text-[10px] text-neutral-950 font-medium flex items-center gap-1">
                   <Eye className="w-3 h-3" />
                   <span>Impressions logged</span>
                 </div>
               </div>
-              <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-100">
+              <div className="w-8 h-8 rounded-lg bg-neutral-100 text-neutral-800 flex items-center justify-center border border-neutral-200">
                 <Eye className="w-4 h-4" />
               </div>
             </div>
@@ -852,12 +852,12 @@ export function BroadcastNotificationsView({
                 <div className="text-[10px] font-semibold uppercase tracking-wider text-neutral-500 font-mono">
                   Click-Through Rate
                 </div>
-                <div className="text-xl font-black text-[#EA580C] mt-0.5 font-mono">
+                <div className="text-xl font-black text-[#0A0A0A] mt-0.5 font-mono">
                   {metrics.ctr}%
                 </div>
                 <div className="text-[10px] text-neutral-500">{metrics.totalClicks} CTA button taps</div>
               </div>
-              <div className="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center border border-amber-100">
+              <div className="w-8 h-8 rounded-lg bg-neutral-100 text-neutral-800 flex items-center justify-center border border-neutral-200">
                 <MousePointerClick className="w-4 h-4" />
               </div>
             </div>
@@ -869,14 +869,14 @@ export function BroadcastNotificationsView({
             <div className="lg:col-span-7 bg-white rounded-xl shadow-xs border border-neutral-200/80 p-4 flex flex-col">
               <div className="flex items-center justify-between pb-2.5 mb-3 border-b border-neutral-100">
                 <div>
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-[#101318]">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-[#0A0A0A]">
                     Compose In-App Pop-up
                   </h3>
                   <p className="text-[11px] text-neutral-500">
                     Targeted popup or banner for Counter365 mobile &amp; POS terminals
                   </p>
                 </div>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#F8F3F0] text-[#EA580C] border border-[#FED7AA]">
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FAFAFA] text-[#0A0A0A] border border-[#FED7AA]">
                   {placement === 'full_screen' ? 'Full-Screen (~75% coverage)' : 'Banner (~25% area)'}
                 </span>
               </div>
@@ -895,19 +895,19 @@ export function BroadcastNotificationsView({
                     placeholder="e.g. Counter365 Summer Fest - 20% Off on Pro Plan"
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
-                    className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-neutral-200 focus:border-[#EA580C] focus:ring-1 focus:ring-[#EA580C] focus:outline-hidden"
+                    className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-neutral-200 focus:border-[#0A0A0A] focus:ring-1 focus:ring-[#0A0A0A] focus:outline-hidden"
                   />
                 </div>
 
                 {/* 2. Target Audience Dropdown */}
                 <div>
                   <label className="block text-[11px] font-bold text-neutral-700 mb-1">
-                    Target Audience <span className="text-red-500">*</span>
+                    Target Audience <span className="-800">*</span>
                   </label>
                   <select
                     value={audience}
                     onChange={(e) => setAudience(e.target.value)}
-                    className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-neutral-200 focus:border-[#EA580C] focus:outline-hidden bg-white"
+                    className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-neutral-200 focus:border-[#0A0A0A] focus:outline-hidden bg-white"
                   >
                     <option value="all_users">All Users (All active shops)</option>
                     <option value="active_7d">Active users in the last 7 days</option>
@@ -927,7 +927,7 @@ export function BroadcastNotificationsView({
                     <select
                       value={selectedShopId}
                       onChange={(e) => setSelectedShopId(e.target.value)}
-                      className="w-full text-xs p-1.5 rounded-md border border-neutral-200 focus:border-[#EA580C] focus:outline-hidden bg-white"
+                      className="w-full text-xs p-1.5 rounded-md border border-neutral-200 focus:border-[#0A0A0A] focus:outline-hidden bg-white"
                     >
                       {shops.map((s) => (
                         <option key={s.id} value={s.id}>
@@ -947,7 +947,7 @@ export function BroadcastNotificationsView({
                     <select
                       value={targetState}
                       onChange={(e) => setTargetState(e.target.value)}
-                      className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-neutral-200 focus:border-[#EA580C] focus:outline-hidden bg-white"
+                      className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-neutral-200 focus:border-[#0A0A0A] focus:outline-hidden bg-white"
                     >
                       {INDIAN_STATES.map((st) => (
                         <option key={st} value={st}>
@@ -969,7 +969,7 @@ export function BroadcastNotificationsView({
                         placeholder="e.g. Chennai, Madurai, Coimbatore"
                         value={targetCity}
                         onChange={(e) => setTargetCity(e.target.value)}
-                        className="w-full text-xs pl-7 pr-2.5 py-1.5 rounded-lg border border-neutral-200 bg-white focus:border-[#EA580C] focus:outline-hidden"
+                        className="w-full text-xs pl-7 pr-2.5 py-1.5 rounded-lg border border-neutral-200 bg-white focus:border-[#0A0A0A] focus:outline-hidden"
                       />
                     </div>
                   </div>
@@ -984,7 +984,7 @@ export function BroadcastNotificationsView({
                     <select
                       value={placement}
                       onChange={(e: any) => setPlacement(e.target.value)}
-                      className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-neutral-200 focus:border-[#EA580C] focus:outline-hidden bg-white font-medium"
+                      className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-neutral-200 focus:border-[#0A0A0A] focus:outline-hidden bg-white font-medium"
                     >
                       <option value="full_screen">Full-screen popup (~75% screen)</option>
                       <option value="banner">Banner (~25% area)</option>
@@ -1003,7 +1003,7 @@ export function BroadcastNotificationsView({
                           setImages([images[0]]);
                         }
                       }}
-                      className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-neutral-200 focus:border-[#EA580C] focus:outline-hidden bg-white font-medium"
+                      className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-neutral-200 focus:border-[#0A0A0A] focus:outline-hidden bg-white font-medium"
                     >
                       <option value="single">Single Image</option>
                       <option value="carousel">Carousel Multi-image</option>
@@ -1015,7 +1015,7 @@ export function BroadcastNotificationsView({
                 <div className="p-3 rounded-xl border border-neutral-200 bg-neutral-50/70 space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-neutral-800 flex items-center gap-1.5">
-                      <ImageIcon className="w-3.5 h-3.5 text-[#EA580C]" />
+                      <ImageIcon className="w-3.5 h-3.5 text-[#0A0A0A]" />
                       <span>Popup Graphic Images</span>
                     </span>
                     <span className="text-[10px] text-neutral-500 font-mono">
@@ -1049,8 +1049,8 @@ export function BroadcastNotificationsView({
                     }}
                     className={`p-2.5 rounded-lg border-2 border-dashed transition-all flex items-center justify-between gap-2 bg-white ${
                       isDraggingOver
-                        ? 'border-[#EA580C] bg-orange-50/50'
-                        : 'border-neutral-300 hover:border-[#EA580C]'
+                        ? 'border-[#0A0A0A] bg-neutral-100/50'
+                        : 'border-neutral-300 hover:border-[#0A0A0A]'
                     }`}
                   >
                     <div className="flex items-center gap-2.5">
@@ -1080,7 +1080,7 @@ export function BroadcastNotificationsView({
                           onClick={() => setActiveSlideIndex(idx)}
                           className={`relative rounded-md overflow-hidden border-2 aspect-video bg-neutral-900 group cursor-pointer ${
                             activeSlideIndex === idx
-                              ? 'border-[#EA580C] ring-2 ring-[#EA580C]/20'
+                              ? 'border-[#0A0A0A] ring-2 ring-[#0A0A0A]/20'
                               : 'border-neutral-200'
                           }`}
                         >
@@ -1098,7 +1098,7 @@ export function BroadcastNotificationsView({
                               e.stopPropagation();
                               removeImageAt(idx);
                             }}
-                            className="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-red-600 text-white flex items-center justify-center opacity-80 group-hover:opacity-100 cursor-pointer shadow-xs"
+                            className="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-neutral-950 text-white flex items-center justify-center opacity-80 group-hover:opacity-100 cursor-pointer shadow-xs"
                             title="Remove image"
                           >
                             <X className="w-2.5 h-2.5" />
@@ -1109,7 +1109,7 @@ export function BroadcastNotificationsView({
                         <button
                           type="button"
                           onClick={() => fileInputRef.current?.click()}
-                          className="rounded-md border border-dashed border-neutral-300 hover:border-[#EA580C] aspect-video flex flex-col items-center justify-center text-neutral-400 hover:text-[#EA580C] text-[9px] font-bold cursor-pointer bg-white transition-colors"
+                          className="rounded-md border border-dashed border-neutral-300 hover:border-[#0A0A0A] aspect-video flex flex-col items-center justify-center text-neutral-400 hover:text-[#0A0A0A] text-[9px] font-bold cursor-pointer bg-white transition-colors"
                         >
                           <Plus className="w-3.5 h-3.5" />
                           <span>Add</span>
@@ -1126,7 +1126,7 @@ export function BroadcastNotificationsView({
                       type="checkbox"
                       checked={canSkipDismiss}
                       onChange={(e) => setCanSkipDismiss(e.target.checked)}
-                      className="w-3.5 h-3.5 text-[#EA580C] rounded border-neutral-300 focus:ring-[#EA580C] cursor-pointer"
+                      className="w-3.5 h-3.5 text-[#0A0A0A] rounded border-neutral-300 focus:ring-[#0A0A0A] cursor-pointer"
                     />
                     <span className="text-[11px] font-semibold text-neutral-800">
                       User can skip or dismiss
@@ -1138,12 +1138,12 @@ export function BroadcastNotificationsView({
                       type="checkbox"
                       checked={isActive}
                       onChange={(e) => setIsActive(e.target.checked)}
-                      className="w-3.5 h-3.5 text-[#EA580C] rounded border-neutral-300 focus:ring-[#EA580C] cursor-pointer"
+                      className="w-3.5 h-3.5 text-[#0A0A0A] rounded border-neutral-300 focus:ring-[#0A0A0A] cursor-pointer"
                     />
                     <span className="text-[11px] font-bold text-neutral-900 flex items-center gap-1.5">
                       <span
                         className={`w-2 h-2 rounded-full ${
-                          isActive ? 'bg-emerald-500' : 'bg-neutral-300'
+                          isActive ? '-900' : 'bg-neutral-300'
                         }`}
                       />
                       <span>Active status</span>
@@ -1189,7 +1189,7 @@ export function BroadcastNotificationsView({
                       placeholder="e.g. Upgrade to Pro"
                       value={actionLabel}
                       onChange={(e) => setActionLabel(e.target.value)}
-                      className="w-full text-xs px-2 py-1.5 rounded-lg border border-neutral-200 bg-white focus:border-[#EA580C] focus:outline-hidden"
+                      className="w-full text-xs px-2 py-1.5 rounded-lg border border-neutral-200 bg-white focus:border-[#0A0A0A] focus:outline-hidden"
                     />
                   </div>
 
@@ -1202,7 +1202,7 @@ export function BroadcastNotificationsView({
                       placeholder="counter365://upgrade"
                       value={actionDeepLink}
                       onChange={(e) => setActionDeepLink(e.target.value)}
-                      className="w-full text-xs px-2 py-1.5 rounded-lg border border-neutral-200 bg-white focus:border-[#EA580C] focus:outline-hidden font-mono"
+                      className="w-full text-xs px-2 py-1.5 rounded-lg border border-neutral-200 bg-white focus:border-[#0A0A0A] focus:outline-hidden font-mono"
                     />
                   </div>
                 </div>
@@ -1212,7 +1212,7 @@ export function BroadcastNotificationsView({
                   <button
                     type="submit"
                     disabled={isSubmittingPopup || isUploadingImage}
-                    className="w-full py-2.5 px-4 bg-[#EA580C] hover:bg-[#C2410C] text-white font-bold text-xs rounded-xl shadow-xs transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                    className="w-full py-2.5 px-4 bg-[#0A0A0A] hover:bg-[#262626] text-white font-bold text-xs rounded-xl shadow-xs transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
                   >
                     {isSubmittingPopup ? (
                       <>
@@ -1241,32 +1241,32 @@ export function BroadcastNotificationsView({
                     {placement === 'full_screen' ? 'Full-screen (~75% screen)' : 'Banner (~25% area)'}
                   </div>
                 </div>
-                <span className="text-[9px] font-bold text-[#EA580C] uppercase tracking-wider font-mono">
+                <span className="text-[9px] font-bold text-[#0A0A0A] uppercase tracking-wider font-mono">
                   {displayType === 'carousel' ? `Carousel (${images.length} slides)` : 'Single Image'}
                 </span>
               </div>
 
               {/* Smartphone Frame */}
-              <div className="w-[280px] sm:w-[310px] h-[540px] bg-[#181311] rounded-[36px] p-2.5 shadow-2xl border-4 border-neutral-800 relative flex flex-col overflow-hidden isolate z-0">
+              <div className="w-[280px] sm:w-[310px] h-[540px] bg-[#0A0A0A] rounded-[36px] p-2.5 shadow-2xl border-4 border-neutral-800 relative flex flex-col overflow-hidden isolate z-0">
                 {/* Top Speaker / Dynamic Island */}
                 <div className="w-full flex justify-center pb-1.5 pt-0.5 z-20">
                   <div className="w-20 h-3.5 bg-black rounded-full flex items-center justify-between px-2">
                     <span className="w-1.5 h-1.5 rounded-full bg-neutral-800" />
-                    <span className="w-1 h-1 rounded-full bg-blue-500/80" />
+                    <span className="w-1 h-1 rounded-full -900/80" />
                   </div>
                 </div>
 
                 {/* Screen Inner Canvas */}
-                <div className="w-full flex-1 bg-[#F8F3F0] rounded-[24px] overflow-hidden relative flex flex-col font-sans select-none border border-neutral-200/40">
+                <div className="w-full flex-1 bg-[#FAFAFA] rounded-[24px] overflow-hidden relative flex flex-col font-sans select-none border border-neutral-200/40">
                   {/* POS Topbar */}
-                  <div className="bg-[#181311] text-white px-3 py-2 flex items-center justify-between">
+                  <div className="bg-[#0A0A0A] text-white px-3 py-2 flex items-center justify-between">
                     <div className="flex items-center gap-1.5">
-                      <div className="w-4 h-4 rounded-full bg-[#EA580C] flex items-center justify-center text-[9px] font-black">
+                      <div className="w-4 h-4 rounded-full bg-[#0A0A0A] flex items-center justify-center text-[9px] font-black">
                         C
                       </div>
                       <span className="text-[10.5px] font-bold tracking-tight">Counter365 POS</span>
                     </div>
-                    <div className="text-[9px] font-mono text-stone-300">Cart (₹0.00)</div>
+                    <div className="text-[9px] font-mono text-neutral-300">Cart (₹0.00)</div>
                   </div>
 
                   {/* 1. Placement: Property List Banner Mode (~25% area) */}
@@ -1290,7 +1290,7 @@ export function BroadcastNotificationsView({
                           />
                         </div>
                       ) : (
-                        <div className="w-full h-18 bg-gradient-to-r from-[#181311] to-[#EA580C] flex items-center justify-center text-white text-[10px] font-bold">
+                        <div className="w-full h-18 bg-gradient-to-r from-[#0A0A0A] to-[#0A0A0A] flex items-center justify-center text-white text-[10px] font-bold">
                           Banner Preview (Upload image)
                         </div>
                       )}
@@ -1299,7 +1299,7 @@ export function BroadcastNotificationsView({
                         <div className="p-1.5 text-left">
                           <div className="text-[10px] font-bold text-neutral-900 line-clamp-1">{title}</div>
                           {actionLabel && (
-                            <div className="text-[9px] text-[#EA580C] font-semibold mt-0.5">
+                            <div className="text-[9px] text-[#0A0A0A] font-semibold mt-0.5">
                               {actionLabel} &rarr;
                             </div>
                           )}
@@ -1327,7 +1327,7 @@ export function BroadcastNotificationsView({
                       <div className="h-2 bg-neutral-300 rounded w-5/6"></div>
                     </div>
 
-                    <div className="h-7 bg-[#EA580C]/20 border border-[#EA580C]/30 rounded-lg flex items-center justify-center text-[10px] text-neutral-800 font-bold">
+                    <div className="h-7 bg-[#0A0A0A]/20 border border-[#0A0A0A]/30 rounded-lg flex items-center justify-center text-[10px] text-neutral-800 font-bold">
                       + Add New Bill (F1)
                     </div>
                   </div>
@@ -1356,9 +1356,9 @@ export function BroadcastNotificationsView({
                               className="w-full h-full object-cover object-center"
                             />
                           ) : (
-                            <div className="w-full h-full bg-gradient-to-r from-[#181311] via-[#2A1E1A] to-[#EA580C] flex flex-col items-center justify-center text-white gap-1">
-                              <Sparkles className="w-6 h-6 text-[#EA580C]" />
-                              <span className="text-[10px] text-stone-300">Choose image file</span>
+                            <div className="w-full h-full bg-gradient-to-r from-[#0A0A0A] via-[#2A1E1A] to-[#0A0A0A] flex flex-col items-center justify-center text-white gap-1">
+                              <Sparkles className="w-6 h-6 text-[#0A0A0A]" />
+                              <span className="text-[10px] text-neutral-300">Choose image file</span>
                             </div>
                           )}
 
@@ -1402,7 +1402,7 @@ export function BroadcastNotificationsView({
                         {/* Modal Bottom Content: Title & CTA button */}
                         <div className="p-2.5 text-center flex flex-col items-center overflow-y-auto">
                           {targetState !== 'All States' && (
-                            <div className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded-full text-[8.5px] font-bold bg-orange-100 text-[#EA580C] uppercase mb-1">
+                            <div className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded-full text-[8.5px] font-bold bg-neutral-100 text-[#0A0A0A] uppercase mb-1">
                               {targetState}
                             </div>
                           )}
@@ -1418,7 +1418,7 @@ export function BroadcastNotificationsView({
                           {actionLabel && (
                             <button
                               type="button"
-                              className="w-full mt-2 py-1.5 px-2.5 bg-[#EA580C] text-white text-[10px] font-bold rounded-lg shadow-xs flex items-center justify-center gap-1 cursor-pointer"
+                              className="w-full mt-2 py-1.5 px-2.5 bg-[#0A0A0A] text-white text-[10px] font-bold rounded-lg shadow-xs flex items-center justify-center gap-1 cursor-pointer"
                             >
                               <span>{actionLabel}</span>
                               <ExternalLink className="w-2.5 h-2.5" />
@@ -1485,7 +1485,7 @@ export function BroadcastNotificationsView({
                             {b.title || <span className="text-neutral-400 italic">(Untitled Pop-up)</span>}
                           </div>
                           {b.action_label && (
-                            <div className="text-[10px] text-[#EA580C] font-mono mt-0.5 truncate max-w-[180px]">
+                            <div className="text-[10px] text-[#0A0A0A] font-mono mt-0.5 truncate max-w-[180px]">
                               CTA: {b.action_label} &rarr; {b.action_deep_link || 'N/A'}
                             </div>
                           )}
@@ -1512,8 +1512,8 @@ export function BroadcastNotificationsView({
                           <span
                             className={`inline-flex items-center px-1.5 py-0.5 rounded-full text-[9.5px] font-bold uppercase ${
                               b.placement === 'banner'
-                                ? 'bg-blue-100 text-blue-800'
-                                : 'bg-purple-100 text-purple-800'
+                                ? 'bg-neutral-100 text-neutral-950'
+                                : 'bg-neutral-100 text-neutral-950'
                             }`}
                           >
                             {b.placement === 'banner' ? 'Banner' : 'Full-screen'}
@@ -1570,7 +1570,7 @@ export function BroadcastNotificationsView({
                             type="button"
                             onClick={() => handleToggleActive(b)}
                             className={`relative inline-flex h-4.5 w-8 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-hidden ${
-                              b.is_active ? 'bg-[#EA580C]' : 'bg-neutral-300'
+                              b.is_active ? 'bg-[#0A0A0A]' : 'bg-neutral-300'
                             }`}
                             title={b.is_active ? 'Click to turn OFF' : 'Click to turn ON'}
                           >
@@ -1617,7 +1617,7 @@ export function BroadcastNotificationsView({
                             </button>
                             <button
                               onClick={() => handleDeleteBroadcast(b.id, 'pop-up')}
-                              className="p-1 rounded text-red-500 hover:text-red-700 hover:bg-red-50 transition-colors cursor-pointer"
+                              className="p-1 rounded -800 hover:text-neutral-950 hover:bg-neutral-100 transition-colors cursor-pointer"
                               title="Delete Pop-up"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -1655,11 +1655,11 @@ export function BroadcastNotificationsView({
                     onClick={() => setPushSendMode('now')}
                     className={`py-2 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                       pushSendMode === 'now'
-                        ? 'bg-white text-[#EA580C] shadow-xs'
+                        ? 'bg-white text-[#0A0A0A] shadow-xs'
                         : 'text-neutral-600 hover:text-black'
                     }`}
                   >
-                    <Zap className="w-3.5 h-3.5 text-[#EA580C]" />
+                    <Zap className="w-3.5 h-3.5 text-[#0A0A0A]" />
                     <span>Send Immediately</span>
                   </button>
 
@@ -1668,7 +1668,7 @@ export function BroadcastNotificationsView({
                     onClick={() => setPushSendMode('scheduled')}
                     className={`py-2 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                       pushSendMode === 'scheduled'
-                        ? 'bg-[#181311] text-white shadow-xs'
+                        ? 'bg-[#0A0A0A] text-white shadow-xs'
                         : 'text-neutral-600 hover:text-black'
                     }`}
                   >
@@ -1694,12 +1694,12 @@ export function BroadcastNotificationsView({
               <div>
                 <div className="flex items-center justify-between pb-1.5 mb-2 border-b border-neutral-100">
                   <div className="flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                    <span className="w-2 h-2 rounded-full -900 animate-pulse" />
                     <span className="text-xs font-bold text-neutral-900">
                       Counter365 Push Reach &amp; Device Coverage
                     </span>
                   </div>
-                  <span className="text-[10px] font-mono font-bold text-[#EA580C] bg-orange-50 px-2 py-0.5 rounded-full border border-orange-200">
+                  <span className="text-[10px] font-mono font-bold text-[#0A0A0A] bg-neutral-100 px-2 py-0.5 rounded-full border border-neutral-200">
                     {pushReach.reachPercent}% Reachable
                   </span>
                 </div>
@@ -1716,14 +1716,14 @@ export function BroadcastNotificationsView({
                     <div className="text-[9.5px] text-neutral-400">Active accounts</div>
                   </div>
 
-                  <div className="bg-emerald-50/70 p-2 rounded-lg border border-emerald-100">
-                    <div className="text-[10px] font-semibold text-emerald-800 font-mono">
+                  <div className="bg-neutral-100/70 p-2 rounded-lg border border-neutral-200">
+                    <div className="text-[10px] font-semibold text-neutral-950 font-mono">
                       Can Receive Push
                     </div>
-                    <div className="text-lg font-black text-emerald-700 font-mono mt-0.5">
+                    <div className="text-lg font-black text-neutral-950 font-mono mt-0.5">
                       {pushReach.canReceivePush}
                     </div>
-                    <div className="text-[9.5px] text-emerald-600">
+                    <div className="text-[9.5px] text-neutral-800">
                       {pushReach.android} Android • {pushReach.ios} iOS
                     </div>
                   </div>
@@ -1744,7 +1744,7 @@ export function BroadcastNotificationsView({
               <div className="mt-2.5 pt-2 border-t border-neutral-100">
                 <div className="w-full bg-neutral-200 h-1.5 rounded-full overflow-hidden">
                   <div
-                    className="bg-[#EA580C] h-full rounded-full transition-all duration-500"
+                    className="bg-[#0A0A0A] h-full rounded-full transition-all duration-500"
                     style={{ width: `${pushReach.reachPercent}%` }}
                   />
                 </div>
@@ -1756,7 +1756,7 @@ export function BroadcastNotificationsView({
           <div className="bg-white rounded-xl shadow-xs border border-neutral-200/80 p-4">
             <div className="flex items-center justify-between pb-2 mb-3 border-b border-neutral-100">
               <div>
-                <h3 className="text-xs font-bold uppercase tracking-wider text-[#101318]">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-[#0A0A0A]">
                   Compose Push Broadcast
                 </h3>
                 <p className="text-[11px] text-neutral-500">
@@ -1772,7 +1772,7 @@ export function BroadcastNotificationsView({
               {/* 1. Campaign Title (Required) */}
               <div>
                 <label className="block text-[11px] font-bold text-neutral-700 mb-1">
-                  Campaign Title <span className="text-red-500">*</span>
+                  Campaign Title <span className="-800">*</span>
                 </label>
                 <input
                   type="text"
@@ -1780,14 +1780,14 @@ export function BroadcastNotificationsView({
                   placeholder="e.g. Critical Update: Tax Invoice Rule 2026 Live"
                   value={pushTitle}
                   onChange={(e) => setPushTitle(e.target.value)}
-                  className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-neutral-200 focus:border-[#EA580C] focus:ring-1 focus:ring-[#EA580C] focus:outline-hidden"
+                  className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-neutral-200 focus:border-[#0A0A0A] focus:ring-1 focus:ring-[#0A0A0A] focus:outline-hidden"
                 />
               </div>
 
               {/* 2. Notification Message (Required) */}
               <div>
                 <label className="block text-[11px] font-bold text-neutral-700 mb-1">
-                  Message Body <span className="text-red-500">*</span>
+                  Message Body <span className="-800">*</span>
                 </label>
                 <textarea
                   required
@@ -1795,7 +1795,7 @@ export function BroadcastNotificationsView({
                   placeholder="e.g. Your monthly business analytics and GST breakdown reports are ready for download."
                   value={pushMessage}
                   onChange={(e) => setPushMessage(e.target.value)}
-                  className="w-full text-xs p-2 rounded-lg border border-neutral-200 focus:border-[#EA580C] focus:ring-1 focus:ring-[#EA580C] focus:outline-hidden resize-none"
+                  className="w-full text-xs p-2 rounded-lg border border-neutral-200 focus:border-[#0A0A0A] focus:ring-1 focus:ring-[#0A0A0A] focus:outline-hidden resize-none"
                 />
               </div>
 
@@ -1803,12 +1803,12 @@ export function BroadcastNotificationsView({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div>
                   <label className="block text-[11px] font-bold text-neutral-700 mb-1">
-                    Audience Filter <span className="text-red-500">*</span>
+                    Audience Filter <span className="-800">*</span>
                   </label>
                   <select
                     value={pushAudience}
                     onChange={(e) => setPushAudience(e.target.value)}
-                    className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-neutral-200 focus:border-[#EA580C] focus:outline-hidden bg-white"
+                    className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-neutral-200 focus:border-[#0A0A0A] focus:outline-hidden bg-white"
                   >
                     <option value="all_users">All Users ({pushReach.totalRegisteredMembers} registered shops)</option>
                     <option value="active_7d">Active users in the last 7 days</option>
@@ -1881,7 +1881,7 @@ export function BroadcastNotificationsView({
                       <button
                         type="button"
                         onClick={() => setPushImage('')}
-                        className="text-[10px] text-red-500 hover:underline cursor-pointer"
+                        className="text-[10px] -800 hover:underline cursor-pointer"
                       >
                         Remove
                       </button>
@@ -1915,12 +1915,12 @@ export function BroadcastNotificationsView({
 
               {/* 5. Schedule Date & Time Picker (Visible only if pushSendMode === 'scheduled') */}
               {pushSendMode === 'scheduled' && (
-                <div className="p-3 bg-amber-50/70 rounded-xl border border-amber-200 space-y-1.5">
-                  <div className="flex items-center gap-1.5 text-xs font-bold text-amber-900">
-                    <Clock className="w-4 h-4 text-amber-600" />
+                <div className="p-3 bg-neutral-100/70 rounded-xl border border-neutral-200 space-y-1.5">
+                  <div className="flex items-center gap-1.5 text-xs font-bold text-neutral-950">
+                    <Clock className="w-4 h-4 text-neutral-800" />
                     <span>Server Delivery Date &amp; Time</span>
                   </div>
-                  <p className="text-[10.5px] text-amber-800">
+                  <p className="text-[10.5px] text-neutral-950">
                     Select the exact wall-clock time when Counter365 server should trigger this campaign.
                   </p>
                   <input
@@ -1928,7 +1928,7 @@ export function BroadcastNotificationsView({
                     required={pushSendMode === 'scheduled'}
                     value={pushScheduledAt}
                     onChange={(e) => setPushScheduledAt(e.target.value)}
-                    className="w-full text-xs p-2 rounded-lg border border-amber-300 bg-white font-mono"
+                    className="w-full text-xs p-2 rounded-lg border border-neutral-300 bg-white font-mono"
                   />
                 </div>
               )}
@@ -1940,8 +1940,8 @@ export function BroadcastNotificationsView({
                   disabled={isSubmittingPush}
                   className={`w-full py-2.5 px-4 text-white font-bold text-xs rounded-xl shadow-xs transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 ${
                     pushSendMode === 'scheduled'
-                      ? 'bg-[#181311] hover:bg-neutral-900'
-                      : 'bg-[#EA580C] hover:bg-[#C2410C]'
+                      ? 'bg-[#0A0A0A] hover:bg-neutral-900'
+                      : 'bg-[#0A0A0A] hover:bg-[#262626]'
                   }`}
                 >
                   {isSubmittingPush ? (
@@ -2024,7 +2024,7 @@ export function BroadcastNotificationsView({
 
                         {/* Status */}
                         <td className="py-2.5 px-2.5 text-center">
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9.5px] font-bold bg-emerald-100 text-emerald-800">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9.5px] font-bold bg-neutral-100 text-neutral-950">
                             <CheckCircle2 className="w-2.5 h-2.5" />
                             <span>Sent</span>
                           </span>
@@ -2055,7 +2055,7 @@ export function BroadcastNotificationsView({
                             </button>
                             <button
                               onClick={() => handleDeleteBroadcast(b.id, 'notification')}
-                              className="p-1 rounded text-red-500 hover:text-red-700 hover:bg-red-50 transition-colors cursor-pointer"
+                              className="p-1 rounded -800 hover:text-neutral-950 hover:bg-neutral-100 transition-colors cursor-pointer"
                               title="Delete record"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -2078,14 +2078,14 @@ export function BroadcastNotificationsView({
       {activeTab === 'scheduled' && (
         <div className="space-y-4">
           {/* Server Delivery Banner Notice */}
-          <div className="bg-[#181311] text-white rounded-xl p-3.5 flex items-center justify-between flex-wrap gap-2">
+          <div className="bg-[#0A0A0A] text-white rounded-xl p-3.5 flex items-center justify-between flex-wrap gap-2">
             <div className="flex items-center gap-2.5">
-              <div className="w-7 h-7 rounded-lg bg-[#EA580C] text-white flex items-center justify-center font-bold">
+              <div className="w-7 h-7 rounded-lg bg-[#0A0A0A] text-white flex items-center justify-center font-bold">
                 <Clock className="w-4 h-4" />
               </div>
               <div>
                 <div className="text-xs font-bold">Server-Side Scheduled Push Engine</div>
-                <div className="text-[11px] text-stone-300">
+                <div className="text-[11px] text-neutral-300">
                   Scheduled notifications deliver automatically on the server — no need to keep your browser open.
                 </div>
               </div>
@@ -2097,7 +2097,7 @@ export function BroadcastNotificationsView({
                 setPushSendMode('scheduled');
                 setActiveTab('push');
               }}
-              className="px-3 py-1.5 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white font-bold text-xs transition-colors cursor-pointer flex items-center gap-1.5"
+              className="px-3 py-1.5 rounded-lg bg-[#0A0A0A] hover:bg-[#262626] text-white font-bold text-xs transition-colors cursor-pointer flex items-center gap-1.5"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Schedule New Push</span>
@@ -2110,7 +2110,7 @@ export function BroadcastNotificationsView({
             <div className="flex items-center justify-between pb-3 mb-3 border-b border-neutral-100 flex-wrap gap-2.5">
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="text-xs font-bold text-neutral-700 flex items-center gap-1">
-                  <Filter className="w-3.5 h-3.5 text-[#EA580C]" />
+                  <Filter className="w-3.5 h-3.5 text-[#0A0A0A]" />
                   <span>Filter by:</span>
                 </span>
 
@@ -2132,7 +2132,7 @@ export function BroadcastNotificationsView({
                     onClick={() => setScheduledStatusFilter('pending')}
                     className={`px-2.5 py-1 rounded text-[11px] font-bold transition-all cursor-pointer ${
                       scheduledStatusFilter === 'pending'
-                        ? 'bg-white text-amber-700 shadow-2xs'
+                        ? 'bg-white text-neutral-950 shadow-2xs'
                         : 'text-neutral-500 hover:text-black'
                     }`}
                   >
@@ -2143,7 +2143,7 @@ export function BroadcastNotificationsView({
                     onClick={() => setScheduledStatusFilter('sending')}
                     className={`px-2.5 py-1 rounded text-[11px] font-bold transition-all cursor-pointer ${
                       scheduledStatusFilter === 'sending'
-                        ? 'bg-white text-blue-700 shadow-2xs'
+                        ? 'bg-white text-neutral-950 shadow-2xs'
                         : 'text-neutral-500 hover:text-black'
                     }`}
                   >
@@ -2154,7 +2154,7 @@ export function BroadcastNotificationsView({
                     onClick={() => setScheduledStatusFilter('sent')}
                     className={`px-2.5 py-1 rounded text-[11px] font-bold transition-all cursor-pointer ${
                       scheduledStatusFilter === 'sent'
-                        ? 'bg-white text-emerald-700 shadow-2xs'
+                        ? 'bg-white text-neutral-950 shadow-2xs'
                         : 'text-neutral-500 hover:text-black'
                     }`}
                   >
@@ -2242,17 +2242,17 @@ export function BroadcastNotificationsView({
                           {/* Status */}
                           <td className="py-2.5 px-3 text-center">
                             {b.status === 'scheduled' ? (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9.5px] font-bold bg-amber-100 text-amber-800">
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9.5px] font-bold bg-neutral-100 text-neutral-950">
                                 <Clock className="w-2.5 h-2.5" />
                                 <span>Pending</span>
                               </span>
                             ) : b.status === 'sent' ? (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9.5px] font-bold bg-emerald-100 text-emerald-800">
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9.5px] font-bold bg-neutral-100 text-neutral-950">
                                 <CheckCircle2 className="w-2.5 h-2.5" />
                                 <span>Sent</span>
                               </span>
                             ) : (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9.5px] font-bold bg-blue-100 text-blue-800">
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9.5px] font-bold bg-neutral-100 text-neutral-950">
                                 <RefreshCw className="w-2.5 h-2.5 animate-spin" />
                                 <span>Sending</span>
                               </span>
@@ -2285,11 +2285,11 @@ export function BroadcastNotificationsView({
                           {/* Send Or Failed */}
                           <td className="py-2.5 px-3 text-center font-mono text-[10.5px]">
                             {b.status === 'sent' ? (
-                              <span className="text-emerald-700 font-bold">
+                              <span className="text-neutral-950 font-bold">
                                 {pushReach.canReceivePush} Sent / 0 Failed
                               </span>
                             ) : (
-                              <span className="text-amber-700 font-medium">
+                              <span className="text-neutral-950 font-medium">
                                 0 / {pushReach.canReceivePush} Sent
                               </span>
                             )}
@@ -2312,7 +2312,7 @@ export function BroadcastNotificationsView({
                               </button>
                               <button
                                 onClick={() => handleDeleteBroadcast(b.id, 'scheduled push')}
-                                className="p-1 rounded text-red-500 hover:text-red-700 hover:bg-red-50 transition-colors cursor-pointer"
+                                className="p-1 rounded -800 hover:text-neutral-950 hover:bg-neutral-100 transition-colors cursor-pointer"
                                 title="Delete Scheduled Push"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
@@ -2336,7 +2336,7 @@ export function BroadcastNotificationsView({
           <div className="w-full max-w-2xl bg-white rounded-2xl shadow-2xl border border-neutral-200 overflow-hidden flex flex-col max-h-[90vh]">
             <div className="px-5 py-3 border-b border-neutral-100 flex items-center justify-between bg-neutral-50/50 shrink-0">
               <h3 className="text-xs font-bold text-neutral-900 flex items-center gap-2">
-                <Edit3 className="w-4 h-4 text-[#EA580C]" />
+                <Edit3 className="w-4 h-4 text-[#0A0A0A]" />
                 <span>Edit In-App Pop-up</span>
               </h3>
               <button
@@ -2355,7 +2355,7 @@ export function BroadcastNotificationsView({
                   type="text"
                   value={editTitle}
                   onChange={(e) => setEditTitle(e.target.value)}
-                  className="w-full text-xs p-2 rounded-lg border border-neutral-200 focus:border-[#EA580C] focus:outline-hidden"
+                  className="w-full text-xs p-2 rounded-lg border border-neutral-200 focus:border-[#0A0A0A] focus:outline-hidden"
                 />
               </div>
 
@@ -2441,7 +2441,7 @@ export function BroadcastNotificationsView({
                         <button
                           type="button"
                           onClick={() => setEditImages((prev) => prev.filter((_, idx) => idx !== i))}
-                          className="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-red-600 text-white flex items-center justify-center cursor-pointer"
+                          className="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-neutral-950 text-white flex items-center justify-center cursor-pointer"
                           title="Remove slide"
                         >
                           <X className="w-2.5 h-2.5" />
@@ -2458,7 +2458,7 @@ export function BroadcastNotificationsView({
                     type="checkbox"
                     checked={editCanSkip}
                     onChange={(e) => setEditCanSkip(e.target.checked)}
-                    className="w-3.5 h-3.5 text-[#EA580C] rounded"
+                    className="w-3.5 h-3.5 text-[#0A0A0A] rounded"
                   />
                   <span className="text-xs font-medium text-neutral-800">User can skip or dismiss</span>
                 </label>
@@ -2468,7 +2468,7 @@ export function BroadcastNotificationsView({
                     type="checkbox"
                     checked={editIsActive}
                     onChange={(e) => setEditIsActive(e.target.checked)}
-                    className="w-3.5 h-3.5 text-[#EA580C] rounded"
+                    className="w-3.5 h-3.5 text-[#0A0A0A] rounded"
                   />
                   <span className="text-xs font-bold text-neutral-900">Active Status</span>
                 </label>
@@ -2529,7 +2529,7 @@ export function BroadcastNotificationsView({
                 type="button"
                 onClick={handleSaveEdit}
                 disabled={isSavingEdit}
-                className="px-4 py-1.5 rounded-lg text-xs font-bold bg-[#EA580C] hover:bg-[#C2410C] text-white shadow-xs cursor-pointer flex items-center gap-1.5"
+                className="px-4 py-1.5 rounded-lg text-xs font-bold bg-[#0A0A0A] hover:bg-[#262626] text-white shadow-xs cursor-pointer flex items-center gap-1.5"
               >
                 {isSavingEdit && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
                 <span>Save Changes</span>
@@ -2545,7 +2545,7 @@ export function BroadcastNotificationsView({
           <div className="w-full max-w-2xl bg-white rounded-2xl shadow-2xl border border-neutral-200 overflow-hidden flex flex-col max-h-[90vh]">
             <div className="px-5 py-3 border-b border-neutral-100 flex items-center justify-between bg-neutral-50/50 shrink-0">
               <h3 className="text-xs font-bold text-neutral-900 flex items-center gap-2">
-                <Edit3 className="w-4 h-4 text-[#EA580C]" />
+                <Edit3 className="w-4 h-4 text-[#0A0A0A]" />
                 <span>Edit Scheduled Push Notification</span>
               </h3>
               <button
@@ -2591,7 +2591,7 @@ export function BroadcastNotificationsView({
                   type="text"
                   value={editSchedTitle}
                   onChange={(e) => setEditSchedTitle(e.target.value)}
-                  className="w-full text-xs p-2 rounded-lg border border-neutral-200 focus:border-[#EA580C] focus:outline-hidden"
+                  className="w-full text-xs p-2 rounded-lg border border-neutral-200 focus:border-[#0A0A0A] focus:outline-hidden"
                 />
               </div>
 
@@ -2601,7 +2601,7 @@ export function BroadcastNotificationsView({
                   rows={2}
                   value={editSchedMessage}
                   onChange={(e) => setEditSchedMessage(e.target.value)}
-                  className="w-full text-xs p-2 rounded-lg border border-neutral-200 focus:border-[#EA580C] focus:outline-hidden resize-none"
+                  className="w-full text-xs p-2 rounded-lg border border-neutral-200 focus:border-[#0A0A0A] focus:outline-hidden resize-none"
                 />
               </div>
 
@@ -2662,7 +2662,7 @@ export function BroadcastNotificationsView({
                 type="button"
                 onClick={handleSaveScheduledEdit}
                 disabled={isSavingSchedEdit}
-                className="px-4 py-1.5 rounded-lg text-xs font-bold bg-[#EA580C] hover:bg-[#C2410C] text-white shadow-xs cursor-pointer flex items-center gap-1.5"
+                className="px-4 py-1.5 rounded-lg text-xs font-bold bg-[#0A0A0A] hover:bg-[#262626] text-white shadow-xs cursor-pointer flex items-center gap-1.5"
               >
                 {isSavingSchedEdit && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
                 <span>Save Changes</span>

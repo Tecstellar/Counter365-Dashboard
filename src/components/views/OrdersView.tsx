@@ -124,7 +124,7 @@ export function OrdersView({
       <div className="grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-[14px]">
         <div className="bg-white rounded-[8px] shadow-sm p-[14px_16px] flex flex-col gap-1 border border-[var(--color-divider)]">
           <div className="card-kicker">ORDERS — {period.toUpperCase()}</div>
-          <div className="font-heading text-[30px] font-bold leading-none text-[#101318]">
+          <div className="font-heading text-[30px] font-bold leading-none text-[#0A0A0A]">
             {ordersCount.toLocaleString('en-IN')}
           </div>
           <div className="text-[11px] text-black/50">
@@ -134,7 +134,7 @@ export function OrdersView({
 
         <div className="bg-white rounded-[8px] shadow-sm p-[14px_16px] flex flex-col gap-1 border border-[var(--color-divider)]">
           <div className="card-kicker">AVERAGE BILL</div>
-          <div className="font-heading text-[30px] font-bold leading-none text-[#101318]">
+          <div className="font-heading text-[30px] font-bold leading-none text-[#0A0A0A]">
             {formatINR(avgBill)}
           </div>
           <div className="text-[11px] text-black/50">
@@ -144,7 +144,7 @@ export function OrdersView({
 
         <div className="bg-white rounded-[8px] shadow-sm p-[14px_16px] flex flex-col gap-1 border border-[var(--color-divider)]">
           <div className="card-kicker">ITEMS IN CATALOGS</div>
-          <div className="font-heading text-[30px] font-bold leading-none text-[#101318]">
+          <div className="font-heading text-[30px] font-bold leading-none text-[#0A0A0A]">
             {menuItems.length}
           </div>
           <div className="text-[11px] text-black/50">
@@ -154,7 +154,7 @@ export function OrdersView({
 
         <div className="bg-white rounded-[8px] shadow-sm p-[14px_16px] flex flex-col gap-1 border border-[var(--color-divider)]">
           <div className="card-kicker">GMV — {period.toUpperCase()}</div>
-          <div className="font-heading text-[30px] font-bold leading-none text-[#D4621A]">
+          <div className="font-heading text-[30px] font-bold leading-none text-[#0A0A0A]">
             {formatLakhs(gmvTotal)}
           </div>
           <div className="text-[11px] text-black/50">
@@ -167,20 +167,20 @@ export function OrdersView({
       <div className="grid grid-cols-[repeat(auto-fit,minmax(330px,1fr))] gap-[18px] items-start">
         {/* Payment mode split */}
         <div className="bg-white rounded-[8px] shadow-sm p-[18px] border border-[var(--color-divider)]">
-          <h3 className="m-0 mb-3 text-[15px] font-bold text-[#101318]">
+          <h3 className="m-0 mb-3 text-[15px] font-bold text-[#0A0A0A]">
             Payment mode split — all orders
           </h3>
 
           {/* Segmented Progress Bar */}
-          <div className="flex h-[22px] rounded-[3px] overflow-hidden bg-gray-100">
-            <div style={{ width: `${cashPct}%` }} className="bg-[#101318]" title={`Cash: ${cashPct}%`} />
-            <div style={{ width: `${upiPct}%` }} className="bg-[#D4621A]" title={`UPI/GPay: ${upiPct}%`} />
-            <div style={{ width: `${pendingPct}%` }} className="bg-[#FDBA74]" title={`Pending: ${pendingPct}%`} />
+          <div className="flex h-[22px] rounded-[3px] overflow-hidden bg-neutral-100">
+            <div style={{ width: `${cashPct}%` }} className="bg-[#0A0A0A]" title={`Cash: ${cashPct}%`} />
+            <div style={{ width: `${upiPct}%` }} className="bg-[#0A0A0A]" title={`UPI/GPay: ${upiPct}%`} />
+            <div style={{ width: `${pendingPct}%` }} className="bg-[#A3A3A3]" title={`Pending: ${pendingPct}%`} />
           </div>
 
           <div className="flex flex-col gap-2 mt-3.5">
             <div className="flex items-center gap-2.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#101318] flex-none" />
+              <span className="w-2.5 h-2.5 rounded-full bg-[#0A0A0A] flex-none" />
               <span className="text-[13px] font-medium flex-1">Cash</span>
               <span className="text-[11px] text-black/50">{cashPct}%</span>
               <span className="font-heading text-[13px] font-bold w-20 text-right">
@@ -189,7 +189,7 @@ export function OrdersView({
             </div>
 
             <div className="flex items-center gap-2.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#D4621A] flex-none" />
+              <span className="w-2.5 h-2.5 rounded-full bg-[#0A0A0A] flex-none" />
               <span className="text-[13px] font-medium flex-1">GPay / UPI</span>
               <span className="text-[11px] text-black/50">{upiPct}%</span>
               <span className="font-heading text-[13px] font-bold w-20 text-right">
@@ -198,7 +198,7 @@ export function OrdersView({
             </div>
 
             <div className="flex items-center gap-2.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#FDBA74] flex-none" />
+              <span className="w-2.5 h-2.5 rounded-full bg-[#A3A3A3] flex-none" />
               <span className="text-[13px] font-medium flex-1">Payment pending</span>
               <span className="text-[11px] text-black/50">{pendingPct}%</span>
               <span className="font-heading text-[13px] font-bold w-20 text-right">
@@ -210,14 +210,14 @@ export function OrdersView({
           {/* Pending Outstanding Banner */}
           <div className="border-t border-[var(--color-divider)] mt-3.5 pt-3 flex items-baseline">
             <div>
-              <div className="font-heading text-[12px] font-bold tracking-wider uppercase text-[#101318]">
+              <div className="font-heading text-[12px] font-bold tracking-wider uppercase text-[#0A0A0A]">
                 PENDING OUTSTANDING
               </div>
               <div className="text-[11px] text-black/50">
                 across {pendingShopsCount} shops
               </div>
             </div>
-            <div className="ml-auto font-heading text-[24px] font-bold text-[#D4621A]">
+            <div className="ml-auto font-heading text-[24px] font-bold text-[#0A0A0A]">
               {formatINR(pendingGmv)}
             </div>
           </div>
@@ -225,7 +225,7 @@ export function OrdersView({
 
         {/* Catalog Across Platform */}
         <div className="bg-white rounded-[8px] shadow-sm p-[18px] border border-[var(--color-divider)]">
-          <h3 className="m-0 mb-3 text-[15px] font-bold text-[#101318]">
+          <h3 className="m-0 mb-3 text-[15px] font-bold text-[#0A0A0A]">
             Catalog across the platform
           </h3>
 
@@ -242,14 +242,14 @@ export function OrdersView({
               <tbody>
                 {catalogRows.map((c) => (
                   <tr key={c.type}>
-                    <td className="font-medium text-[#101318]">{c.type}</td>
-                    <td className="text-right font-heading font-semibold text-[#101318]">
+                    <td className="font-medium text-[#0A0A0A]">{c.type}</td>
+                    <td className="text-right font-heading font-semibold text-[#0A0A0A]">
                       {c.items}
                     </td>
                     <td className="text-right text-black/50 text-[12px]">
                       {c.cats} {c.cats === 1 ? 'cat' : 'cats'}
                     </td>
-                    <td className="text-right font-heading font-semibold text-[#101318]">
+                    <td className="text-right font-heading font-semibold text-[#0A0A0A]">
                       {formatINR(c.avg)}
                     </td>
                   </tr>
@@ -267,7 +267,7 @@ export function OrdersView({
       {/* Live Recent Orders Table */}
       <div className="bg-white rounded-[8px] shadow-sm p-[18px] border border-[var(--color-divider)]">
         <div className="flex items-baseline">
-          <h3 className="m-0 text-[15px] font-bold text-[#101318]">
+          <h3 className="m-0 text-[15px] font-bold text-[#0A0A0A]">
             Recent orders
           </h3>
           <span className="text-[11px] text-black/50 ml-auto">
@@ -299,12 +299,12 @@ export function OrdersView({
                   <tr
                     key={r.id}
                     onClick={() => r.shop && onOpenShopDrawer(r.shop)}
-                    className={r.shop ? 'cursor-pointer hover:bg-[#F8F3F0]/50 transition-colors' : ''}
+                    className={r.shop ? 'cursor-pointer hover:bg-[#FAFAFA]/50 transition-colors' : ''}
                   >
-                    <td className="font-heading font-bold text-[13.5px] text-[#101318]">
+                    <td className="font-heading font-bold text-[13.5px] text-[#0A0A0A]">
                       {r.billNumber}
                     </td>
-                    <td className="font-medium text-[#101318]">{r.shopName}</td>
+                    <td className="font-medium text-[#0A0A0A]">{r.shopName}</td>
                     <td className="text-black/60 text-[12px] max-w-[260px] truncate">
                       {r.items}
                     </td>
@@ -312,16 +312,16 @@ export function OrdersView({
                       <span
                         className={`tag ${
                           r.mode === 'PENDING'
-                            ? 'bg-[#F8F3F0] text-[#C2410C] border border-[#FED7AA]'
+                            ? 'bg-[#FAFAFA] text-[#262626] border border-[#FED7AA]'
                             : r.mode === 'CASH'
-                            ? 'bg-[#101318] text-white'
-                            : 'bg-[#F8F3F0] text-[#D4621A] border border-[#FED7AA]'
+                            ? 'bg-[#0A0A0A] text-white'
+                            : 'bg-[#FAFAFA] text-[#0A0A0A] border border-[#FED7AA]'
                         }`}
                       >
                         {r.mode}
                       </span>
                     </td>
-                    <td className="text-right font-heading font-semibold text-[#101318]">
+                    <td className="text-right font-heading font-semibold text-[#0A0A0A]">
                       {formatINR(r.amount)}
                     </td>
                     <td className="text-right text-black/50 text-[12px]">

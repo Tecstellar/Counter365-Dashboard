@@ -62,7 +62,7 @@ export async function GET(request: NextRequest) {
   <title>Payment Successful - Counter365</title>
   <style>
     body {
-      background-color: #0F172A;
+      background-color: #0A0A0A;
       color: #FFFFFF;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       display: flex;
@@ -78,7 +78,8 @@ export async function GET(request: NextRequest) {
       width: 64px;
       height: 64px;
       border-radius: 50%;
-      background: #10B981;
+      background: #FFFFFF;
+      color: #0A0A0A;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -87,8 +88,8 @@ export async function GET(request: NextRequest) {
     }
     .btn {
       margin-top: 24px;
-      background: #10B981;
-      color: #FFFFFF;
+      background: #FFFFFF;
+      color: #0A0A0A;
       font-size: 16px;
       font-weight: 700;
       padding: 14px 28px;
@@ -101,7 +102,7 @@ export async function GET(request: NextRequest) {
 <body>
   <div class="check-icon">&#10003;</div>
   <h2 style="margin: 0 0 8px 0;">Payment Successful!</h2>
-  <p style="color: #94A3B8; margin: 0 0 16px 0;">Your subscription is now active. Returning to Counter365 app...</p>
+  <p style="color: #A3A3A3; margin: 0 0 16px 0;">Your subscription is now active. Returning to Counter365 app...</p>
   <a id="app_link" class="btn" href="counter365://payment-return?order_id=${encodeURIComponent(orderId)}">Open Counter365 App</a>
 
   <script>

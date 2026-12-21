@@ -396,15 +396,15 @@ export const ShopStaffView: React.FC<ShopStaffViewProps> = ({
         <div
           className={`p-3.5 rounded-xl border text-xs font-semibold flex items-center justify-between shadow-md transition-all ${
             feedbackMessage.type === 'success'
-              ? 'bg-[#D4621A]/15 text-black border-[#D4621A]/30'
-              : 'bg-[#D4621A]/10 text-black border-[#D4621A]/25'
+              ? 'bg-[#0A0A0A]/15 text-black border-[#0A0A0A]/30'
+              : 'bg-[#0A0A0A]/10 text-black border-[#0A0A0A]/25'
           }`}
         >
           <div className="flex items-center gap-2">
             {feedbackMessage.type === 'success' ? (
-              <CheckCircle2 className="w-4 h-4 text-[#D4621A]" />
+              <CheckCircle2 className="w-4 h-4 text-[#0A0A0A]" />
             ) : (
-              <AlertTriangle className="w-4 h-4 text-[#D4621A]" />
+              <AlertTriangle className="w-4 h-4 text-[#0A0A0A]" />
             )}
             <span>{feedbackMessage.text}</span>
           </div>
@@ -462,13 +462,13 @@ export const ShopStaffView: React.FC<ShopStaffViewProps> = ({
           <div className="flex flex-1 flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
             {/* Search */}
             <div className="relative flex-1 min-w-[200px]">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-3.5 h-3.5 text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search staff by name, phone, shop, or role..."
-                className="w-full pl-9 pr-3 py-1.5 text-xs rounded-lg border border-slate-200 bg-slate-50/70 text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#D4621A] focus:bg-white transition-all"
+                className="w-full pl-9 pr-3 py-1.5 text-xs rounded-lg border border-neutral-200 bg-neutral-50/70 text-neutral-900 placeholder-slate-400 focus:outline-none focus:border-[#0A0A0A] focus:bg-white transition-all"
               />
             </div>
 
@@ -477,7 +477,7 @@ export const ShopStaffView: React.FC<ShopStaffViewProps> = ({
               <select
                 value={selectedShopFilter}
                 onChange={(e) => setSelectedShopFilter(e.target.value)}
-                className="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-200 bg-slate-50/70 text-slate-800 focus:outline-none focus:border-[#D4621A] transition-all"
+                className="w-full px-3 py-1.5 text-xs rounded-lg border border-neutral-200 bg-neutral-50/70 text-neutral-800 focus:outline-none focus:border-[#0A0A0A] transition-all"
               >
                 <option value="all">All Shops ({shops.length})</option>
                 {shops.map((s) => (
@@ -493,7 +493,7 @@ export const ShopStaffView: React.FC<ShopStaffViewProps> = ({
               <select
                 value={inviteStatusFilter}
                 onChange={(e) => setInviteStatusFilter(e.target.value)}
-                className="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-200 bg-slate-50/70 text-slate-800 focus:outline-none focus:border-[#D4621A] transition-all"
+                className="w-full px-3 py-1.5 text-xs rounded-lg border border-neutral-200 bg-neutral-50/70 text-neutral-800 focus:outline-none focus:border-[#0A0A0A] transition-all"
               >
                 <option value="all">All Invite Statuses</option>
                 <option value="active">App Active</option>
@@ -532,7 +532,7 @@ export const ShopStaffView: React.FC<ShopStaffViewProps> = ({
             {SHOW_STAFF_ADMIN && (
               <button
                 onClick={handleOpenAdd}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#D4621A] text-white hover:bg-[#bf5312] text-xs font-semibold transition-all shadow-xs cursor-pointer"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0A0A0A] text-white hover:bg-[#262626] text-xs font-semibold transition-all shadow-xs cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5 text-white" />
                 <span>Add Staff</span>
@@ -543,13 +543,13 @@ export const ShopStaffView: React.FC<ShopStaffViewProps> = ({
       </div>
 
       {/* Shops / Staff Table */}
-      <div className="rounded-2xl border border-[#E5E7EB] bg-white shadow-xs overflow-hidden">
-        <div className="p-4 border-b border-gray-100 flex items-center justify-between">
+      <div className="rounded-2xl border border-[#E5E5E5] bg-white shadow-xs overflow-hidden">
+        <div className="p-4 border-b border-neutral-100 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Store className="w-4 h-4 text-[#D4621A]" />
-            <h3 className="text-sm font-bold text-gray-900 m-0">Shops</h3>
+            <Store className="w-4 h-4 text-[#0A0A0A]" />
+            <h3 className="text-sm font-bold text-neutral-900 m-0">Shops</h3>
           </div>
-          <span className="text-xs text-gray-500 font-mono">
+          <span className="text-xs text-neutral-500 font-mono">
             {filteredStaff.length} staff members across shops
           </span>
         </div>
@@ -600,13 +600,13 @@ export const ShopStaffView: React.FC<ShopStaffViewProps> = ({
                       {/* Staff Member Column */}
                       <td className="py-3.5 px-4 font-medium text-neutral-900">
                         <div className="flex items-center gap-3">
-                          <div className="w-8 h-8 rounded-full bg-[#D4621A]/10 text-[#D4621A] flex items-center justify-center font-bold text-xs uppercase shrink-0 border border-[#D4621A]/20">
+                          <div className="w-8 h-8 rounded-full bg-[#0A0A0A]/10 text-[#0A0A0A] flex items-center justify-center font-bold text-xs uppercase shrink-0 border border-[#0A0A0A]/20">
                             {st.name.charAt(0)}
                           </div>
                           <div>
                             <div className="font-bold text-neutral-900 flex items-center gap-1.5">
                               <span>{st.name}</span>
-                              <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-gray-100 text-gray-700 border border-gray-200">
+                              <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-neutral-100 text-neutral-700 border border-neutral-200">
                                 {roleFormatted}
                               </span>
                             </div>
@@ -623,9 +623,9 @@ export const ShopStaffView: React.FC<ShopStaffViewProps> = ({
                           <div>
                             <button
                               onClick={() => handleSelectShop && handleSelectShop(st.shop!)}
-                              className="font-bold text-black hover:text-[#D4621A] hover:underline flex items-center gap-1 text-left cursor-pointer"
+                              className="font-bold text-black hover:text-[#0A0A0A] hover:underline flex items-center gap-1 text-left cursor-pointer"
                             >
-                              <Store className="w-3.5 h-3.5 text-[#D4621A] shrink-0" />
+                              <Store className="w-3.5 h-3.5 text-[#0A0A0A] shrink-0" />
                               <span>{st.shop.name}</span>
                               <SubscriptionStatusIcon
                                 state={getShopSubscriptionState(st.shop.id, subscriptions, st.shop)}
@@ -652,7 +652,7 @@ export const ShopStaffView: React.FC<ShopStaffViewProps> = ({
                               className="text-neutral-400 hover:text-neutral-700 p-0.5 rounded cursor-pointer transition-colors"
                             >
                               {copiedPhoneId === st.id ? (
-                                <Check className="w-3.5 h-3.5 text-emerald-600" />
+                                <Check className="w-3.5 h-3.5 text-neutral-800" />
                               ) : (
                                 <Copy className="w-3.5 h-3.5" />
                               )}
@@ -667,13 +667,13 @@ export const ShopStaffView: React.FC<ShopStaffViewProps> = ({
                       <td className="py-3.5 px-4">
                         <div className="space-y-1">
                           {isAppActive ? (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-[#D4621A] text-white shadow-2xs">
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-[#0A0A0A] text-white shadow-2xs">
                               <Smartphone className="w-3 h-3 text-white" />
                               <span>App Active</span>
                             </span>
                           ) : isInvited ? (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-[#D4621A]/15 text-[#D4621A] border border-[#D4621A]/30">
-                              <MessageCircle className="w-3 h-3 text-[#D4621A]" />
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-[#0A0A0A]/15 text-[#0A0A0A] border border-[#0A0A0A]/30">
+                              <MessageCircle className="w-3 h-3 text-[#0A0A0A]" />
                               <span>Invited</span>
                             </span>
                           ) : (
@@ -697,7 +697,7 @@ export const ShopStaffView: React.FC<ShopStaffViewProps> = ({
                             onClick={() => handleToggleActive(st)}
                             title={`Click to ${st.is_active ? 'deactivate' : 'activate'} this staff member`}
                             className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                              st.is_active ? 'bg-[#D4621A]' : 'bg-neutral-300'
+                              st.is_active ? 'bg-[#0A0A0A]' : 'bg-neutral-300'
                             }`}
                           >
                             <span
@@ -720,9 +720,9 @@ export const ShopStaffView: React.FC<ShopStaffViewProps> = ({
                       <td className="py-3.5 px-4">
                         <button
                           onClick={() => setPermissionModalStaff(st)}
-                          className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-neutral-200 hover:border-[#D4621A] hover:bg-[#D4621A]/5 text-neutral-800 transition-all cursor-pointer group"
+                          className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-neutral-200 hover:border-[#0A0A0A] hover:bg-[#0A0A0A]/5 text-neutral-800 transition-all cursor-pointer group"
                         >
-                          <Shield className="w-3.5 h-3.5 text-[#D4621A] group-hover:scale-110 transition-transform" />
+                          <Shield className="w-3.5 h-3.5 text-[#0A0A0A] group-hover:scale-110 transition-transform" />
                           <span className="font-bold font-mono text-[11px]">
                             {grantedCount}/8 Modules
                           </span>
@@ -739,7 +739,7 @@ export const ShopStaffView: React.FC<ShopStaffViewProps> = ({
                           <button
                             onClick={() => handleSendWhatsAppInvite(st)}
                             title="Send/Resend App Invite via WhatsApp"
-                            className="p-1.5 rounded-lg text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition-colors cursor-pointer"
+                            className="p-1.5 rounded-lg text-neutral-950 bg-neutral-100 hover:bg-neutral-100 border border-neutral-200 transition-colors cursor-pointer"
                           >
                             <MessageCircle className="w-3.5 h-3.5" />
                           </button>
@@ -757,7 +757,7 @@ export const ShopStaffView: React.FC<ShopStaffViewProps> = ({
                           <button
                             onClick={() => setDeleteConfirmStaff(st)}
                             title="Remove Staff"
-                            className="p-1.5 rounded-lg text-rose-600 hover:text-rose-700 hover:bg-rose-50 border border-rose-200 transition-colors cursor-pointer"
+                            className="p-1.5 rounded-lg text-neutral-800 hover:text-neutral-950 hover:bg-neutral-100 border border-neutral-200 transition-colors cursor-pointer"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -789,7 +789,7 @@ export const ShopStaffView: React.FC<ShopStaffViewProps> = ({
             {/* Header / Bulk controls */}
             <div className="p-3.5 rounded-xl border border-neutral-200 bg-neutral-50 flex items-center justify-between text-xs">
               <div className="flex items-center gap-2">
-                <Shield className="w-4 h-4 text-[#D4621A]" />
+                <Shield className="w-4 h-4 text-[#0A0A0A]" />
                 <span className="font-bold text-neutral-900">Module Access Controls</span>
                 <span className="text-neutral-500 font-mono text-[11px]">
                   ({Object.values(permissionModalStaff.permissions || DEFAULT_STAFF_PERMISSIONS).filter(Boolean).length}/8 Active)
@@ -825,7 +825,7 @@ export const ShopStaffView: React.FC<ShopStaffViewProps> = ({
                     onClick={() => handleTogglePermission(mod.key)}
                     className={`p-3 rounded-xl border transition-all cursor-pointer flex items-start justify-between gap-3 ${
                       isEnabled
-                        ? 'border-[#D4621A]/40 bg-[#D4621A]/5 shadow-2xs'
+                        ? 'border-[#0A0A0A]/40 bg-[#0A0A0A]/5 shadow-2xs'
                         : 'border-neutral-200 bg-white hover:border-neutral-300 opacity-70'
                     }`}
                   >
@@ -835,7 +835,7 @@ export const ShopStaffView: React.FC<ShopStaffViewProps> = ({
                         <div className="font-bold text-xs text-neutral-900 flex items-center gap-1.5">
                           <span>{mod.label}</span>
                           {isEnabled && (
-                            <span className="text-[9px] font-mono font-bold uppercase tracking-wider text-[#D4621A] bg-[#D4621A]/10 px-1.5 py-0.2 rounded">
+                            <span className="text-[9px] font-mono font-bold uppercase tracking-wider text-[#0A0A0A] bg-[#0A0A0A]/10 px-1.5 py-0.2 rounded">
                               Allowed
                             </span>
                           )}
@@ -849,7 +849,7 @@ export const ShopStaffView: React.FC<ShopStaffViewProps> = ({
                     <div className="pt-0.5">
                       <div
                         className={`w-4 h-4 rounded-full flex items-center justify-center transition-colors ${
-                          isEnabled ? 'bg-[#D4621A] text-white' : 'bg-neutral-200 text-transparent'
+                          isEnabled ? 'bg-[#0A0A0A] text-white' : 'bg-neutral-200 text-transparent'
                         }`}
                       >
                         <Check className="w-3 h-3 stroke-[3]" />
@@ -892,13 +892,13 @@ export const ShopStaffView: React.FC<ShopStaffViewProps> = ({
             {/* Shop Selection */}
             <div>
               <label className="block text-xs font-bold text-black/80 mb-1">
-                Select Shop <span className="text-[#D4621A]">*</span>
+                Select Shop <span className="text-[#0A0A0A]">*</span>
               </label>
               <select
                 value={formShopId}
                 onChange={(e) => setFormShopId(e.target.value)}
                 required
-                className="w-full px-3 py-2 text-xs rounded-xl border border-[#D4621A]/30 bg-[#F8F3F0] text-black focus:outline-none focus:border-[#D4621A]"
+                className="w-full px-3 py-2 text-xs rounded-xl border border-[#0A0A0A]/30 bg-[#FAFAFA] text-black focus:outline-none focus:border-[#0A0A0A]"
               >
                 <option value="">-- Choose a shop --</option>
                 {shops.map((s) => (
@@ -912,7 +912,7 @@ export const ShopStaffView: React.FC<ShopStaffViewProps> = ({
             {/* Staff Name */}
             <div>
               <label className="block text-xs font-bold text-black/80 mb-1">
-                Staff Full Name <span className="text-[#D4621A]">*</span>
+                Staff Full Name <span className="text-[#0A0A0A]">*</span>
               </label>
               <input
                 type="text"
@@ -920,7 +920,7 @@ export const ShopStaffView: React.FC<ShopStaffViewProps> = ({
                 onChange={(e) => setFormName(e.target.value)}
                 placeholder="e.g. Rahul Sharma"
                 required
-                className="w-full px-3 py-2 text-xs rounded-xl border border-[#D4621A]/30 bg-[#F8F3F0] text-black focus:outline-none focus:border-[#D4621A]"
+                className="w-full px-3 py-2 text-xs rounded-xl border border-[#0A0A0A]/30 bg-[#FAFAFA] text-black focus:outline-none focus:border-[#0A0A0A]"
               />
             </div>
 
@@ -960,8 +960,8 @@ export const ShopStaffView: React.FC<ShopStaffViewProps> = ({
                     onClick={() => setFormRole(r)}
                     className={`py-1.5 px-2 rounded-lg text-xs font-bold border transition-colors cursor-pointer ${
                       formRole === r
-                        ? 'bg-[#D4621A] text-white border-[#D4621A]'
-                        : 'bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100'
+                        ? 'bg-[#0A0A0A] text-white border-[#0A0A0A]'
+                        : 'bg-neutral-50 text-neutral-700 border-neutral-200 hover:bg-neutral-100'
                     }`}
                   >
                     {r}
@@ -1041,16 +1041,16 @@ export const ShopStaffView: React.FC<ShopStaffViewProps> = ({
           maxWidth="sm"
         >
           <div className="space-y-4">
-            <div className="p-3.5 rounded-xl border border-[#D4621A]/20 bg-[#D4621A]/10 text-xs text-black leading-relaxed">
+            <div className="p-3.5 rounded-xl border border-[#0A0A0A]/20 bg-[#0A0A0A]/10 text-xs text-black leading-relaxed">
               This will remove <strong>{deleteConfirmStaff.name}</strong> from shop{' '}
               <strong>{deleteConfirmStaff.shop?.name || 'assigned shop'}</strong>. Past bills and orders will retain historical staff attribution.
             </div>
 
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#D4621A]/15">
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#0A0A0A]/15">
               <button
                 type="button"
                 onClick={() => setDeleteConfirmStaff(null)}
-                className="px-3.5 py-1.5 rounded-xl border border-[#D4621A]/30 text-xs font-semibold text-black/70 hover:bg-[#D4621A]/10 cursor-pointer"
+                className="px-3.5 py-1.5 rounded-xl border border-[#0A0A0A]/30 text-xs font-semibold text-black/70 hover:bg-[#0A0A0A]/10 cursor-pointer"
               >
                 Cancel
               </button>
@@ -1058,7 +1058,7 @@ export const ShopStaffView: React.FC<ShopStaffViewProps> = ({
                 type="button"
                 onClick={handleDeleteStaff}
                 disabled={actionLoading}
-                className="px-4 py-1.5 rounded-xl bg-[#D4621A] text-white hover:bg-[#bf5312] font-bold text-xs transition-colors flex items-center gap-1.5 cursor-pointer"
+                className="px-4 py-1.5 rounded-xl bg-[#0A0A0A] text-white hover:bg-[#262626] font-bold text-xs transition-colors flex items-center gap-1.5 cursor-pointer"
               >
                 {actionLoading && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
                 <span>Confirm Delete</span>

@@ -110,12 +110,12 @@ export function DataTable<T extends Record<string, any>>({
   return (
     <div className="crm-panel overflow-hidden flex flex-col">
       {/* Top Search & Actions Toolbar */}
-      <div className="px-4 py-3 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white">
+      <div className="px-4 py-3 border-b border-neutral-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white">
         <div className="flex-1 max-w-sm">
           <Input
             size="small"
             allowClear
-            prefix={<Search className="w-3.5 h-3.5 text-slate-400" />}
+            prefix={<Search className="w-3.5 h-3.5 text-neutral-400" />}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder={searchPlaceholder}

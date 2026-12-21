@@ -187,11 +187,11 @@ export default function BillViewerPage({
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+      <div className="min-h-screen bg-neutral-50 flex items-center justify-center p-4">
         <div className="bg-white rounded-2xl shadow-xl p-8 max-w-sm w-full text-center flex flex-col items-center gap-4">
-          <div className="w-12 h-12 border-4 border-orange-500 border-t-transparent rounded-full animate-spin"></div>
-          <h2 className="text-lg font-bold text-slate-800">Loading Bill Receipt...</h2>
-          <p className="text-sm text-slate-500">Fetching verified transaction details from Counter365.</p>
+          <div className="w-12 h-12 border-4 -800 border-t-transparent rounded-full animate-spin"></div>
+          <h2 className="text-lg font-bold text-neutral-800">Loading Bill Receipt...</h2>
+          <p className="text-sm text-neutral-500">Fetching verified transaction details from Counter365.</p>
         </div>
       </div>
     );
@@ -199,22 +199,22 @@ export default function BillViewerPage({
 
   if (errorMsg || !bill) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+      <div className="min-h-screen bg-neutral-50 flex items-center justify-center p-4">
         <div className="bg-white rounded-2xl shadow-xl p-8 max-w-md w-full text-center flex flex-col items-center gap-4">
-          <div className="w-14 h-14 bg-amber-50 text-amber-600 rounded-full flex items-center justify-center">
+          <div className="w-14 h-14 bg-neutral-100 text-neutral-800 rounded-full flex items-center justify-center">
             <AlertCircle size={32} />
           </div>
-          <h2 className="text-xl font-bold text-slate-900">Receipt Not Available</h2>
-          <p className="text-sm text-slate-600 leading-relaxed">
+          <h2 className="text-xl font-bold text-neutral-900">Receipt Not Available</h2>
+          <p className="text-sm text-neutral-600 leading-relaxed">
             {errorMsg || 'The requested bill record is not available yet.'}
           </p>
-          <div className="bg-slate-50 rounded-xl p-4 text-xs text-slate-500 w-full text-left space-y-1">
+          <div className="bg-neutral-50 rounded-xl p-4 text-xs text-neutral-500 w-full text-left space-y-1">
             <p><strong>Bill Reference:</strong> {billParam || 'N/A'}</p>
             <p><strong>Platform:</strong> Counter365 Point of Sale</p>
           </div>
           <button
             onClick={() => window.location.reload()}
-            className="w-full bg-orange-600 hover:bg-orange-700 text-white font-semibold py-2.5 px-4 rounded-xl transition"
+            className="w-full bg-neutral-950 hover:bg-neutral-950 text-white font-semibold py-2.5 px-4 rounded-xl transition"
           >
             Retry Loading Receipt
           </button>
@@ -224,7 +224,7 @@ export default function BillViewerPage({
   }
 
   return (
-    <div className="min-h-screen bg-slate-100 py-6 px-4 sm:px-6 print:p-0 print:bg-white text-slate-900 font-sans">
+    <div className="min-h-screen bg-neutral-100 py-6 px-4 sm:px-6 print:p-0 print:bg-white text-neutral-900 font-sans">
       {/* Print stylesheet */}
       <style jsx global>{`
         @media print {
@@ -252,15 +252,15 @@ export default function BillViewerPage({
       {/* Top Action Bar (hidden on print) */}
       <div className="max-w-md mx-auto mb-4 flex items-center justify-between no-print">
         <div className="flex items-center gap-2">
-          <span className="w-2.5 h-2.5 bg-[#D4621A] rounded-full animate-pulse"></span>
-          <span className="text-xs font-semibold text-slate-600 tracking-wide uppercase">
+          <span className="w-2.5 h-2.5 bg-[#0A0A0A] rounded-full animate-pulse"></span>
+          <span className="text-xs font-semibold text-neutral-600 tracking-wide uppercase">
             Counter365 Digital Receipt
           </span>
         </div>
         <div className="flex items-center gap-2">
           <button
             onClick={handlePrint}
-            className="flex items-center gap-1.5 bg-[#D4621A] hover:bg-[#bf5312] text-white text-xs font-bold py-2 px-3.5 rounded-xl shadow-sm transition active:scale-95"
+            className="flex items-center gap-1.5 bg-[#0A0A0A] hover:bg-[#262626] text-white text-xs font-bold py-2 px-3.5 rounded-xl shadow-sm transition active:scale-95"
             title="Download or Print PDF Copy"
           >
             <Download size={14} />
@@ -268,7 +268,7 @@ export default function BillViewerPage({
           </button>
           <button
             onClick={handlePrint}
-            className="flex items-center gap-1.5 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-bold py-2 px-3 rounded-xl shadow-sm transition"
+            className="flex items-center gap-1.5 bg-white hover:bg-neutral-50 border border-neutral-200 text-neutral-700 text-xs font-bold py-2 px-3 rounded-xl shadow-sm transition"
             title="Print Receipt"
           >
             <Printer size={14} />
@@ -277,49 +277,49 @@ export default function BillViewerPage({
       </div>
 
       {/* Main Thermal / Digital Invoice Card */}
-      <div className="max-w-md mx-auto bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden receipt-paper">
+      <div className="max-w-md mx-auto bg-white rounded-2xl shadow-xl border border-neutral-200 overflow-hidden receipt-paper">
         {/* Top Header Banner */}
-        <div className="bg-slate-900 text-white p-6 text-center">
+        <div className="bg-neutral-900 text-white p-6 text-center">
           <div className="inline-flex items-center justify-center w-12 h-12 bg-white/10 rounded-2xl mb-3">
-            <Store className="text-orange-400" size={26} />
+            <Store className="text-neutral-500" size={26} />
           </div>
           <h1 className="text-2xl font-black tracking-tight">{bill.shopName}</h1>
           {(bill.shopAddress || bill.shopCity) && (
-            <p className="text-xs text-slate-300 mt-1 flex items-center justify-center gap-1">
+            <p className="text-xs text-neutral-300 mt-1 flex items-center justify-center gap-1">
               <MapPin size={12} className="inline opacity-70" />
               {bill.shopAddress}{bill.shopCity ? `, ${bill.shopCity}` : ''}
             </p>
           )}
           {bill.shopPhone && (
-            <p className="text-xs text-slate-400 mt-0.5">Phone: +91 {bill.shopPhone}</p>
+            <p className="text-xs text-neutral-400 mt-0.5">Phone: +91 {bill.shopPhone}</p>
           )}
           {bill.shopGst && (
-            <p className="text-[11px] text-amber-300 font-mono mt-1">GSTIN: {bill.shopGst}</p>
+            <p className="text-[11px] text-neutral-300 font-mono mt-1">GSTIN: {bill.shopGst}</p>
           )}
         </div>
 
         {/* Bill Metadata Grid */}
-        <div className="p-5 border-b border-dashed border-slate-200 bg-slate-50/50">
+        <div className="p-5 border-b border-dashed border-neutral-200 bg-neutral-50/50">
           <div className="flex items-center justify-between text-xs">
             <div>
-              <span className="text-slate-400 uppercase font-semibold text-[10px] block">Bill Number</span>
-              <span className="text-slate-900 font-extrabold text-base">{bill.billNumber}</span>
+              <span className="text-neutral-400 uppercase font-semibold text-[10px] block">Bill Number</span>
+              <span className="text-neutral-900 font-extrabold text-base">{bill.billNumber}</span>
               {bill.tableNumber && (
-                <span className="inline-block bg-orange-100 text-orange-800 text-[10px] font-bold px-2 py-0.5 rounded-full mt-1">
+                <span className="inline-block bg-neutral-100 text-neutral-950 text-[10px] font-bold px-2 py-0.5 rounded-full mt-1">
                   Table: {bill.tableNumber}
                 </span>
               )}
             </div>
             <div className="text-right">
-              <span className="text-slate-400 uppercase font-semibold text-[10px] block">Date & Time</span>
-              <span className="text-slate-800 font-semibold block">{bill.createdAt}</span>
+              <span className="text-neutral-400 uppercase font-semibold text-[10px] block">Date & Time</span>
+              <span className="text-neutral-800 font-semibold block">{bill.createdAt}</span>
             </div>
           </div>
 
           {(bill.customerName || bill.customerPhone) && (
-            <div className="mt-3 pt-3 border-t border-slate-200/60 flex items-center justify-between text-xs">
-              <span className="text-slate-500 font-medium">Billed To:</span>
-              <span className="text-slate-900 font-bold">
+            <div className="mt-3 pt-3 border-t border-neutral-200/60 flex items-center justify-between text-xs">
+              <span className="text-neutral-500 font-medium">Billed To:</span>
+              <span className="text-neutral-900 font-bold">
                 {bill.customerName || 'Customer'} {bill.customerPhone ? `(+91 ${bill.customerPhone})` : ''}
               </span>
             </div>
@@ -330,26 +330,26 @@ export default function BillViewerPage({
         <div className="p-5">
           <table className="w-full text-xs">
             <thead>
-              <tr className="border-b border-slate-200 text-slate-400 font-bold uppercase text-[10px]">
+              <tr className="border-b border-neutral-200 text-neutral-400 font-bold uppercase text-[10px]">
                 <th className="text-left pb-2">Item</th>
                 <th className="text-center pb-2 w-12">Qty</th>
                 <th className="text-right pb-2 w-16">Price</th>
                 <th className="text-right pb-2 w-16">Total</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-neutral-100">
               {bill.items.length > 0 ? (
                 bill.items.map((item, idx) => (
                   <tr key={idx} className="py-2.5">
-                    <td className="py-2 text-slate-800 font-medium">{item.name}</td>
-                    <td className="py-2 text-center text-slate-600">{item.quantity}</td>
-                    <td className="py-2 text-right text-slate-600 font-mono">{formatRupee(item.rate)}</td>
-                    <td className="py-2 text-right text-slate-900 font-bold font-mono">{formatRupee(item.amount)}</td>
+                    <td className="py-2 text-neutral-800 font-medium">{item.name}</td>
+                    <td className="py-2 text-center text-neutral-600">{item.quantity}</td>
+                    <td className="py-2 text-right text-neutral-600 font-mono">{formatRupee(item.rate)}</td>
+                    <td className="py-2 text-right text-neutral-900 font-bold font-mono">{formatRupee(item.amount)}</td>
                   </tr>
                 ))
               ) : (
                 <tr>
-                  <td colSpan={4} className="py-4 text-center text-slate-400 italic">
+                  <td colSpan={4} className="py-4 text-center text-neutral-400 italic">
                     All items summary included in total
                   </td>
                 </tr>
@@ -358,43 +358,43 @@ export default function BillViewerPage({
           </table>
 
           {/* Subtotals & Grand Total */}
-          <div className="mt-4 pt-4 border-t-2 border-slate-900 space-y-1.5 text-xs">
-            <div className="flex justify-between text-slate-600">
+          <div className="mt-4 pt-4 border-t-2 border-neutral-900 space-y-1.5 text-xs">
+            <div className="flex justify-between text-neutral-600">
               <span>Subtotal</span>
               <span className="font-mono font-medium">{formatRupee(bill.subtotal)}</span>
             </div>
 
             {bill.gstAmount > 0 && (
-              <div className="flex justify-between text-slate-600">
+              <div className="flex justify-between text-neutral-600">
                 <span>GST {bill.gstRate ? `(${bill.gstRate}%)` : ''}</span>
                 <span className="font-mono font-medium">{formatRupee(bill.gstAmount)}</span>
               </div>
             )}
 
-            <div className="flex justify-between items-baseline pt-2 border-t border-dashed border-slate-300">
-              <span className="text-sm font-black text-slate-900 uppercase tracking-tight">Grand Total</span>
-              <span className="text-2xl font-black text-slate-900 font-mono tracking-tight">
+            <div className="flex justify-between items-baseline pt-2 border-t border-dashed border-neutral-300">
+              <span className="text-sm font-black text-neutral-900 uppercase tracking-tight">Grand Total</span>
+              <span className="text-2xl font-black text-neutral-900 font-mono tracking-tight">
                 {formatRupee(bill.totalAmount)}
               </span>
             </div>
           </div>
 
           {/* Payment Status Card */}
-          <div className="mt-5 p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
+          <div className="mt-5 p-3.5 rounded-xl bg-neutral-50 border border-neutral-200 flex items-center justify-between">
             <div>
-              <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">
+              <span className="text-[10px] text-neutral-400 font-bold uppercase tracking-wider block">
                 Payment Status
               </span>
-              <span className="text-xs font-bold text-slate-800">
+              <span className="text-xs font-bold text-neutral-800">
                 {bill.paymentMode === 'Pending' ? '🔴 Unpaid / Due Balance' : `✓ Paid via ${bill.paymentMode}`}
               </span>
             </div>
             <div className="text-right font-mono">
-              <span className="text-sm font-extrabold text-[#D4621A] block">
+              <span className="text-sm font-extrabold text-[#0A0A0A] block">
                 {formatRupee(bill.paidAmount)}
               </span>
               {bill.pendingAmount > 0 && (
-                <span className="text-[10px] font-bold text-red-600 block">
+                <span className="text-[10px] font-bold text-neutral-800 block">
                   Due: {formatRupee(bill.pendingAmount)}
                 </span>
               )}
@@ -403,16 +403,16 @@ export default function BillViewerPage({
         </div>
 
         {/* Footer */}
-        <div className="p-6 bg-slate-50/80 border-t border-dashed border-slate-200 text-center">
-          <p className="text-xs font-semibold text-slate-700">Thank you for dining with us!</p>
-          <p className="text-[10px] text-slate-400 mt-1">
+        <div className="p-6 bg-neutral-50/80 border-t border-dashed border-neutral-200 text-center">
+          <p className="text-xs font-semibold text-neutral-700">Thank you for dining with us!</p>
+          <p className="text-[10px] text-neutral-400 mt-1">
             Generated via <strong>Counter365 Point of Sale</strong> · Official Receipt Copy
           </p>
 
           <div className="mt-4 no-print flex flex-col gap-2">
             <button
               onClick={handlePrint}
-              className="w-full bg-slate-900 hover:bg-black text-white text-xs font-bold py-3 px-4 rounded-xl shadow-md transition flex items-center justify-center gap-2"
+              className="w-full bg-neutral-900 hover:bg-black text-white text-xs font-bold py-3 px-4 rounded-xl shadow-md transition flex items-center justify-center gap-2"
             >
               <Download size={15} />
               <span>Download / Save as PDF Copy</span>
@@ -421,7 +421,7 @@ export default function BillViewerPage({
         </div>
       </div>
 
-      <div className="max-w-md mx-auto mt-6 text-center text-xs text-slate-400 no-print">
+      <div className="max-w-md mx-auto mt-6 text-center text-xs text-neutral-400 no-print">
         <p>© 2026 Counter365. Built for fast retail & restaurant billing.</p>
       </div>
     </div>

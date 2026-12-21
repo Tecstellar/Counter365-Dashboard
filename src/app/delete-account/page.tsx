@@ -88,12 +88,12 @@ export default function DeleteAccountPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8F3F0] text-[#101318] flex flex-col font-sans selection:bg-[#D4621A]/20 selection:text-[#D4621A]">
+    <div className="min-h-screen bg-[#FAFAFA] text-[#0A0A0A] flex flex-col font-sans selection:bg-[#0A0A0A]/20 selection:text-[#0A0A0A]">
       {/* Top Navigation */}
-      <header className="sticky top-0 z-30 bg-white border-b border-[#E2E8F0] shadow-xs">
+      <header className="sticky top-0 z-30 bg-white border-b border-[#E5E5E5] shadow-xs">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-3 group">
-            <div className="w-9 h-9 rounded-lg bg-[#181311] p-1.5 border border-[#E2E8F0] shadow-xs flex items-center justify-center">
+            <div className="w-9 h-9 rounded-lg bg-[#0A0A0A] p-1.5 border border-[#E5E5E5] shadow-xs flex items-center justify-center">
               <img
                 src="/assets/counter365-dark-theme-emblem.png"
                 alt="Counter365"
@@ -101,10 +101,10 @@ export default function DeleteAccountPage() {
               />
             </div>
             <div>
-              <div className="font-heading font-black text-[17px] tracking-wide text-[#101318] flex items-center leading-none">
-                COUNTER<span className="text-[#D4621A]">365</span>
+              <div className="font-heading font-black text-[17px] tracking-wide text-[#0A0A0A] flex items-center leading-none">
+                COUNTER<span className="text-[#0A0A0A]">365</span>
               </div>
-              <div className="text-[9.5px] font-bold tracking-[0.18em] uppercase text-[#64748B] mt-0.5">
+              <div className="text-[9.5px] font-bold tracking-[0.18em] uppercase text-[#525252] mt-0.5">
                 ACCOUNT SERVICES
               </div>
             </div>
@@ -113,13 +113,13 @@ export default function DeleteAccountPage() {
           <div className="flex items-center gap-3">
             <Link
               href="/privacy-policy"
-              className="text-[12.5px] font-semibold text-[#64748B] hover:text-[#101318] transition-colors hidden sm:inline"
+              className="text-[12.5px] font-semibold text-[#525252] hover:text-[#0A0A0A] transition-colors hidden sm:inline"
             >
               Privacy Policy
             </Link>
             <Link
               href="/"
-              className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-[#101318] hover:text-[#D4621A] transition-colors py-1.5 px-3 rounded-md border border-[#E2E8F0] hover:border-[#D4621A] bg-white shadow-xs"
+              className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-[#0A0A0A] hover:text-[#0A0A0A] transition-colors py-1.5 px-3 rounded-md border border-[#E5E5E5] hover:border-[#0A0A0A] bg-white shadow-xs"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Admin Portal</span>
@@ -129,10 +129,10 @@ export default function DeleteAccountPage() {
       </header>
 
       {/* Hero Banner */}
-      <section className="bg-[#101318] text-white py-10 sm:py-12 px-4 sm:px-6 border-b border-[#1E2430]">
+      <section className="bg-[#0A0A0A] text-white py-10 sm:py-12 px-4 sm:px-6 border-b border-neutral-800">
         <div className="max-w-3xl mx-auto text-center">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-500/15 text-red-400 text-[12px] font-semibold mb-3 border border-red-500/20">
-            <ShieldAlert className="w-3.5 h-3.5 text-red-400" />
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-white text-[12px] font-semibold mb-3 border border-white/20">
+            <ShieldAlert className="w-3.5 h-3.5 text-white" />
             <span>Account Deletion & Data Erasure</span>
           </div>
           <h1 className="font-heading text-2xl sm:text-4xl font-extrabold tracking-tight text-white mb-2">
@@ -148,34 +148,34 @@ export default function DeleteAccountPage() {
       <main className="flex-1 max-w-3xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-10">
         {successData ? (
           /* Success Screen */
-          <div className="bg-white rounded-xl border border-[#E2E8F0] shadow-sm p-8 sm:p-10 text-center animate-in fade-in zoom-in-95 duration-200">
-            <div className="w-16 h-16 rounded-full bg-[#D4621A]/10 text-[#D4621A] flex items-center justify-center mx-auto mb-4 border border-[#D4621A]/25">
+          <div className="bg-white rounded-xl border border-[#E5E5E5] shadow-sm p-8 sm:p-10 text-center animate-in fade-in zoom-in-95 duration-200">
+            <div className="w-16 h-16 rounded-full bg-[#0A0A0A]/10 text-[#0A0A0A] flex items-center justify-center mx-auto mb-4 border border-[#0A0A0A]/25">
               <CheckCircle2 className="w-8 h-8" />
             </div>
 
-            <h2 className="font-heading text-2xl font-bold text-[#101318] mb-2">
+            <h2 className="font-heading text-2xl font-bold text-[#0A0A0A] mb-2">
               Deletion Request Received
             </h2>
-            <p className="text-[14px] text-[#475569] max-w-md mx-auto mb-6 leading-relaxed">
+            <p className="text-[14px] text-[#404040] max-w-md mx-auto mb-6 leading-relaxed">
               Your account deletion request has been recorded. Our automated compliance system will complete account deactivation and offboarding within <strong>48 business hours</strong>.
             </p>
 
-            <div className="p-4 bg-[#F8F3F0] rounded-lg border border-[#E2E8F0] max-w-sm mx-auto text-left text-[13px] space-y-2 mb-6">
+            <div className="p-4 bg-[#FAFAFA] rounded-lg border border-[#E5E5E5] max-w-sm mx-auto text-left text-[13px] space-y-2 mb-6">
               <div className="flex justify-between">
-                <span className="text-[#64748B]">Request ID:</span>
-                <span className="font-mono font-bold text-[#101318]">{successData.id}</span>
+                <span className="text-[#525252]">Request ID:</span>
+                <span className="font-mono font-bold text-[#0A0A0A]">{successData.id}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-[#64748B]">Shop Name:</span>
-                <span className="font-semibold text-[#101318]">{shopName}</span>
+                <span className="text-[#525252]">Shop Name:</span>
+                <span className="font-semibold text-[#0A0A0A]">{shopName}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-[#64748B]">Phone:</span>
-                <span className="font-mono text-[#101318]">+91 {phone}</span>
+                <span className="text-[#525252]">Phone:</span>
+                <span className="font-mono text-[#0A0A0A]">+91 {phone}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-[#64748B]">Status:</span>
-                <span className="tag bg-amber-50 text-amber-700 border border-amber-200 text-[10.5px]">Queued for Deletion</span>
+                <span className="text-[#525252]">Status:</span>
+                <span className="tag bg-neutral-100 text-neutral-950 border border-neutral-200 text-[10.5px]">Queued for Deletion</span>
               </div>
             </div>
 
@@ -188,7 +188,7 @@ export default function DeleteAccountPage() {
               </Link>
               <a
                 href="mailto:counter365@tecstellar.com"
-                className="w-full sm:w-auto btn btn-primary min-h-[42px] px-6 text-[13px] bg-[#D4621A] hover:bg-[#EA580C]"
+                className="w-full sm:w-auto btn btn-primary min-h-[42px] px-6 text-[13px] bg-[#0A0A0A] hover:bg-[#0A0A0A]"
               >
                 Contact Support
               </a>
@@ -199,12 +199,12 @@ export default function DeleteAccountPage() {
           <div className="space-y-6">
             {/* Policy & Explanation Cards */}
             <div className="grid sm:grid-cols-2 gap-4">
-              <div className="bg-white rounded-lg border border-[#E2E8F0] p-5 shadow-xs">
-                <div className="flex items-center gap-2 text-red-600 font-bold text-[14px] mb-2">
+              <div className="bg-white rounded-lg border border-[#E5E5E5] p-5 shadow-xs">
+                <div className="flex items-center gap-2 text-neutral-800 font-bold text-[14px] mb-2">
                   <Trash2 className="w-4 h-4" />
                   What Will Be Deleted
                 </div>
-                <ul className="text-[12.5px] text-[#475569] space-y-1.5 list-disc list-inside">
+                <ul className="text-[12.5px] text-[#404040] space-y-1.5 list-disc list-inside">
                   <li>User login credentials and auth sessions</li>
                   <li>Device synchronization associations</li>
                   <li>Active subscription and renewal profiles</li>
@@ -212,40 +212,40 @@ export default function DeleteAccountPage() {
                 </ul>
               </div>
 
-              <div className="bg-white rounded-lg border border-[#E2E8F0] p-5 shadow-xs">
-                <div className="flex items-center gap-2 text-amber-600 font-bold text-[14px] mb-2">
+              <div className="bg-white rounded-lg border border-[#E5E5E5] p-5 shadow-xs">
+                <div className="flex items-center gap-2 text-neutral-800 font-bold text-[14px] mb-2">
                   <Info className="w-4 h-4" />
                   Statutory Accounting Retention
                 </div>
-                <p className="text-[12.5px] text-[#475569] leading-relaxed">
+                <p className="text-[12.5px] text-[#404040] leading-relaxed">
                   In compliance with Indian statutory financial, taxation (GST), and audit regulations, historical invoices created prior to deletion are securely archived in an anonymized format for auditing.
                 </p>
               </div>
             </div>
 
             {/* Quick In-App Deletion Step Notice */}
-            <div className="p-4 bg-white rounded-lg border border-[#E2E8F0] shadow-xs flex items-start gap-3 text-[13px] text-[#334155]">
-              <Smartphone className="w-5 h-5 text-[#D4621A] flex-none mt-0.5" />
+            <div className="p-4 bg-white rounded-lg border border-[#E5E5E5] shadow-xs flex items-start gap-3 text-[13px] text-[#262626]">
+              <Smartphone className="w-5 h-5 text-[#0A0A0A] flex-none mt-0.5" />
               <div>
                 <strong>Prefer deleting directly from your phone?</strong>
-                <p className="text-[12.5px] text-[#64748B] mt-0.5 m-0">
+                <p className="text-[12.5px] text-[#525252] mt-0.5 m-0">
                   Open the Counter365 mobile app, navigate to <em>Account Settings &rarr; Delete Account</em>, and confirm your passcode. Otherwise, you can complete the online request below.
                 </p>
               </div>
             </div>
 
             {/* Deletion Request Form */}
-            <div className="bg-white rounded-xl border border-[#E2E8F0] shadow-sm p-6 sm:p-8">
-              <h2 className="font-heading text-lg font-bold text-[#101318] mb-1">
+            <div className="bg-white rounded-xl border border-[#E5E5E5] shadow-sm p-6 sm:p-8">
+              <h2 className="font-heading text-lg font-bold text-[#0A0A0A] mb-1">
                 Account Deletion Form
               </h2>
-              <p className="text-[12.5px] text-[#64748B] mb-5">
+              <p className="text-[12.5px] text-[#525252] mb-5">
                 Please provide your registered details to verify and process your account termination.
               </p>
 
               {error && (
-                <div className="mb-5 p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-[13px] flex items-start gap-2.5">
-                  <AlertTriangle className="w-4 h-4 text-red-600 flex-none mt-0.5" />
+                <div className="mb-5 p-3 rounded-lg bg-neutral-100 border border-neutral-200 text-neutral-950 text-[13px] flex items-start gap-2.5">
+                  <AlertTriangle className="w-4 h-4 text-neutral-800 flex-none mt-0.5" />
                   <span>{error}</span>
                 </div>
               )}
@@ -254,36 +254,36 @@ export default function DeleteAccountPage() {
                 <div className="grid sm:grid-cols-2 gap-4">
                   {/* Phone */}
                   <div>
-                    <label className="block text-[12.5px] font-bold text-[#1E293B] mb-1">
-                      Registered Mobile Number <span className="text-red-500">*</span>
+                    <label className="block text-[12.5px] font-bold text-[#171717] mb-1">
+                      Registered Mobile Number <span className="-800">*</span>
                     </label>
                     <div className="relative">
-                      <Phone className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+                      <Phone className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400 pointer-events-none" />
                       <input
                         type="tel"
                         required
                         value={phone}
                         onChange={(e) => setPhone(e.target.value)}
                         placeholder="e.g. 98404 12345"
-                        className="w-full min-h-[42px] pl-10 pr-3.5 text-[13.5px] text-[#101318] bg-white rounded-md border border-[#CBD5E1] focus:border-[#D4621A] focus:ring-1 focus:ring-[#D4621A] outline-none transition-all placeholder:text-gray-400"
+                        className="w-full min-h-[42px] pl-10 pr-3.5 text-[13.5px] text-[#0A0A0A] bg-white rounded-md border border-[#D4D4D4] focus:border-[#0A0A0A] focus:ring-1 focus:ring-[#0A0A0A] outline-none transition-all placeholder:text-neutral-400"
                       />
                     </div>
                   </div>
 
                   {/* Shop Name */}
                   <div>
-                    <label className="block text-[12.5px] font-bold text-[#1E293B] mb-1">
-                      Shop / Business Name <span className="text-red-500">*</span>
+                    <label className="block text-[12.5px] font-bold text-[#171717] mb-1">
+                      Shop / Business Name <span className="-800">*</span>
                     </label>
                     <div className="relative">
-                      <Store className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+                      <Store className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400 pointer-events-none" />
                       <input
                         type="text"
                         required
                         value={shopName}
                         onChange={(e) => setShopName(e.target.value)}
                         placeholder="e.g. Anandha Tea Stall"
-                        className="w-full min-h-[42px] pl-10 pr-3.5 text-[13.5px] text-[#101318] bg-white rounded-md border border-[#CBD5E1] focus:border-[#D4621A] focus:ring-1 focus:ring-[#D4621A] outline-none transition-all placeholder:text-gray-400"
+                        className="w-full min-h-[42px] pl-10 pr-3.5 text-[13.5px] text-[#0A0A0A] bg-white rounded-md border border-[#D4D4D4] focus:border-[#0A0A0A] focus:ring-1 focus:ring-[#0A0A0A] outline-none transition-all placeholder:text-neutral-400"
                       />
                     </div>
                   </div>
@@ -291,30 +291,30 @@ export default function DeleteAccountPage() {
 
                 {/* Owner Name */}
                 <div>
-                  <label className="block text-[12.5px] font-bold text-[#1E293B] mb-1">
+                  <label className="block text-[12.5px] font-bold text-[#171717] mb-1">
                     Owner / Contact Name
                   </label>
                   <div className="relative">
-                    <User className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+                    <User className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400 pointer-events-none" />
                     <input
                       type="text"
                       value={ownerName}
                       onChange={(e) => setOwnerName(e.target.value)}
                       placeholder="e.g. Saravanan M"
-                      className="w-full min-h-[42px] pl-10 pr-3.5 text-[13.5px] text-[#101318] bg-white rounded-md border border-[#CBD5E1] focus:border-[#D4621A] focus:ring-1 focus:ring-[#D4621A] outline-none transition-all placeholder:text-gray-400"
+                      className="w-full min-h-[42px] pl-10 pr-3.5 text-[13.5px] text-[#0A0A0A] bg-white rounded-md border border-[#D4D4D4] focus:border-[#0A0A0A] focus:ring-1 focus:ring-[#0A0A0A] outline-none transition-all placeholder:text-neutral-400"
                     />
                   </div>
                 </div>
 
                 {/* Reason Dropdown */}
                 <div>
-                  <label className="block text-[12.5px] font-bold text-[#1E293B] mb-1">
-                    Primary Reason for Leaving <span className="text-red-500">*</span>
+                  <label className="block text-[12.5px] font-bold text-[#171717] mb-1">
+                    Primary Reason for Leaving <span className="-800">*</span>
                   </label>
                   <select
                     value={reason}
                     onChange={(e) => setReason(e.target.value)}
-                    className="w-full min-h-[42px] px-3.5 text-[13.5px] text-[#101318] bg-white rounded-md border border-[#CBD5E1] focus:border-[#D4621A] focus:ring-1 focus:ring-[#D4621A] outline-none transition-all"
+                    className="w-full min-h-[42px] px-3.5 text-[13.5px] text-[#0A0A0A] bg-white rounded-md border border-[#D4D4D4] focus:border-[#0A0A0A] focus:ring-1 focus:ring-[#0A0A0A] outline-none transition-all"
                   >
                     {reasons.map((r) => (
                       <option key={r} value={r}>
@@ -326,7 +326,7 @@ export default function DeleteAccountPage() {
 
                 {/* Feedback Textarea */}
                 <div>
-                  <label className="block text-[12.5px] font-bold text-[#1E293B] mb-1">
+                  <label className="block text-[12.5px] font-bold text-[#171717] mb-1">
                     Additional Feedback or Suggestions (Optional)
                   </label>
                   <textarea
@@ -334,20 +334,20 @@ export default function DeleteAccountPage() {
                     value={feedback}
                     onChange={(e) => setFeedback(e.target.value)}
                     placeholder="Tell us what went wrong or how we can improve Counter365..."
-                    className="w-full p-3 text-[13.5px] text-[#101318] bg-white rounded-md border border-[#CBD5E1] focus:border-[#D4621A] focus:ring-1 focus:ring-[#D4621A] outline-none transition-all placeholder:text-gray-400"
+                    className="w-full p-3 text-[13.5px] text-[#0A0A0A] bg-white rounded-md border border-[#D4D4D4] focus:border-[#0A0A0A] focus:ring-1 focus:ring-[#0A0A0A] outline-none transition-all placeholder:text-neutral-400"
                   />
                 </div>
 
                 {/* Irreversible Confirmation Checkbox */}
                 <div className="pt-2">
-                  <label className="flex items-start gap-3 p-3.5 bg-red-50/60 rounded-lg border border-red-200 cursor-pointer select-none">
+                  <label className="flex items-start gap-3 p-3.5 bg-neutral-100/60 rounded-lg border border-neutral-200 cursor-pointer select-none">
                     <input
                       type="checkbox"
                       checked={confirmed}
                       onChange={(e) => setConfirmed(e.target.checked)}
-                      className="w-4 h-4 mt-0.5 accent-[#DC2626] rounded text-[#DC2626] cursor-pointer"
+                      className="w-4 h-4 mt-0.5 accent-[#262626] rounded text-[#262626] cursor-pointer"
                     />
-                    <span className="text-[12.5px] text-red-950 leading-snug">
+                    <span className="text-[12.5px] text-neutral-950 leading-snug">
                       I understand that account deletion is <strong>permanent and irreversible</strong>. My shop profile and mobile login will be deactivated, and active subscription benefits will be surrendered.
                     </span>
                   </label>
@@ -358,7 +358,7 @@ export default function DeleteAccountPage() {
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="min-h-[44px] w-full bg-[#DC2626] hover:bg-[#B91C1C] active:bg-[#991B1B] text-white font-bold text-[14px] rounded-md shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                    className="min-h-[44px] w-full bg-[#262626] hover:bg-[#171717] active:bg-[#991B1B] text-white font-bold text-[14px] rounded-md shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
                   >
                     {isSubmitting ? (
                       <>
@@ -380,19 +380,19 @@ export default function DeleteAccountPage() {
       </main>
 
       {/* Footer */}
-      <footer className="bg-white border-t border-[#E2E8F0] py-6 px-4 text-center text-[12px] text-[#64748B]">
+      <footer className="bg-white border-t border-[#E5E5E5] py-6 px-4 text-center text-[12px] text-[#525252]">
         <div className="max-w-4xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
           <div>
             &copy; {new Date().getFullYear()} Counter365 &bull; Tecstellar. All rights reserved.
           </div>
           <div className="flex items-center gap-4">
-            <Link href="/" className="hover:text-[#D4621A] transition-colors">
+            <Link href="/" className="hover:text-[#0A0A0A] transition-colors">
               Admin Portal
             </Link>
-            <Link href="/privacy-policy" className="hover:text-[#D4621A] transition-colors">
+            <Link href="/privacy-policy" className="hover:text-[#0A0A0A] transition-colors">
               Privacy Policy
             </Link>
-            <Link href="/delete-account" className="text-[#DC2626] font-semibold">
+            <Link href="/delete-account" className="text-[#262626] font-semibold">
               Delete Account
             </Link>
           </div>

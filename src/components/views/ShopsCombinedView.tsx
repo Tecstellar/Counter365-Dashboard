@@ -58,13 +58,13 @@ export const ShopsCombinedView: React.FC<ShopsCombinedViewProps> = ({
   return (
     <div className="space-y-6">
       {/* Tab Switcher */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-3 text-xs">
+      <div className="flex flex-wrap items-center gap-2 border-b border-neutral-200 pb-3 text-xs">
         <button
           onClick={() => setActiveTab('directory')}
           className={`flex items-center gap-2 px-4 py-2 rounded-xl font-bold transition-all cursor-pointer ${
             activeTab === 'directory'
-              ? 'bg-[#D4621A] text-white shadow-xs font-bold border border-[#D4621A]'
-              : 'text-slate-600 hover:text-[#D4621A] hover:bg-[#D4621A]/10 border border-transparent'
+              ? 'bg-[#0A0A0A] text-white shadow-xs font-bold border border-[#0A0A0A]'
+              : 'text-neutral-600 hover:text-[#0A0A0A] hover:bg-[#0A0A0A]/10 border border-transparent'
           }`}
         >
           <Store className="w-4 h-4" />
@@ -75,8 +75,8 @@ export const ShopsCombinedView: React.FC<ShopsCombinedViewProps> = ({
           onClick={() => setActiveTab('staff')}
           className={`flex items-center gap-2 px-4 py-2 rounded-xl font-bold transition-all cursor-pointer ${
             activeTab === 'staff'
-              ? 'bg-[#D4621A] text-white shadow-xs font-bold border border-[#D4621A]'
-              : 'text-slate-600 hover:text-[#D4621A] hover:bg-[#D4621A]/10 border border-transparent'
+              ? 'bg-[#0A0A0A] text-white shadow-xs font-bold border border-[#0A0A0A]'
+              : 'text-neutral-600 hover:text-[#0A0A0A] hover:bg-[#0A0A0A]/10 border border-transparent'
           }`}
         >
           <Users className="w-4 h-4" />

@@ -127,11 +127,11 @@ export const AppTelemetryCombinedView: React.FC<AppTelemetryCombinedViewProps> =
       header: 'Device ID / Name',
       render: (r) => (
         <div>
-          <div className="font-mono text-xs font-bold text-slate-900">
+          <div className="font-mono text-xs font-bold text-neutral-900">
             {r.device_name || r.device_id || 'Unknown Device'}
           </div>
           {r.device_name && (
-            <div className="text-[10px] font-mono text-slate-500 truncate max-w-[180px]">
+            <div className="text-[10px] font-mono text-neutral-500 truncate max-w-[180px]">
               ID: {r.device_id}
             </div>
           )}
@@ -145,8 +145,8 @@ export const AppTelemetryCombinedView: React.FC<AppTelemetryCombinedViewProps> =
         const matchedShop = r.shop || shops.find((s) => s.id === r.shop_id);
         const shopName = matchedShop?.name || 'HQ / Unassigned';
         return (
-          <div className="flex items-center gap-1.5 text-xs text-slate-800">
-            <Store className="w-3.5 h-3.5 text-[#EA580C]" />
+          <div className="flex items-center gap-1.5 text-xs text-neutral-800">
+            <Store className="w-3.5 h-3.5 text-[#0A0A0A]" />
             <span className="truncate max-w-[140px] font-medium">{shopName}</span>
             {matchedShop && (
               <SubscriptionStatusIcon
@@ -169,10 +169,10 @@ export const AppTelemetryCombinedView: React.FC<AppTelemetryCombinedViewProps> =
             <span
               className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider border ${
                 isAndroid
-                  ? 'bg-orange-50 text-[#C2410C] border-orange-200'
+                  ? 'bg-neutral-100 text-[#262626] border-neutral-200'
                   : isIos
-                  ? 'bg-slate-100 text-slate-800 border-slate-300'
-                  : 'bg-slate-100 text-slate-700 border-slate-200'
+                  ? 'bg-neutral-100 text-neutral-800 border-neutral-300'
+                  : 'bg-neutral-100 text-neutral-700 border-neutral-200'
               }`}
             >
               {r.platform || 'Unknown'}
@@ -203,7 +203,7 @@ export const AppTelemetryCombinedView: React.FC<AppTelemetryCombinedViewProps> =
           {r.battery_level !== null && r.battery_level !== undefined ? (
             <div className="flex items-center gap-1">
               {r.is_charging ? (
-                <BatteryCharging className="w-3.5 h-3.5 text-[#D4621A]" />
+                <BatteryCharging className="w-3.5 h-3.5 text-[#0A0A0A]" />
               ) : (
                 <Battery className="w-3.5 h-3.5 text-neutral-400" />
               )}
@@ -256,15 +256,15 @@ export const AppTelemetryCombinedView: React.FC<AppTelemetryCombinedViewProps> =
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <Smartphone className="w-5 h-5 text-[#EA580C]" />
-            <h1 className="text-xl font-bold tracking-tight text-slate-900">
+            <Smartphone className="w-5 h-5 text-[#0A0A0A]" />
+            <h1 className="text-xl font-bold tracking-tight text-neutral-900">
               App Version &amp; Hardware Telemetry
             </h1>
-            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#FFEDD5] text-[#C2410C] border border-[#EA580C]/25">
+            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#F4F4F5] text-[#262626] border border-[#0A0A0A]/25">
               Live Fleet Stream
             </span>
           </div>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="text-xs text-neutral-500 mt-0.5">
             Realtime mobile fleet telemetry events, client installations, and version adoption.
           </p>
         </div>
@@ -273,9 +273,9 @@ export const AppTelemetryCombinedView: React.FC<AppTelemetryCombinedViewProps> =
           {onRefresh && (
             <button
               onClick={onRefresh}
-              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:text-[#EA580C] hover:border-[#EA580C] shadow-xs transition-colors cursor-pointer"
+              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border border-neutral-200 bg-white text-xs font-semibold text-neutral-700 hover:text-[#0A0A0A] hover:border-[#0A0A0A] shadow-xs transition-colors cursor-pointer"
             >
-              <RefreshCw className={`w-3.5 h-3.5 text-[#EA580C] ${loading ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`w-3.5 h-3.5 text-[#0A0A0A] ${loading ? 'animate-spin' : ''}`} />
               <span>Refresh Telemetry</span>
             </button>
           )}
@@ -311,14 +311,14 @@ export const AppTelemetryCombinedView: React.FC<AppTelemetryCombinedViewProps> =
       </div>
 
       {/* Tabs */}
-      <div className="flex items-center justify-between border-b border-slate-200 pb-3 text-xs flex-wrap gap-3">
+      <div className="flex items-center justify-between border-b border-neutral-200 pb-3 text-xs flex-wrap gap-3">
         <div className="flex items-center gap-2 flex-wrap">
           <button
             onClick={() => setActiveTab('devices')}
             className={`flex items-center gap-2 px-4 py-2 rounded-xl font-bold transition-all cursor-pointer ${
               activeTab === 'devices'
-                ? 'bg-[#EA580C] text-white shadow-xs border border-[#EA580C]'
-                : 'text-slate-600 hover:text-[#EA580C] hover:bg-[#FFEDD5]/40 border border-transparent'
+                ? 'bg-[#0A0A0A] text-white shadow-xs border border-[#0A0A0A]'
+                : 'text-neutral-600 hover:text-[#0A0A0A] hover:bg-[#F4F4F5]/40 border border-transparent'
             }`}
           >
             <Activity className="w-4 h-4" />
@@ -329,8 +329,8 @@ export const AppTelemetryCombinedView: React.FC<AppTelemetryCombinedViewProps> =
             onClick={() => setActiveTab('versions')}
             className={`flex items-center gap-2 px-4 py-2 rounded-xl font-bold transition-all cursor-pointer ${
               activeTab === 'versions'
-                ? 'bg-[#EA580C] text-white shadow-xs border border-[#EA580C]'
-                : 'text-slate-600 hover:text-[#EA580C] hover:bg-[#FFEDD5]/40 border border-transparent'
+                ? 'bg-[#0A0A0A] text-white shadow-xs border border-[#0A0A0A]'
+                : 'text-neutral-600 hover:text-[#0A0A0A] hover:bg-[#F4F4F5]/40 border border-transparent'
             }`}
           >
             <GitBranch className="w-4 h-4" />
@@ -341,8 +341,8 @@ export const AppTelemetryCombinedView: React.FC<AppTelemetryCombinedViewProps> =
             onClick={() => setActiveTab('clients')}
             className={`flex items-center gap-2 px-4 py-2 rounded-xl font-bold transition-all cursor-pointer ${
               activeTab === 'clients'
-                ? 'bg-[#EA580C] text-white shadow-xs border border-[#EA580C]'
-                : 'text-slate-600 hover:text-[#EA580C] hover:bg-[#FFEDD5]/40 border border-transparent'
+                ? 'bg-[#0A0A0A] text-white shadow-xs border border-[#0A0A0A]'
+                : 'text-neutral-600 hover:text-[#0A0A0A] hover:bg-[#F4F4F5]/40 border border-transparent'
             }`}
           >
             <Layers className="w-4 h-4" />
@@ -351,15 +351,15 @@ export const AppTelemetryCombinedView: React.FC<AppTelemetryCombinedViewProps> =
         </div>
 
         {activeTab === 'devices' && (
-          <div className="flex items-center gap-1.5 p-1 rounded-xl bg-slate-100 border border-slate-200 text-xs">
+          <div className="flex items-center gap-1.5 p-1 rounded-xl bg-neutral-100 border border-neutral-200 text-xs">
             {(['all', 'android', 'ios'] as const).map((plat) => (
               <button
                 key={plat}
                 onClick={() => setPlatformFilter(plat)}
                 className={`px-3 py-1 rounded-lg font-bold capitalize transition-colors cursor-pointer ${
                   platformFilter === plat
-                    ? 'bg-[#EA580C] text-white shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-[#0A0A0A] text-white shadow-xs'
+                    : 'text-neutral-600 hover:text-neutral-900'
                 }`}
               >
                 {plat === 'all' ? 'All' : plat === 'android' ? 'Android POS' : 'iOS'}
@@ -407,9 +407,9 @@ export const AppTelemetryCombinedView: React.FC<AppTelemetryCombinedViewProps> =
                       {v.percentage}%
                     </span>
                   </div>
-                  <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden border border-slate-200">
+                  <div className="w-full bg-neutral-100 rounded-full h-2 overflow-hidden border border-neutral-200">
                     <div
-                      className="bg-[#EA580C] h-full rounded-full transition-all duration-500"
+                      className="bg-[#0A0A0A] h-full rounded-full transition-all duration-500"
                       style={{ width: `${v.percentage}%` }}
                     />
                   </div>
@@ -437,15 +437,15 @@ export const AppTelemetryCombinedView: React.FC<AppTelemetryCombinedViewProps> =
           <div className="p-5 rounded-2xl border border-neutral-200 bg-white shadow-xs space-y-3">
             <div className="flex items-center justify-between">
               <span className="font-bold text-sm text-neutral-900">CounterPro Android Client</span>
-              <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-[#EA580C] text-white border border-[#EA580C]">
+              <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-[#0A0A0A] text-white border border-[#0A0A0A]">
                 Target: Android 14+
               </span>
             </div>
             <div className="space-y-1.5 text-xs text-neutral-600">
               <div>Framework: <span className="font-mono text-neutral-900">React Native 0.76 / Expo SDK 52</span></div>
               <div>Client Type: <span className="font-mono text-neutral-900 font-semibold">CounterPro Mobile POS</span></div>
-              <div>Telemetry Target: <span className="font-mono text-[#EA580C]">Device Telemetry Sink</span></div>
-              <div>Status: <span className="text-[#EA580C] font-semibold">Active Production Client</span></div>
+              <div>Telemetry Target: <span className="font-mono text-[#0A0A0A]">Device Telemetry Sink</span></div>
+              <div>Status: <span className="text-[#0A0A0A] font-semibold">Active Production Client</span></div>
             </div>
           </div>
 
@@ -509,7 +509,7 @@ export const AppTelemetryCombinedView: React.FC<AppTelemetryCombinedViewProps> =
             {selectedRecord.metadata && (
               <div className="space-y-2">
                 <span className="font-bold text-neutral-700">Raw Metadata JSON:</span>
-                <pre className="p-3 rounded-xl bg-[#F8F3F0] border border-[#D4621A]/20 text-[11px] font-mono text-black overflow-x-auto max-h-48">
+                <pre className="p-3 rounded-xl bg-[#FAFAFA] border border-[#0A0A0A]/20 text-[11px] font-mono text-black overflow-x-auto max-h-48">
                   {JSON.stringify(selectedRecord.metadata, null, 2)}
                 </pre>
               </div>

@@ -76,7 +76,7 @@ export async function GET(request: NextRequest) {
   <title>PayU Checkout - Counter365</title>
   <style>
     body {
-      background-color: #0F172A;
+      background-color: #0A0A0A;
       color: #FFFFFF;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       display: flex;
@@ -92,7 +92,7 @@ export async function GET(request: NextRequest) {
       width: 50px;
       height: 50px;
       border: 4px solid rgba(255, 255, 255, 0.2);
-      border-top-color: #F97316;
+      border-top-color: #FFFFFF;
       border-radius: 50%;
       animation: spin 0.8s linear infinite;
       margin-bottom: 20px;
@@ -100,8 +100,8 @@ export async function GET(request: NextRequest) {
     @keyframes spin { to { transform: rotate(360deg); } }
     .btn {
       margin-top: 20px;
-      background: #F97316;
-      color: #FFFFFF;
+      background: #FFFFFF;
+      color: #0A0A0A;
       font-size: 15px;
       font-weight: 700;
       padding: 12px 24px;
@@ -114,7 +114,7 @@ export async function GET(request: NextRequest) {
 <body>
   <div class="spinner"></div>
   <h2 style="margin: 0 0 8px 0;">Connecting to PayU...</h2>
-  <p style="color: #94A3B8; margin: 0 0 16px 0;">Opening secure checkout for &#8377;${formattedAmount}</p>
+  <p style="color: #A3A3A3; margin: 0 0 16px 0;">Opening secure checkout for &#8377;${formattedAmount}</p>
 
   <form id="payu_checkout_form" method="POST" action="${PAYU_BASE_URL}">
     <input type="hidden" name="key" value="${PAYU_KEY}" />

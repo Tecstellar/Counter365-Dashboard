@@ -5,17 +5,17 @@
 @tailwind utilities;
 
 :root {
-  --color-ground: #F1F5F9;
+  --color-ground: #FAFAFA;
   --color-surface: #FFFFFF;
   --color-raised: #FFFFFF;
-  --color-active: #FFEDD5;
-  --color-border: #E2E8F0;
-  --color-rule: #F1F5F9;
-  --color-text: #0F172A;
-  --color-muted: #64748B;
-  --color-accent: #EA580C;
-  --color-accent-hover: #C2410C;
-  --color-accent-light: #FFEDD5;
+  --color-active: #F4F4F5;
+  --color-border: #E5E5E5;
+  --color-rule: #F5F5F5;
+  --color-text: #0A0A0A;
+  --color-muted: #737373;
+  --color-accent: #0A0A0A;
+  --color-accent-hover: #262626;
+  --color-accent-light: #F4F4F5;
 
   --font-sans: 'Google Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'Google Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -25,8 +25,8 @@ html,
 body {
   margin: 0;
   padding: 0;
-  background-color: #F1F5F9;
-  color: #0F172A;
+  background-color: #FAFAFA;
+  color: #0A0A0A;
   font-family: var(--font-sans);
   font-feature-settings: 'tnum' 1;
   font-variant-numeric: tabular-nums;
@@ -76,11 +76,11 @@ th,
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: #d4d4d4;
   border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: #737373;
 }
 
 /* Prevent browser autofill from coloring inputs with strange tints */
@@ -89,21 +89,21 @@ input:-webkit-autofill:hover,
 input:-webkit-autofill:focus, 
 input:-webkit-autofill:active {
   -webkit-box-shadow: 0 0 0 50px #ffffff inset !important;
-  -webkit-text-fill-color: #1E293B !important;
+  -webkit-text-fill-color: #0a0a0a !important;
   box-shadow: 0 0 0 50px #ffffff inset !important;
-  color: #1E293B !important;
+  color: #0a0a0a !important;
 }
 
 
 /* ==========================================================================
-   Ant Design + IronDrobe CRM Parity Styles (Containers, Tables, Modals)
+   Monochrome Minimalist Editorial System (Containers, Tables, Modals)
    ========================================================================== */
 
 .crm-panel {
   background: #ffffff;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #e5e5e5;
   border-radius: 12px;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
 }
 
 .crm-ant-table .ant-table-container {
@@ -111,40 +111,94 @@ input:-webkit-autofill:active {
 }
 
 .crm-ant-table .ant-table-thead > tr > th {
-  background: #f8fafc !important;
-  color: #475569 !important;
+  background: #fafafa !important;
+  color: #525252 !important;
   font-size: 10.5px !important;
   font-weight: 700 !important;
   letter-spacing: 0.05em !important;
   text-transform: uppercase !important;
-  border-bottom: 1px solid #e2e8f0 !important;
+  border-bottom: 1px solid #e5e5e5 !important;
   white-space: nowrap;
 }
 
 .crm-ant-table .ant-table-tbody > tr > td {
   font-size: 12.5px;
-  color: #0f172a;
-  border-bottom: 1px solid #f1f5f9;
+  color: #0a0a0a;
+  border-bottom: 1px solid #f5f5f5;
 }
 
 .crm-ant-table .ant-table-tbody > tr:hover > td {
-  background: #fff7ed !important;
+  background: #f5f5f5 !important;
 }
 
 .crm-ant-table .ant-pagination {
   padding: 10px 14px !important;
   margin: 0 !important;
-  background: #f8fafc;
-  border-top: 1px solid #e2e8f0;
+  background: #fafafa;
+  border-top: 1px solid #e5e5e5;
 }
 
-/* IronDrobe Two-Pane Add Response Modal (.cr-modal) */
+/* Force pure monochrome tags & alerts across Ant Design surfaces */
+.ant-tag {
+  background: #f5f5f5 !important;
+  border-color: #d4d4d4 !important;
+  color: #0a0a0a !important;
+}
+.ant-tag-green,
+.ant-tag-orange {
+  background: #0a0a0a !important;
+  border-color: #0a0a0a !important;
+  color: #ffffff !important;
+}
+.ant-tag-gold,
+.ant-tag-blue {
+  background: #f5f5f5 !important;
+  border-color: #a3a3a3 !important;
+  color: #262626 !important;
+}
+.ant-tag-red {
+  background: #ffffff !important;
+  border-color: #525252 !important;
+  color: #262626 !important;
+}
+.ant-alert {
+  background: #fafafa !important;
+  border-color: #d4d4d4 !important;
+  color: #0a0a0a !important;
+}
+.ant-alert .ant-alert-icon {
+  color: #0a0a0a !important;
+}
+.ant-btn-dangerous {
+  color: #0a0a0a !important;
+  border-color: #525252 !important;
+  background: #ffffff !important;
+}
+.ant-btn-dangerous:hover {
+  color: #ffffff !important;
+  border-color: #0a0a0a !important;
+  background: #262626 !important;
+}
+.ant-switch.ant-switch-checked {
+  background: #0a0a0a !important;
+}
+.ant-checkbox-checked .ant-checkbox-inner,
+.ant-radio-checked .ant-radio-inner {
+  background-color: #0a0a0a !important;
+  border-color: #0a0a0a !important;
+}
+.ant-progress-bg {
+  background-color: #0a0a0a !important;
+}
+
+/* Two-Pane Add Response Modal (.cr-modal) */
 .cr-ant-modal .ant-modal-container,
 .cr-ant-modal .ant-modal-content {
   padding: 0 !important;
   overflow: hidden !important;
-  border-radius: 16px !important;
-  box-shadow: 0 20px 25px -5px rgba(15, 23, 42, 0.22), 0 8px 10px -6px rgba(15, 23, 42, 0.12) !important;
+  border-radius: 14px !important;
+  border: 1px solid #e5e5e5 !important;
+  box-shadow: 0 20px 30px -8px rgba(0, 0, 0, 0.18), 0 4px 12px -4px rgba(0, 0, 0, 0.08) !important;
 }
 
 .cr-ant-modal .ant-modal-body {
@@ -157,7 +211,8 @@ input:-webkit-autofill:active {
   justify-content: space-between;
   gap: 12px;
   flex-shrink: 0;
-  background: linear-gradient(135deg, #c2410c 0%, #ea580c 55%, #f97316 100%);
+  background: #0a0a0a;
+  border-bottom: 1px solid #262626;
   padding: 14px 20px;
   color: #ffffff;
 }
@@ -237,8 +292,8 @@ input:-webkit-autofill:active {
   gap: 8px;
   padding: 10px;
   border-radius: 12px;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background: #fafafa;
+  border: 1px solid #e5e5e5;
   height: 100%;
   min-height: 280px;
 }
@@ -247,7 +302,7 @@ input:-webkit-autofill:active {
   margin: 0;
   font-size: 0.78rem;
   font-weight: 700;
-  color: #0f172a;
+  color: #0a0a0a;
 }
 
 .cr-prev-history-list {
@@ -264,20 +319,20 @@ input:-webkit-autofill:active {
 .cr-prev-history-item {
   padding: 7px 9px;
   border-radius: 9px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #e5e5e5;
   background: #ffffff;
   display: grid;
   gap: 3px;
 }
 
 .cr-prev-history-item--positive {
-  border-color: #a7f3d0;
-  background: #f0fdf4;
+  border-color: #0a0a0a;
+  background: #fafafa;
 }
 
 .cr-prev-history-item--negative {
-  border-color: #fecaca;
-  background: #fff1f2;
+  border-color: #a3a3a3;
+  background: #f5f5f5;
 }
 
 .cr-prev-history-top {
@@ -291,14 +346,14 @@ input:-webkit-autofill:active {
 .cr-prev-history-when {
   font-size: 0.68rem;
   font-weight: 600;
-  color: #475569;
+  color: #525252;
 }
 
 .cr-prev-history-notes {
   margin: 0;
   font-size: 0.75rem;
   line-height: 1.3;
-  color: #1e293b;
+  color: #171717;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -308,7 +363,7 @@ input:-webkit-autofill:active {
 .cr-prev-history-meta {
   margin: 0;
   font-size: 0.68rem;
-  color: #64748b;
+  color: #737373;
 }
 
 .cr-section-label {
@@ -316,7 +371,7 @@ input:-webkit-autofill:active {
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  color: #0f172a;
+  color: #0a0a0a;
   margin-bottom: 6px;
   display: block;
 }
@@ -350,9 +405,9 @@ input:-webkit-autofill:active {
   justify-content: center;
   padding: 4px 10px;
   border-radius: 9999px;
-  border: 1px solid #cbd5e1;
+  border: 1px solid #d4d4d4;
   background: #ffffff;
-  color: #334155;
+  color: #262626;
   font-size: 0.73rem;
   font-weight: 500;
   line-height: 1.2;
@@ -363,30 +418,30 @@ input:-webkit-autofill:active {
 }
 
 .cr-pill-btn:hover:not(:disabled) {
-  border-color: #94a3b8;
-  background: #f8fafc;
+  border-color: #0a0a0a;
+  background: #f5f5f5;
 }
 
 .cr-pill-btn--active {
-  border-color: #ea580c !important;
-  background: #fff7ed !important;
-  color: #c2410c !important;
+  border-color: #0a0a0a !important;
+  background: #0a0a0a !important;
+  color: #ffffff !important;
   font-weight: 600;
-  box-shadow: 0 0 0 1px #ea580c;
+  box-shadow: 0 0 0 1px #0a0a0a;
 }
 
 .cr-pill-btn--positive.cr-pill-btn--active {
-  border-color: #059669 !important;
-  background: #ecfdf5 !important;
-  color: #047857 !important;
-  box-shadow: 0 0 0 1px #059669;
+  border-color: #0a0a0a !important;
+  background: #0a0a0a !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 0 1px #0a0a0a;
 }
 
 .cr-pill-btn--negative.cr-pill-btn--active {
-  border-color: #dc2626 !important;
-  background: #fef2f2 !important;
-  color: #b91c1c !important;
-  box-shadow: 0 0 0 1px #dc2626;
+  border-color: #262626 !important;
+  background: #262626 !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 0 1px #262626;
 }
 
 .cr-timer-box {
@@ -395,19 +450,19 @@ input:-webkit-autofill:active {
   justify-content: center;
   padding: 4px 10px;
   border-radius: 7px;
-  border: 1px solid #cbd5e1;
-  background: #f8fafc;
+  border: 1px solid #d4d4d4;
+  background: #fafafa;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 0.84rem;
   font-weight: 700;
-  color: #0f172a;
+  color: #0a0a0a;
   letter-spacing: 0.05em;
   min-width: 64px;
 }
 
 .cr-followup-card {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background: #fafafa;
+  border: 1px solid #e5e5e5;
   border-radius: 10px;
   padding: 10px 12px;
   display: flex;
@@ -421,7 +476,7 @@ input:-webkit-autofill:active {
   gap: 10px;
   padding: 12px 20px;
   background: #ffffff;
-  border-top: 1px solid #e2e8f0;
+  border-top: 1px solid #e5e5e5;
 }
 
 @media (max-width: 720px) {
@@ -456,13 +511,13 @@ input:-webkit-autofill:active {
 
 .ct-kpi-card {
   background: #ffffff;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #e5e5e5;
   border-radius: 10px;
   padding: 10px 12px;
   display: flex;
   flex-direction: column;
   gap: 2px;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
   min-width: 0;
 }
 
@@ -470,7 +525,7 @@ input:-webkit-autofill:active {
   font-size: 0.65rem;
   font-weight: 700;
   letter-spacing: 0.04em;
-  color: #64748b;
+  color: #737373;
   text-transform: uppercase;
   white-space: nowrap;
   overflow: hidden;
@@ -480,6 +535,6 @@ input:-webkit-autofill:active {
 .ct-kpi-value {
   font-size: 1.25rem;
   font-weight: 700;
-  color: #0f172a;
+  color: #0a0a0a;
   line-height: 1.2;
 }

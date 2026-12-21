@@ -249,97 +249,97 @@ export function IncompleteSignupsView({
   };
 
   return (
-    <div className="space-y-6 font-sans text-slate-900 pb-16">
+    <div className="space-y-6 font-sans text-neutral-900 pb-16">
       {/* 1. Page Header Matching IronDrobe */}
       <div>
-        <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 m-0">
+        <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-neutral-900 m-0">
           Incomplete signups
         </h1>
-        <p className="text-xs text-slate-500 mt-1 m-0">
+        <p className="text-xs text-neutral-500 mt-1 m-0">
           OTP phones that never finished verification, plus logged-in accounts that never filled shop profile details.
         </p>
       </div>
 
       {/* 2. DROP-OFF SUMMARY (All 6 Cards Always Visible on Top) */}
       <div className="crm-panel p-5 space-y-3.5">
-        <div className="text-[10.5px] font-bold tracking-wider uppercase text-slate-400">
+        <div className="text-[10.5px] font-bold tracking-wider uppercase text-neutral-400">
           DROP-OFF SUMMARY
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
           {/* Card 1: INCOMPLETE */}
-          <div className="rounded-xl p-3.5 bg-orange-50/70 border border-orange-200/80">
-            <div className="text-[10px] font-bold tracking-wider uppercase text-[#EA580C]">
+          <div className="rounded-xl p-3.5 bg-neutral-100/70 border border-neutral-200/80">
+            <div className="text-[10px] font-bold tracking-wider uppercase text-[#0A0A0A]">
               INCOMPLETE
             </div>
-            <div className="text-2xl font-black text-slate-900 mt-1 tabular-nums">
+            <div className="text-2xl font-black text-neutral-900 mt-1 tabular-nums">
               {summary.incomplete}
             </div>
-            <div className="text-[11px] text-slate-500 mt-0.5">Unique phones, no account</div>
+            <div className="text-[11px] text-neutral-500 mt-0.5">Unique phones, no account</div>
           </div>
 
           {/* Card 2: PENDING OTP */}
-          <div className="rounded-xl p-3.5 bg-emerald-50/70 border border-emerald-200/80">
-            <div className="text-[10px] font-bold tracking-wider uppercase text-emerald-700">
+          <div className="rounded-xl p-3.5 bg-neutral-100/70 border border-neutral-200/80">
+            <div className="text-[10px] font-bold tracking-wider uppercase text-neutral-950">
               PENDING OTP
             </div>
-            <div className="text-2xl font-black text-slate-900 mt-1 tabular-nums">
+            <div className="text-2xl font-black text-neutral-900 mt-1 tabular-nums">
               {summary.pending}
             </div>
-            <div className="text-[11px] text-slate-500 mt-0.5">Sent, not expired yet</div>
+            <div className="text-[11px] text-neutral-500 mt-0.5">Sent, not expired yet</div>
           </div>
 
           {/* Card 3: EXPIRED */}
-          <div className="rounded-xl p-3.5 bg-amber-50/80 border border-amber-200/80">
-            <div className="text-[10px] font-bold tracking-wider uppercase text-amber-700">
+          <div className="rounded-xl p-3.5 bg-neutral-100/80 border border-neutral-200/80">
+            <div className="text-[10px] font-bold tracking-wider uppercase text-neutral-950">
               EXPIRED
             </div>
-            <div className="text-2xl font-black text-slate-900 mt-1 tabular-nums">
+            <div className="text-2xl font-black text-neutral-900 mt-1 tabular-nums">
               {summary.expired}
             </div>
-            <div className="text-[11px] text-slate-500 mt-0.5">OTP timed out</div>
+            <div className="text-[11px] text-neutral-500 mt-0.5">OTP timed out</div>
           </div>
 
           {/* Card 4: WRONG OTP */}
-          <div className="rounded-xl p-3.5 bg-rose-50/70 border border-rose-200/80">
-            <div className="text-[10px] font-bold tracking-wider uppercase text-rose-700">
+          <div className="rounded-xl p-3.5 bg-neutral-100/70 border border-neutral-200/80">
+            <div className="text-[10px] font-bold tracking-wider uppercase text-neutral-950">
               WRONG OTP
             </div>
-            <div className="text-2xl font-black text-slate-900 mt-1 tabular-nums">
+            <div className="text-2xl font-black text-neutral-900 mt-1 tabular-nums">
               {summary.wrongOtp}
             </div>
-            <div className="text-[11px] text-slate-500 mt-0.5">Failed verify attempts</div>
+            <div className="text-[11px] text-neutral-500 mt-0.5">Failed verify attempts</div>
           </div>
 
           {/* Card 5: BLOCKED */}
-          <div className="rounded-xl p-3.5 bg-rose-50 border border-rose-300/80">
-            <div className="text-[10px] font-bold tracking-wider uppercase text-rose-800">
+          <div className="rounded-xl p-3.5 bg-neutral-100 border border-neutral-300/80">
+            <div className="text-[10px] font-bold tracking-wider uppercase text-neutral-950">
               BLOCKED
             </div>
-            <div className="text-2xl font-black text-slate-900 mt-1 tabular-nums">
+            <div className="text-2xl font-black text-neutral-900 mt-1 tabular-nums">
               {summary.blocked}
             </div>
-            <div className="text-[11px] text-slate-500 mt-0.5">Too many attempts</div>
+            <div className="text-[11px] text-neutral-500 mt-0.5">Too many attempts</div>
           </div>
 
           {/* Card 6: INCOMPLETE PROFILES */}
-          <div className="rounded-xl p-3.5 bg-[#FFEDD5]/60 border border-[#EA580C]/30">
-            <div className="text-[10px] font-bold tracking-wider uppercase text-[#C2410C]">
+          <div className="rounded-xl p-3.5 bg-[#F4F4F5]/60 border border-[#0A0A0A]/30">
+            <div className="text-[10px] font-bold tracking-wider uppercase text-[#262626]">
               INCOMPLETE PROFILES
             </div>
-            <div className="text-2xl font-black text-slate-900 mt-1 tabular-nums">
+            <div className="text-2xl font-black text-neutral-900 mt-1 tabular-nums">
               {summary.incompleteProfiles}
             </div>
-            <div className="text-[11px] text-slate-500 mt-0.5">Logged in, no shop details</div>
+            <div className="text-[11px] text-neutral-500 mt-0.5">Logged in, no shop details</div>
           </div>
         </div>
       </div>
 
       {/* 3. SECTION 1: INCOMPLETE PROFILES (10 Columns Matching IronDrobe) */}
       <div className="crm-panel overflow-hidden">
-        <div className="px-5 py-3.5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white">
-          <h2 className="text-sm font-bold text-slate-900 m-0">Incomplete profiles</h2>
-          <span className="text-xs text-slate-500">
+        <div className="px-5 py-3.5 border-b border-neutral-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white">
+          <h2 className="text-sm font-bold text-neutral-900 m-0">Incomplete profiles</h2>
+          <span className="text-xs text-neutral-500">
             {incompleteProfiles.length} user{incompleteProfiles.length === 1 ? '' : 's'} with a Supabase account or stub missing full shop/owner/phone/location
           </span>
         </div>
@@ -347,7 +347,7 @@ export function IncompleteSignupsView({
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50/70 text-[10.5px] font-bold uppercase tracking-wider text-slate-500">
+              <tr className="border-b border-neutral-200 bg-neutral-50/70 text-[10.5px] font-bold uppercase tracking-wider text-neutral-500">
                 <SortableTh label="UID" sortKey="uid" sort={profileSort} onSort={(k, d) => setProfileSort((s) => nextSortState(s, k, d))} defaultDir="asc" className="py-3 px-4" />
                 <SortableTh label="NAME / OWNER" sortKey="ownerName" sort={profileSort} onSort={(k, d) => setProfileSort((s) => nextSortState(s, k, d))} defaultDir="asc" className="py-3 px-3" />
                 <SortableTh label="PHONE" sortKey="phone" sort={profileSort} onSort={(k, d) => setProfileSort((s) => nextSortState(s, k, d))} defaultDir="asc" className="py-3 px-3" />
@@ -361,18 +361,18 @@ export function IncompleteSignupsView({
                 <th className="py-3 px-4 text-right">ACTION</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-neutral-100">
               {sortedProfiles.length === 0 ? (
                 <tr>
-                  <td colSpan={11} className="py-10 text-center text-slate-400">
+                  <td colSpan={11} className="py-10 text-center text-neutral-400">
                     {isLoading ? 'Loading incomplete profiles...' : 'No incomplete user profiles found.'}
                   </td>
                 </tr>
               ) : (
                 sortedProfiles.map((row) => (
-                  <tr key={row.uid} className="hover:bg-[#F8F3F0]/40 transition-colors">
+                  <tr key={row.uid} className="hover:bg-[#FAFAFA]/40 transition-colors">
                     <td className="py-3 px-4 max-w-[150px]">
-                      <div className="truncate font-semibold text-slate-800" title={row.uid}>
+                      <div className="truncate font-semibold text-neutral-800" title={row.uid}>
                         {row.uid}
                       </div>
                     </td>
@@ -381,34 +381,34 @@ export function IncompleteSignupsView({
                         type="button"
                         onClick={() => handleOpenProfile(row)}
                         title="View incomplete signup details"
-                        className="text-left font-bold text-[#EA580C] hover:text-[#C2410C] hover:underline cursor-pointer"
+                        className="text-left font-bold text-[#0A0A0A] hover:text-[#262626] hover:underline cursor-pointer"
                       >
                         {row.ownerName && row.ownerName.trim() ? row.ownerName : '-'}
                       </button>
                     </td>
-                    <td className="py-3 px-3 whitespace-nowrap text-slate-700">{row.phone}</td>
-                    <td className="py-3 px-3 whitespace-nowrap text-slate-600">{row.email}</td>
-                    <td className="py-3 px-3 whitespace-nowrap font-semibold text-slate-800">
+                    <td className="py-3 px-3 whitespace-nowrap text-neutral-700">{row.phone}</td>
+                    <td className="py-3 px-3 whitespace-nowrap text-neutral-600">{row.email}</td>
+                    <td className="py-3 px-3 whitespace-nowrap font-semibold text-neutral-800">
                       {row.shopCode}
                     </td>
                     <td className="py-3 px-3 whitespace-nowrap">
-                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10.5px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10.5px] font-bold bg-neutral-100 text-neutral-950 border border-neutral-200">
                         {row.status}
                       </span>
                     </td>
-                    <td className="py-3 px-3 whitespace-nowrap text-slate-500 text-[11.5px]">
+                    <td className="py-3 px-3 whitespace-nowrap text-neutral-500 text-[11.5px]">
                       {formatDateTime(row.createdAt)}
                     </td>
-                    <td className="py-3 px-3 whitespace-nowrap text-slate-500 text-[11.5px]">
+                    <td className="py-3 px-3 whitespace-nowrap text-neutral-500 text-[11.5px]">
                       {formatDateTime(row.lastSignInAt)}
                     </td>
-                    <td className="py-3 px-3 text-center text-slate-700">{row.platform}</td>
-                    <td className="py-3 px-3 text-center text-slate-700 font-medium">{row.webOrApp}</td>
+                    <td className="py-3 px-3 text-center text-neutral-700">{row.platform}</td>
+                    <td className="py-3 px-3 text-center text-neutral-700 font-medium">{row.webOrApp}</td>
                     <td className="py-3 px-4 text-right whitespace-nowrap">
                       <button
                         type="button"
                         onClick={() => handleOpenProfile(row)}
-                        className="text-[#EA580C] hover:text-[#C2410C] font-bold hover:underline cursor-pointer"
+                        className="text-[#0A0A0A] hover:text-[#262626] font-bold hover:underline cursor-pointer"
                       >
                         Open profile
                       </button>
@@ -423,12 +423,12 @@ export function IncompleteSignupsView({
 
       {/* 4. SECTION 2: OTP DROP-OFFS (8 Columns Matching IronDrobe) */}
       <div className="crm-panel overflow-hidden">
-        <div className="px-5 py-3.5 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="px-5 py-3.5 border-b border-neutral-100 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div className="flex items-center gap-3 flex-wrap">
-            <h2 className="text-sm font-bold text-slate-900 m-0">OTP drop-offs</h2>
-            <span className="text-xs text-slate-500">
-              <strong className="text-slate-800">{filteredOtpRows.length}</strong> phone{filteredOtpRows.length === 1 ? '' : 's'} &bull; scanned{' '}
-              <strong className="text-slate-800">{summary.totalScanned.toLocaleString('en-IN')}</strong> OTP sessions
+            <h2 className="text-sm font-bold text-neutral-900 m-0">OTP drop-offs</h2>
+            <span className="text-xs text-neutral-500">
+              <strong className="text-neutral-800">{filteredOtpRows.length}</strong> phone{filteredOtpRows.length === 1 ? '' : 's'} &bull; scanned{' '}
+              <strong className="text-neutral-800">{summary.totalScanned.toLocaleString('en-IN')}</strong> OTP sessions
             </span>
           </div>
 
@@ -437,7 +437,7 @@ export function IncompleteSignupsView({
             <div
               role="group"
               aria-label="Period"
-              className="inline-flex p-0.5 bg-slate-100 rounded-lg border border-slate-200/70"
+              className="inline-flex p-0.5 bg-neutral-100 rounded-lg border border-neutral-200/70"
             >
               {(
                 [
@@ -453,8 +453,8 @@ export function IncompleteSignupsView({
                   onClick={() => setPeriod(p.key)}
                   className={`px-3 py-1 rounded-md text-xs transition-all cursor-pointer ${
                     period === p.key
-                      ? 'bg-[#EA580C] text-white font-bold shadow-2xs'
-                      : 'text-slate-600 hover:text-slate-900 font-medium'
+                      ? 'bg-[#0A0A0A] text-white font-bold shadow-2xs'
+                      : 'text-neutral-600 hover:text-neutral-900 font-medium'
                   }`}
                 >
                   {p.label}
@@ -467,7 +467,7 @@ export function IncompleteSignupsView({
               aria-label="Filter by status"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as any)}
-              className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#EA580C] cursor-pointer"
+              className="px-3 py-1.5 rounded-lg border border-neutral-200 bg-white text-xs font-semibold text-neutral-700 focus:outline-none focus:border-[#0A0A0A] cursor-pointer"
             >
               <option value="all">All statuses</option>
               <option value="pending">Pending OTP</option>
@@ -481,7 +481,7 @@ export function IncompleteSignupsView({
               type="button"
               disabled={filteredOtpRows.length === 0}
               onClick={handleExportCSV}
-              className="px-3.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+              className="px-3.5 py-1.5 rounded-lg border border-neutral-200 bg-white hover:bg-neutral-50 text-xs font-semibold text-neutral-800 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
             >
               Export CSV
             </button>
@@ -491,7 +491,7 @@ export function IncompleteSignupsView({
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50/70 text-[10.5px] font-bold uppercase tracking-wider text-slate-500">
+              <tr className="border-b border-neutral-200 bg-neutral-50/70 text-[10.5px] font-bold uppercase tracking-wider text-neutral-500">
                 <SortableTh label="PHONE" sortKey="phone" sort={otpSort} onSort={(k, d) => setOtpSort((s) => nextSortState(s, k, d))} defaultDir="asc" className="py-3 px-4" />
                 <SortableTh label="STATUS" sortKey="status" sort={otpSort} onSort={(k, d) => setOtpSort((s) => nextSortState(s, k, d))} defaultDir="asc" className="py-3 px-3" />
                 <SortableTh label="OTP SENT" sortKey="otpSent" sort={otpSort} onSort={(k, d) => setOtpSort((s) => nextSortState(s, k, d))} className="py-3 px-3" />
@@ -502,51 +502,51 @@ export function IncompleteSignupsView({
                 <th className="py-3 px-4 text-right">ACTION</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-neutral-100">
               {filteredOtpRows.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-10 text-center text-slate-400">
+                  <td colSpan={8} className="py-10 text-center text-neutral-400">
                     {isLoading ? 'Scanning OTP sessions...' : 'No incomplete signups in this period.'}
                   </td>
                 </tr>
               ) : (
                 filteredOtpRows.map((row) => (
-                  <tr key={row.id} className="hover:bg-[#F8F3F0]/40 transition-colors">
-                    <td className="py-3 px-4 font-semibold text-slate-900 whitespace-nowrap">
+                  <tr key={row.id} className="hover:bg-[#FAFAFA]/40 transition-colors">
+                    <td className="py-3 px-4 font-semibold text-neutral-900 whitespace-nowrap">
                       {row.phone}
                     </td>
                     <td className="py-3 px-3 whitespace-nowrap">
                       <span
                         className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10.5px] font-bold border ${
                           row.statusBucket === 'pending'
-                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                            ? 'bg-neutral-100 text-neutral-950 border-neutral-200'
                             : row.statusBucket === 'expired'
-                            ? 'bg-amber-50 text-amber-800 border-amber-200'
-                            : 'bg-rose-50 text-rose-700 border-rose-200'
+                            ? 'bg-neutral-100 text-neutral-950 border-neutral-200'
+                            : 'bg-neutral-100 text-neutral-950 border-neutral-200'
                         }`}
                       >
                         {row.status}
                       </span>
                     </td>
-                    <td className="py-3 px-3 whitespace-nowrap text-slate-600 text-[11.5px]">
+                    <td className="py-3 px-3 whitespace-nowrap text-neutral-600 text-[11.5px]">
                       {formatDateTime(row.otpSent)}
                     </td>
-                    <td className="py-3 px-3 whitespace-nowrap text-slate-600 text-[11.5px]">
+                    <td className="py-3 px-3 whitespace-nowrap text-neutral-600 text-[11.5px]">
                       {formatDateTime(row.expires)}
                     </td>
-                    <td className="py-3 px-3 text-center tabular-nums text-slate-800 font-medium">
+                    <td className="py-3 px-3 text-center tabular-nums text-neutral-800 font-medium">
                       {row.attempts}
                     </td>
-                    <td className="py-3 px-3 text-center tabular-nums text-slate-800 font-semibold">
+                    <td className="py-3 px-3 text-center tabular-nums text-neutral-800 font-semibold">
                       {row.otpSendsCount}
                     </td>
-                    <td className="py-3 px-3 text-slate-500 whitespace-nowrap">{row.sessionId}</td>
+                    <td className="py-3 px-3 text-neutral-500 whitespace-nowrap">{row.sessionId}</td>
                     <td className="py-3 px-4 text-right whitespace-nowrap">
                       <button
                         type="button"
                         disabled={deletingKey === row.id}
                         onClick={() => handleDeleteOtpSession(row)}
-                        className="px-3 py-1 rounded-md bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold cursor-pointer disabled:opacity-50"
+                        className="px-3 py-1 rounded-md bg-neutral-950 hover:bg-neutral-950 text-white text-[11px] font-bold cursor-pointer disabled:opacity-50"
                       >
                         {deletingKey === row.id ? '...' : 'Delete'}
                       </button>
@@ -560,9 +560,9 @@ export function IncompleteSignupsView({
       </div>
 
       {/* 5. Footer Methodology Copy (IronDrobe Parity) */}
-      <div className="text-[11.5px] text-slate-500 px-1 leading-relaxed">
+      <div className="text-[11.5px] text-neutral-500 px-1 leading-relaxed">
         Incomplete profiles are hidden from Overview All shops and listed above. OTP drop-offs come from{' '}
-        <code className="px-1.5 py-0.5 rounded bg-slate-200/70 text-slate-800">otp_sessions</code>{' '}
+        <code className="px-1.5 py-0.5 rounded bg-neutral-200/70 text-neutral-800">otp_sessions</code>{' '}
         (latest session per phone). Delete removes OTP sessions and rate-limit data only — it does not delete registered users accounts.
       </div>
 

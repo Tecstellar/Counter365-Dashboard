@@ -591,14 +591,14 @@ export function SpendOnAdsView({
 <head>
   <title>Counter365 — Spent on Ads (${escapeHtml(filterLabel)})</title>
   <style>
-    body { font-family: 'Google Sans', Arial, sans-serif; color: #111827; padding: 24px; margin: 0; font-size: 12px; }
+    body { font-family: 'Google Sans', Arial, sans-serif; color: #0A0A0A; padding: 24px; margin: 0; font-size: 12px; }
     h1 { margin: 0 0 4px; font-size: 18px; }
-    p { margin: 0 0 16px; color: #6b7280; font-size: 11px; }
+    p { margin: 0 0 16px; color: #525252; font-size: 11px; }
     table { width: 100%; border-collapse: collapse; }
-    th, td { border-bottom: 1px solid #e5e7eb; padding: 7px 8px; text-align: left; }
-    th { font-size: 10px; text-transform: uppercase; letter-spacing: 0.04em; color: #6b7280; background: #f9fafb; }
+    th, td { border-bottom: 1px solid #E5E5E5; padding: 7px 8px; text-align: left; }
+    th { font-size: 10px; text-transform: uppercase; letter-spacing: 0.04em; color: #525252; background: #FAFAFA; }
     .num { text-align: right; font-variant-numeric: tabular-nums; }
-    tfoot td { font-weight: 700; border-top: 2px solid #d1d5db; background: #f9fafb; }
+    tfoot td { font-weight: 700; border-top: 2px solid #D4D4D4; background: #FAFAFA; }
   </style>
 </head>
 <body>
@@ -641,13 +641,13 @@ export function SpendOnAdsView({
   };
 
   return (
-    <div className="space-y-4 font-sans text-slate-900 pb-10">
+    <div className="space-y-4 font-sans text-neutral-900 pb-10">
       {/* 1. IronDrobe-style Header + Inline Subtitle */}
       <div className="flex flex-col lg:flex-row lg:items-baseline gap-2 lg:gap-4">
-        <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight m-0 shrink-0">
+        <h1 className="text-xl sm:text-2xl font-bold text-neutral-900 tracking-tight m-0 shrink-0">
           Spent on Ads
         </h1>
-        <p className="text-xs text-slate-500 leading-relaxed m-0">
+        <p className="text-xs text-neutral-500 leading-relaxed m-0">
           Daily signups next to ad spend. Enter the amount spent per day; cost per result (CPR = amount &divide; users) and the region split are calculated automatically.
         </p>
       </div>
@@ -658,26 +658,26 @@ export function SpendOnAdsView({
         <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-3">
           <form onSubmit={handleApplyDateRange} className="flex items-end gap-2.5 flex-wrap">
             <div>
-              <label className="text-[11px] font-medium text-slate-500 block mb-1">
+              <label className="text-[11px] font-medium text-neutral-500 block mb-1">
                 From
               </label>
               <input
                 type="date"
                 value={pendingFromDate}
                 onChange={(e) => setPendingFromDate(e.target.value)}
-                className="px-3 py-1.5 text-xs rounded-lg border border-slate-200 bg-white text-slate-800 focus:outline-none focus:border-[#EA580C] shadow-2xs"
+                className="px-3 py-1.5 text-xs rounded-lg border border-neutral-200 bg-white text-neutral-800 focus:outline-none focus:border-[#0A0A0A] shadow-2xs"
               />
             </div>
 
             <div>
-              <label className="text-[11px] font-medium text-slate-500 block mb-1">
+              <label className="text-[11px] font-medium text-neutral-500 block mb-1">
                 To
               </label>
               <input
                 type="date"
                 value={pendingToDate}
                 onChange={(e) => setPendingToDate(e.target.value)}
-                className="px-3 py-1.5 text-xs rounded-lg border border-slate-200 bg-white text-slate-800 focus:outline-none focus:border-[#EA580C] shadow-2xs"
+                className="px-3 py-1.5 text-xs rounded-lg border border-neutral-200 bg-white text-neutral-800 focus:outline-none focus:border-[#0A0A0A] shadow-2xs"
               />
             </div>
 
@@ -689,7 +689,7 @@ export function SpendOnAdsView({
           <div className="flex items-center gap-2 flex-wrap">
             <Button
               size="small"
-              icon={<Download className="w-3.5 h-3.5 text-[#EA580C]" />}
+              icon={<Download className="w-3.5 h-3.5 text-[#0A0A0A]" />}
               onClick={() => handleExportTable('csv')}
             >
               Download CSV
@@ -697,7 +697,7 @@ export function SpendOnAdsView({
 
             <Button
               size="small"
-              icon={<FileSpreadsheet className="w-3.5 h-3.5 text-[#EA580C]" />}
+              icon={<FileSpreadsheet className="w-3.5 h-3.5 text-[#0A0A0A]" />}
               onClick={() => handleExportTable('excel')}
             >
               Download Excel
@@ -705,7 +705,7 @@ export function SpendOnAdsView({
 
             <Button
               size="small"
-              icon={<Printer className="w-3.5 h-3.5 text-[#EA580C]" />}
+              icon={<Printer className="w-3.5 h-3.5 text-[#0A0A0A]" />}
               onClick={handleDownloadPdf}
             >
               Download PDF
@@ -713,7 +713,7 @@ export function SpendOnAdsView({
 
             <Button
               size="small"
-              icon={<RefreshCw className={`w-3.5 h-3.5 text-[#EA580C] ${loading ? 'animate-spin' : ''}`} />}
+              icon={<RefreshCw className={`w-3.5 h-3.5 text-[#0A0A0A] ${loading ? 'animate-spin' : ''}`} />}
               onClick={loadSpendEntries}
             >
               Refresh
@@ -728,8 +728,8 @@ export function SpendOnAdsView({
             onClick={() => handleSelectMonthPill('all')}
             className={`px-3.5 py-1 rounded-full text-xs transition-all cursor-pointer ${
               monthFilter === 'all' && !appliedFromDate && !appliedToDate
-                ? 'bg-white border-2 border-[#EA580C] text-[#EA580C] font-bold shadow-2xs'
-                : 'bg-white border border-slate-200 text-slate-700 hover:border-[#EA580C]/50 font-medium'
+                ? 'bg-white border-2 border-[#0A0A0A] text-[#0A0A0A] font-bold shadow-2xs'
+                : 'bg-white border border-neutral-200 text-neutral-700 hover:border-[#0A0A0A]/50 font-medium'
             }`}
           >
             All
@@ -742,8 +742,8 @@ export function SpendOnAdsView({
               onClick={() => handleSelectMonthPill(mk)}
               className={`px-3.5 py-1 rounded-full text-xs transition-all cursor-pointer ${
                 monthFilter === mk
-                  ? 'bg-[#EA580C] border border-[#EA580C] text-white font-bold shadow-2xs'
-                  : 'bg-white border border-slate-200 text-slate-700 hover:border-[#EA580C]/50 font-medium'
+                  ? 'bg-[#0A0A0A] border border-[#0A0A0A] text-white font-bold shadow-2xs'
+                  : 'bg-white border border-neutral-200 text-neutral-700 hover:border-[#0A0A0A]/50 font-medium'
               }`}
             >
               {formatMonthLabel(mk)}
@@ -757,7 +757,7 @@ export function SpendOnAdsView({
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="border-b border-slate-100 text-[10.5px] font-bold uppercase tracking-wider text-slate-500">
+              <tr className="border-b border-neutral-100 text-[10.5px] font-bold uppercase tracking-wider text-neutral-500">
                 <SortableTh label="DATE" sortKey="date" sort={tableSort} onSort={(k, d) => setTableSort((s) => nextSortState(s, k, d))} className="py-3.5 px-5" />
                 <SortableTh label="TOTAL USERS" sortKey="totalUsers" sort={tableSort} onSort={(k, d) => setTableSort((s) => nextSortState(s, k, d))} align="right" className="py-3.5 px-4" />
                 <SortableTh label="AMOUNT SPENT (₹)" sortKey="effectiveAmount" sort={tableSort} onSort={(k, d) => setTableSort((s) => nextSortState(s, k, d))} className="py-3.5 px-4" />
@@ -769,10 +769,10 @@ export function SpendOnAdsView({
                 <SortableTh label="OTHERS" sortKey="others" sort={tableSort} onSort={(k, d) => setTableSort((s) => nextSortState(s, k, d))} align="right" className="py-3.5 px-5" />
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-neutral-100">
               {dailyRows.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="py-12 text-center text-slate-400">
+                  <td colSpan={9} className="py-12 text-center text-neutral-400">
                     No dates found matching the selected month or date range.
                   </td>
                 </tr>
@@ -780,14 +780,14 @@ export function SpendOnAdsView({
                 dailyRows.map((row) => {
                   const isSaving = savingDateKey === row.date;
                   return (
-                    <tr key={row.date} className="hover:bg-slate-50/70 transition-colors">
+                    <tr key={row.date} className="hover:bg-neutral-50/70 transition-colors">
                       {/* 1. DATE (DD/MM/YYYY) */}
-                      <td className="py-3 px-5 whitespace-nowrap font-medium text-slate-800 tabular-nums">
+                      <td className="py-3 px-5 whitespace-nowrap font-medium text-neutral-800 tabular-nums">
                         {formatSlashDate(row.date)}
                       </td>
 
                       {/* 2. TOTAL USERS */}
-                      <td className="py-3 px-4 text-right font-medium text-slate-800 tabular-nums">
+                      <td className="py-3 px-4 text-right font-medium text-neutral-800 tabular-nums">
                         {row.totalUsers}
                       </td>
 
@@ -815,39 +815,39 @@ export function SpendOnAdsView({
                           }}
                           className={`w-36 px-3 py-1.5 text-xs rounded-lg border tabular-nums transition-colors focus:outline-none ${
                             isSaving
-                              ? 'border-[#EA580C] bg-[#FFEDD5]/40 text-slate-900'
-                              : 'border-slate-200 bg-white text-slate-900 placeholder:text-slate-400 focus:border-[#EA580C]'
+                              ? 'border-[#0A0A0A] bg-[#F4F4F5]/40 text-neutral-900'
+                              : 'border-neutral-200 bg-white text-neutral-900 placeholder:text-neutral-400 focus:border-[#0A0A0A]'
                           }`}
                         />
                       </td>
 
                       {/* 4. CPR (₹) */}
-                      <td className="py-3 px-4 text-right font-medium text-slate-700 tabular-nums">
+                      <td className="py-3 px-4 text-right font-medium text-neutral-700 tabular-nums">
                         {row.cprFormatted}
                       </td>
 
                       {/* 5. TAMIL NADU */}
-                      <td className="py-3 px-4 text-right font-medium text-slate-800 tabular-nums">
+                      <td className="py-3 px-4 text-right font-medium text-neutral-800 tabular-nums">
                         {row.tamilNadu}
                       </td>
 
                       {/* 6. KERALA */}
-                      <td className="py-3 px-4 text-right font-medium text-slate-800 tabular-nums">
+                      <td className="py-3 px-4 text-right font-medium text-neutral-800 tabular-nums">
                         {row.kerala}
                       </td>
 
                       {/* 7. KARNATAKA */}
-                      <td className="py-3 px-4 text-right font-medium text-slate-800 tabular-nums">
+                      <td className="py-3 px-4 text-right font-medium text-neutral-800 tabular-nums">
                         {row.karnataka}
                       </td>
 
                       {/* 8. ANDHRA & TELANGANA */}
-                      <td className="py-3 px-4 text-right font-medium text-slate-800 tabular-nums">
+                      <td className="py-3 px-4 text-right font-medium text-neutral-800 tabular-nums">
                         {row.andhraTelangana}
                       </td>
 
                       {/* 9. OTHERS */}
-                      <td className="py-3 px-5 text-right font-medium text-slate-800 tabular-nums">
+                      <td className="py-3 px-5 text-right font-medium text-neutral-800 tabular-nums">
                         {row.others}
                       </td>
                     </tr>
@@ -858,19 +858,19 @@ export function SpendOnAdsView({
 
             {/* Footer Total Row */}
             {dailyRows.length > 0 && (
-              <tfoot className="bg-slate-50/90 border-t-2 border-slate-200 font-bold text-slate-900 text-xs">
+              <tfoot className="bg-neutral-50/90 border-t-2 border-neutral-200 font-bold text-neutral-900 text-xs">
                 <tr>
                   <td className="py-3.5 px-5">Total</td>
                   <td className="py-3.5 px-4 text-right tabular-nums">
                     {totals.totalUsers.toLocaleString('en-IN')}
                   </td>
-                  <td className="py-3.5 px-4 text-[#EA580C] tabular-nums">
+                  <td className="py-3.5 px-4 text-[#0A0A0A] tabular-nums">
                     {totals.spendFormatted}
                   </td>
                   <td className="py-3.5 px-4 text-right tabular-nums">
                     {totals.cprFormatted}
                   </td>
-                  <td className="py-3.5 px-4 text-right text-[#EA580C] tabular-nums">
+                  <td className="py-3.5 px-4 text-right text-[#0A0A0A] tabular-nums">
                     {totals.tamilNadu.toLocaleString('en-IN')}
                   </td>
                   <td className="py-3.5 px-4 text-right tabular-nums">

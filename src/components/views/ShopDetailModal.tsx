@@ -405,7 +405,7 @@ export const ShopDetailModal: React.FC<ShopDetailModalProps> = ({
       maxWidth="4xl"
     >
       {/* Tabs */}
-      <div className="flex items-center gap-1 border-b border-[#D4621A]/15 pb-3 mb-5 overflow-x-auto text-xs">
+      <div className="flex items-center gap-1 border-b border-[#0A0A0A]/15 pb-3 mb-5 overflow-x-auto text-xs">
         {[
           { id: 'overview', label: 'Overview', icon: Store },
           { id: 'staff', label: `Staff (${details?.staff.length || 0})`, icon: Users },
@@ -422,8 +422,8 @@ export const ShopDetailModal: React.FC<ShopDetailModalProps> = ({
               onClick={() => setActiveTab(tab.id as any)}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-bold transition-colors shrink-0 cursor-pointer ${
                 isActive
-                  ? 'bg-[#D4621A] text-white shadow-xs'
-                  : 'text-black/70 hover:text-black hover:bg-[#D4621A]/10'
+                  ? 'bg-[#0A0A0A] text-white shadow-xs'
+                  : 'text-black/70 hover:text-black hover:bg-[#0A0A0A]/10'
               }`}
             >
               <Icon className="w-3.5 h-3.5" />
@@ -444,7 +444,7 @@ export const ShopDetailModal: React.FC<ShopDetailModalProps> = ({
             <div className="space-y-5">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {/* Shop Information Card */}
-                <div className="p-4 rounded-xl border border-[#D4621A]/20 bg-[#F8F3F0] space-y-3 shadow-xs">
+                <div className="p-4 rounded-xl border border-[#0A0A0A]/20 bg-[#FAFAFA] space-y-3 shadow-xs">
                   <h4 className="text-xs font-semibold uppercase tracking-wider text-black/70">
                     Shop Information
                   </h4>
@@ -455,7 +455,7 @@ export const ShopDetailModal: React.FC<ShopDetailModalProps> = ({
                     </div>
                     <div className="flex justify-between">
                       <span className="text-black/70">Stall / Shop Type:</span>
-                      <span className="font-bold text-[#D4621A]">{shop.shop_type || (shop as any).business_type || 'Tea Stall'}</span>
+                      <span className="font-bold text-[#0A0A0A]">{shop.shop_type || (shop as any).business_type || 'Tea Stall'}</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-black/70">Contact Phone:</span>
@@ -483,7 +483,7 @@ export const ShopDetailModal: React.FC<ShopDetailModalProps> = ({
                 </div>
 
                 {/* Owner Information Card */}
-                <div className="p-4 rounded-xl border border-[#D4621A]/20 bg-[#F8F3F0] space-y-3 shadow-xs">
+                <div className="p-4 rounded-xl border border-[#0A0A0A]/20 bg-[#FAFAFA] space-y-3 shadow-xs">
                   <h4 className="text-xs font-semibold uppercase tracking-wider text-black/70">
                     Owner Profile &amp; Account
                   </h4>
@@ -515,12 +515,12 @@ export const ShopDetailModal: React.FC<ShopDetailModalProps> = ({
                       </div>
                     </div>
                   ) : (
-                    <div className="p-3 rounded-lg bg-[#D4621A]/10 border border-[#D4621A]/25 text-xs text-black">
+                    <div className="p-3 rounded-lg bg-[#0A0A0A]/10 border border-[#0A0A0A]/25 text-xs text-black">
                       No linked owner profile (owner_profile_id is NULL). This shop may be an unassigned or test record.
                     </div>
                   )}
 
-                  <div className="pt-2 border-t border-[#D4621A]/15 space-y-2 text-xs">
+                  <div className="pt-2 border-t border-[#0A0A0A]/15 space-y-2 text-xs">
                     <div className="flex justify-between">
                       <span className="text-black/70">Registered On:</span>
                       <span className="text-black">{formatDateTime(shop.created_at)}</span>
@@ -529,10 +529,10 @@ export const ShopDetailModal: React.FC<ShopDetailModalProps> = ({
                       <span className="text-black/70">Theme Accent:</span>
                       <span className="flex items-center gap-1.5 font-mono text-xs text-black">
                         <span
-                          className="w-3 h-3 rounded-full border border-[#D4621A]/30"
-                          style={{ backgroundColor: shop.accent_color || '#D4621A' }}
+                          className="w-3 h-3 rounded-full border border-[#0A0A0A]/30"
+                          style={{ backgroundColor: shop.accent_color || '#0A0A0A' }}
                         />
-                        {shop.accent_color || '#D4621A'}
+                        {shop.accent_color || '#0A0A0A'}
                       </span>
                     </div>
                   </div>
@@ -541,9 +541,9 @@ export const ShopDetailModal: React.FC<ShopDetailModalProps> = ({
 
               {/* Linked Deletions or Support Messages if any */}
               {details?.deletions && details.deletions.length > 0 && (
-                <div className="p-4 rounded-xl border border-[#D4621A]/30 bg-[#D4621A]/10 space-y-2">
+                <div className="p-4 rounded-xl border border-[#0A0A0A]/30 bg-[#0A0A0A]/10 space-y-2">
                   <div className="flex items-center gap-2 text-black font-semibold text-xs">
-                    <ShieldAlert className="w-4 h-4 text-[#D4621A]" />
+                    <ShieldAlert className="w-4 h-4 text-[#0A0A0A]" />
                     <span>Account Deletion Record Detected</span>
                   </div>
                   <p className="text-xs text-black/80">
@@ -559,7 +559,7 @@ export const ShopDetailModal: React.FC<ShopDetailModalProps> = ({
           {/* TAB 2: STAFF & ROLES PERMISSIONS */}
           {activeTab === 'staff' && (
             <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 pb-1 border-b border-[#D4621A]/15">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-1 border-b border-[#0A0A0A]/15">
                 <div>
                   <h4 className="text-xs font-bold uppercase tracking-wider text-black">
                     Staff Access & Module Permissions
@@ -570,8 +570,8 @@ export const ShopDetailModal: React.FC<ShopDetailModalProps> = ({
                 </div>
                 <div className="flex items-center gap-2">
                   {savingStaffId && (
-                    <span className="flex items-center gap-1.5 text-xs text-black bg-[#D4621A]/10 px-2.5 py-1 rounded-md border border-[#D4621A]/25 animate-pulse font-medium">
-                      <RefreshCw className="w-3.5 h-3.5 animate-spin text-[#D4621A]" />
+                    <span className="flex items-center gap-1.5 text-xs text-black bg-[#0A0A0A]/10 px-2.5 py-1 rounded-md border border-[#0A0A0A]/25 animate-pulse font-medium">
+                      <RefreshCw className="w-3.5 h-3.5 animate-spin text-[#0A0A0A]" />
                       <span>Saving...</span>
                     </span>
                   )}
@@ -579,7 +579,7 @@ export const ShopDetailModal: React.FC<ShopDetailModalProps> = ({
                     <button
                       type="button"
                       onClick={() => setIsAddingStaff(!isAddingStaff)}
-                      className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#D4621A] text-white hover:bg-[#bf5312] text-xs font-bold transition-all shadow-xs cursor-pointer"
+                      className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#0A0A0A] text-white hover:bg-[#262626] text-xs font-bold transition-all shadow-xs cursor-pointer"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       <span>{isAddingStaff ? 'Cancel' : 'Add Staff'}</span>
@@ -589,8 +589,8 @@ export const ShopDetailModal: React.FC<ShopDetailModalProps> = ({
               </div>
 
               {staffActionMsg && (
-                <div className="p-2.5 rounded-lg bg-[#D4621A]/10 text-black text-xs font-semibold border border-[#D4621A]/25 flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-[#D4621A]" />
+                <div className="p-2.5 rounded-lg bg-[#0A0A0A]/10 text-black text-xs font-semibold border border-[#0A0A0A]/25 flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-[#0A0A0A]" />
                   <span>{staffActionMsg}</span>
                 </div>
               )}
@@ -599,10 +599,10 @@ export const ShopDetailModal: React.FC<ShopDetailModalProps> = ({
               {isAddingStaff && (
                 <form
                   onSubmit={handleCreateStaff}
-                  className="p-4 rounded-xl border border-[#D4621A]/25 bg-[#F8F3F0] space-y-3"
+                  className="p-4 rounded-xl border border-[#0A0A0A]/25 bg-[#FAFAFA] space-y-3"
                 >
                   <div className="font-bold text-xs text-black flex items-center gap-1.5">
-                    <Plus className="w-3.5 h-3.5 text-[#D4621A]" />
+                    <Plus className="w-3.5 h-3.5 text-[#0A0A0A]" />
                     <span>Add Staff Member to {shop.name}</span>
                   </div>
 
@@ -617,7 +617,7 @@ export const ShopDetailModal: React.FC<ShopDetailModalProps> = ({
                         value={newStaffName}
                         onChange={(e) => setNewStaffName(e.target.value)}
                         placeholder="e.g. Priya Sharma"
-                        className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[#D4621A]/30 bg-[#F8F3F0] text-black focus:outline-none focus:border-[#D4621A] focus:ring-1 focus:ring-[#D4621A]"
+                        className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[#0A0A0A]/30 bg-[#FAFAFA] text-black focus:outline-none focus:border-[#0A0A0A] focus:ring-1 focus:ring-[#0A0A0A]"
                       />
                     </div>
 
@@ -631,7 +631,7 @@ export const ShopDetailModal: React.FC<ShopDetailModalProps> = ({
                         value={newStaffPhone}
                         onChange={(e) => setNewStaffPhone(e.target.value)}
                         placeholder="10-digit phone"
-                        className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[#D4621A]/30 bg-[#F8F3F0] text-black font-mono focus:outline-none focus:border-[#D4621A] focus:ring-1 focus:ring-[#D4621A]"
+                        className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[#0A0A0A]/30 bg-[#FAFAFA] text-black font-mono focus:outline-none focus:border-[#0A0A0A] focus:ring-1 focus:ring-[#0A0A0A]"
                       />
                     </div>
 
@@ -644,7 +644,7 @@ export const ShopDetailModal: React.FC<ShopDetailModalProps> = ({
                         value={newStaffRole}
                         onChange={(e) => setNewStaffRole(e.target.value)}
                         placeholder="e.g. Supervisor, Builder, Cashier"
-                        className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[#D4621A]/30 bg-[#F8F3F0] text-black focus:outline-none focus:border-[#D4621A] focus:ring-1 focus:ring-[#D4621A]"
+                        className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[#0A0A0A]/30 bg-[#FAFAFA] text-black focus:outline-none focus:border-[#0A0A0A] focus:ring-1 focus:ring-[#0A0A0A]"
                       />
                     </div>
                   </div>
@@ -653,14 +653,14 @@ export const ShopDetailModal: React.FC<ShopDetailModalProps> = ({
                     <button
                       type="button"
                       onClick={() => setIsAddingStaff(false)}
-                      className="px-3 py-1.5 rounded-lg border border-[#D4621A]/30 text-xs font-semibold text-black/70 hover:bg-[#D4621A]/10 cursor-pointer"
+                      className="px-3 py-1.5 rounded-lg border border-[#0A0A0A]/30 text-xs font-semibold text-black/70 hover:bg-[#0A0A0A]/10 cursor-pointer"
                     >
                       Cancel
                     </button>
                     <button
                       type="submit"
                       disabled={newStaffLoading}
-                      className="px-4 py-1.5 rounded-lg bg-[#D4621A] text-white hover:bg-[#bf5312] text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
+                      className="px-4 py-1.5 rounded-lg bg-[#0A0A0A] text-white hover:bg-[#262626] text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
                     >
                       {newStaffLoading && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
                       <span>Save Staff</span>
@@ -691,10 +691,10 @@ export const ShopDetailModal: React.FC<ShopDetailModalProps> = ({
                     return (
                       <div
                         key={st.id}
-                        className="p-4 rounded-xl border border-[#D4621A]/20 bg-[#F8F3F0] shadow-xs space-y-3.5"
+                        className="p-4 rounded-xl border border-[#0A0A0A]/20 bg-[#FAFAFA] shadow-xs space-y-3.5"
                       >
                         {/* Header: Staff Info & Status Badges */}
-                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#D4621A]/15 pb-2.5">
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#0A0A0A]/15 pb-2.5">
                           <div>
                             <div className="flex items-center gap-2">
                               <span className="font-bold text-black text-xs">{st.name}</span>
@@ -711,28 +711,28 @@ export const ShopDetailModal: React.FC<ShopDetailModalProps> = ({
                               <button
                                 type="button"
                                 onClick={() => handleSendWhatsAppInvite(st)}
-                                className="px-2 py-0.5 text-[10px] font-bold rounded-md border border-[#D4621A]/30 bg-[#D4621A]/10 text-[#D4621A] hover:bg-[#D4621A]/20 flex items-center gap-1 transition-colors cursor-pointer"
+                                className="px-2 py-0.5 text-[10px] font-bold rounded-md border border-[#0A0A0A]/30 bg-[#0A0A0A]/10 text-[#0A0A0A] hover:bg-[#0A0A0A]/20 flex items-center gap-1 transition-colors cursor-pointer"
                                 title={st.invitation_status === 'invited' ? 'Resend WhatsApp Invite' : 'Send WhatsApp Invite'}
                               >
-                                <MessageCircle className="w-3 h-3 text-[#D4621A]" />
+                                <MessageCircle className="w-3 h-3 text-[#0A0A0A]" />
                                 <span>{st.invitation_status === 'invited' ? 'Resend Invite' : 'WhatsApp Invite'}</span>
                               </button>
                             )}
 
                             {/* Invitation Status */}
                             {st.invitation_status === 'active' ? (
-                              <span className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-[#D4621A] text-white border border-[#D4621A]">
+                              <span className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-[#0A0A0A] text-white border border-[#0A0A0A]">
                                 App Active
                               </span>
                             ) : st.invitation_status === 'invited' ? (
                               <span
-                                className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-[#D4621A]/10 text-[#D4621A] border border-[#D4621A]/20"
+                                className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-[#0A0A0A]/10 text-[#0A0A0A] border border-[#0A0A0A]/20"
                                 title={st.invited_at ? `Invited on ${formatDateTime(st.invited_at)}` : 'Invited via WhatsApp'}
                               >
                                 Invited {st.invited_at ? `(${formatDate(st.invited_at)})` : ''}
                               </span>
                             ) : (
-                              <span className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-[#D4621A]/5 text-black/70 border border-[#D4621A]/15">
+                              <span className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-[#0A0A0A]/5 text-black/70 border border-[#0A0A0A]/15">
                                 Not Invited
                               </span>
                             )}
@@ -762,7 +762,7 @@ export const ShopDetailModal: React.FC<ShopDetailModalProps> = ({
                                 type="button"
                                 onClick={() => handleToggleAllPermissions(st, true)}
                                 disabled={isSavingThis}
-                                className="text-[10px] font-bold text-[#D4621A] hover:underline cursor-pointer"
+                                className="text-[10px] font-bold text-[#0A0A0A] hover:underline cursor-pointer"
                               >
                                 Grant All
                               </button>
@@ -789,8 +789,8 @@ export const ShopDetailModal: React.FC<ShopDetailModalProps> = ({
                                   disabled={isSavingThis}
                                   className={`flex items-center justify-between p-2 rounded-lg border text-xs transition-all text-left ${
                                     isGranted
-                                      ? 'border-[#D4621A] bg-[#D4621A] text-white font-semibold shadow-xs'
-                                      : 'border-[#D4621A]/20 bg-[#F8F3F0] text-black/70 font-normal hover:border-[#D4621A]/40'
+                                      ? 'border-[#0A0A0A] bg-[#0A0A0A] text-white font-semibold shadow-xs'
+                                      : 'border-[#0A0A0A]/20 bg-[#FAFAFA] text-black/70 font-normal hover:border-[#0A0A0A]/40'
                                   }`}
                                 >
                                   <span className="flex items-center gap-1.5 truncate">
@@ -800,8 +800,8 @@ export const ShopDetailModal: React.FC<ShopDetailModalProps> = ({
                                   <span
                                     className={`w-3.5 h-3.5 rounded flex items-center justify-center text-[9px] font-bold shrink-0 ${
                                       isGranted
-                                        ? 'bg-white text-[#D4621A]'
-                                        : 'bg-[#D4621A]/15 text-black/60'
+                                        ? 'bg-white text-[#0A0A0A]'
+                                        : 'bg-[#0A0A0A]/15 text-black/60'
                                     }`}
                                   >
                                     {isGranted ? '✓' : ''}
@@ -816,7 +816,7 @@ export const ShopDetailModal: React.FC<ShopDetailModalProps> = ({
                   })}
                 </div>
               ) : (
-                <div className="p-6 text-center text-xs text-black/70 border border-dashed border-[#D4621A]/30 rounded-xl bg-[#F8F3F0]">
+                <div className="p-6 text-center text-xs text-black/70 border border-dashed border-[#0A0A0A]/30 rounded-xl bg-[#FAFAFA]">
                   No staff members registered for this shop yet.
                 </div>
               )}
@@ -831,7 +831,7 @@ export const ShopDetailModal: React.FC<ShopDetailModalProps> = ({
                   {details.services.map((svc) => (
                     <div
                       key={svc.id}
-                      className="p-3 rounded-lg border border-[#D4621A]/20 bg-[#F8F3F0] shadow-xs flex items-center justify-between text-xs"
+                      className="p-3 rounded-lg border border-[#0A0A0A]/20 bg-[#FAFAFA] shadow-xs flex items-center justify-between text-xs"
                     >
                       <div>
                         <div className="font-medium text-black">{svc.name}</div>
@@ -844,7 +844,7 @@ export const ShopDetailModal: React.FC<ShopDetailModalProps> = ({
                   ))}
                 </div>
               ) : (
-                <div className="p-6 text-center text-xs text-black/70 border border-dashed border-[#D4621A]/30 rounded-xl bg-[#F8F3F0]">
+                <div className="p-6 text-center text-xs text-black/70 border border-dashed border-[#0A0A0A]/30 rounded-xl bg-[#FAFAFA]">
                   No catalog items configured for this shop.
                 </div>
               )}
@@ -874,10 +874,10 @@ export const ShopDetailModal: React.FC<ShopDetailModalProps> = ({
               return (
                 <div className="space-y-4">
                   {/* Subscription Hero Card */}
-                  <div className="p-4 rounded-xl border border-[#D4621A]/20 bg-[#F8F3F0] shadow-xs">
-                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-3 border-b border-[#D4621A]/15">
+                  <div className="p-4 rounded-xl border border-[#0A0A0A]/20 bg-[#FAFAFA] shadow-xs">
+                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-3 border-b border-[#0A0A0A]/15">
                       <div className="flex items-center gap-2.5">
-                        <div className="w-9 h-9 rounded-lg bg-[#D4621A] text-white flex items-center justify-center shadow-xs">
+                        <div className="w-9 h-9 rounded-lg bg-[#0A0A0A] text-white flex items-center justify-center shadow-xs">
                           <Receipt className="w-5 h-5" />
                         </div>
                         <div>
@@ -889,33 +889,33 @@ export const ShopDetailModal: React.FC<ShopDetailModalProps> = ({
                           </p>
                         </div>
                       </div>
-                      <span className="px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#D4621A] text-white border border-[#D4621A]">
+                      <span className="px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#0A0A0A] text-white border border-[#0A0A0A]">
                         ★ Active Pro Subscription
                       </span>
                     </div>
 
                     {/* Subscription Metric Cards */}
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-3">
-                      <div className="p-2.5 rounded-lg border border-[#D4621A]/15 bg-[#F8F3F0]">
+                      <div className="p-2.5 rounded-lg border border-[#0A0A0A]/15 bg-[#FAFAFA]">
                         <span className="text-[10px] font-bold text-black/60 uppercase font-mono">Current Plan</span>
                         <div className="text-xs font-black text-black mt-0.5">{subPlanTitle}</div>
                       </div>
 
-                      <div className="p-2.5 rounded-lg border border-[#D4621A]/15 bg-[#F8F3F0]">
+                      <div className="p-2.5 rounded-lg border border-[#0A0A0A]/15 bg-[#FAFAFA]">
                         <span className="text-[10px] font-bold text-black/60 uppercase font-mono">Billing Amount</span>
-                        <div className="text-xs font-black text-[#D4621A] mt-0.5 font-mono">
+                        <div className="text-xs font-black text-[#0A0A0A] mt-0.5 font-mono">
                           ₹{subAmount.toLocaleString('en-IN')}
                         </div>
                       </div>
 
-                      <div className="p-2.5 rounded-lg border border-[#D4621A]/15 bg-[#F8F3F0]">
+                      <div className="p-2.5 rounded-lg border border-[#0A0A0A]/15 bg-[#FAFAFA]">
                         <span className="text-[10px] font-bold text-black/60 uppercase font-mono">Subscribed Date</span>
                         <div className="text-xs font-black text-black mt-0.5 font-mono">
                           {formatDate(subStartDate)}
                         </div>
                       </div>
 
-                      <div className="p-2.5 rounded-lg border border-[#D4621A]/15 bg-[#F8F3F0]">
+                      <div className="p-2.5 rounded-lg border border-[#0A0A0A]/15 bg-[#FAFAFA]">
                         <span className="text-[10px] font-bold text-black/60 uppercase font-mono">Valid Until</span>
                         <div className="text-xs font-black text-black mt-0.5 font-mono">
                           {subEndDate ? formatDate(subEndDate) : 'Active Unlimited'}
@@ -928,28 +928,28 @@ export const ShopDetailModal: React.FC<ShopDetailModalProps> = ({
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
                       <h5 className="text-xs font-bold text-black uppercase tracking-wider flex items-center gap-1.5">
-                        <CreditCard className="w-3.5 h-3.5 text-[#D4621A]" />
+                        <CreditCard className="w-3.5 h-3.5 text-[#0A0A0A]" />
                         <span>Subscription Invoices &amp; Payments</span>
                       </h5>
                       <button
                         type="button"
                         onClick={handleExportSubBilling}
-                        className="inline-flex items-center gap-1 text-[11px] font-bold text-[#D4621A] hover:underline cursor-pointer"
+                        className="inline-flex items-center gap-1 text-[11px] font-bold text-[#0A0A0A] hover:underline cursor-pointer"
                       >
                         <Download className="w-3.5 h-3.5" />
                         <span>Export Invoice</span>
                       </button>
                     </div>
 
-                    <div className="divide-y divide-[#D4621A]/15 border border-[#D4621A]/20 rounded-xl overflow-hidden text-xs shadow-xs bg-[#F8F3F0]">
-                      <div className="p-3.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-[#F8F3F0] hover:bg-[#D4621A]/5 transition-colors">
+                    <div className="divide-y divide-[#0A0A0A]/15 border border-[#0A0A0A]/20 rounded-xl overflow-hidden text-xs shadow-xs bg-[#FAFAFA]">
+                      <div className="p-3.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-[#FAFAFA] hover:bg-[#0A0A0A]/5 transition-colors">
                         <div className="space-y-1">
                           <div className="flex items-center gap-2 flex-wrap">
-                            <span className="font-mono font-bold text-[#D4621A]">{subRefId}</span>
-                            <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-[#D4621A]/10 text-black border border-[#D4621A]/25">
+                            <span className="font-mono font-bold text-[#0A0A0A]">{subRefId}</span>
+                            <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-[#0A0A0A]/10 text-black border border-[#0A0A0A]/25">
                               {subPaymentMethod}
                             </span>
-                            <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-[#D4621A]/10 text-[#D4621A] border border-[#D4621A]/30">
+                            <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-[#0A0A0A]/10 text-[#0A0A0A] border border-[#0A0A0A]/30">
                               PAID
                             </span>
                           </div>
@@ -962,7 +962,7 @@ export const ShopDetailModal: React.FC<ShopDetailModalProps> = ({
                           <div className="font-mono text-base font-black text-black">
                             ₹{subAmount.toLocaleString('en-IN')}
                           </div>
-                          <span className="text-[10px] font-mono text-[#D4621A] font-bold uppercase">
+                          <span className="text-[10px] font-mono text-[#0A0A0A] font-bold uppercase">
                             Payment Settled
                           </span>
                         </div>
@@ -971,23 +971,23 @@ export const ShopDetailModal: React.FC<ShopDetailModalProps> = ({
                   </div>
 
                   {/* Collapsible toggle for auditing salon's POS customer orders */}
-                  <div className="pt-2 border-t border-[#D4621A]/15">
+                  <div className="pt-2 border-t border-[#0A0A0A]/15">
                     <button
                       type="button"
                       onClick={() => setShowClientBills(!showClientBills)}
-                      className="text-[11px] font-bold text-[#D4621A] hover:underline inline-flex items-center gap-1 cursor-pointer"
+                      className="text-[11px] font-bold text-[#0A0A0A] hover:underline inline-flex items-center gap-1 cursor-pointer"
                     >
                       <span>{showClientBills ? '▲ Hide' : '▼ Inspect'} Shop POS Retail Orders ({details?.bills.length || 0})</span>
                     </button>
 
                     {showClientBills && (
                       <div className="mt-3 space-y-2">
-                        <div className="divide-y divide-[#D4621A]/15 border border-[#D4621A]/20 rounded-xl overflow-hidden text-xs shadow-xs max-h-60 overflow-y-auto">
+                        <div className="divide-y divide-[#0A0A0A]/15 border border-[#0A0A0A]/20 rounded-xl overflow-hidden text-xs shadow-xs max-h-60 overflow-y-auto">
                           {(details?.bills || []).length === 0 ? (
                             <div className="p-4 text-center text-black/50 text-xs">No customer orders recorded yet.</div>
                           ) : (
                             (details?.bills || []).map((b) => (
-                              <div key={b.id} className="p-2.5 flex items-center justify-between bg-[#F8F3F0]">
+                              <div key={b.id} className="p-2.5 flex items-center justify-between bg-[#FAFAFA]">
                                 <div>
                                   <span className="font-mono font-bold text-black">{b.invoice_number}</span>
                                   <span className="text-[11px] text-black/60 ml-2">{formatDate(b.issued_at || b.created_at)}</span>
@@ -1008,8 +1008,8 @@ export const ShopDetailModal: React.FC<ShopDetailModalProps> = ({
 
             // If not subscribed (Free Plan)
             return (
-              <div className="p-8 text-center text-xs text-black/70 border border-dashed border-[#D4621A]/30 rounded-xl bg-[#F8F3F0] space-y-3">
-                <div className="w-12 h-12 mx-auto rounded-full bg-[#D4621A]/10 flex items-center justify-center text-[#D4621A]">
+              <div className="p-8 text-center text-xs text-black/70 border border-dashed border-[#0A0A0A]/30 rounded-xl bg-[#FAFAFA] space-y-3">
+                <div className="w-12 h-12 mx-auto rounded-full bg-[#0A0A0A]/10 flex items-center justify-center text-[#0A0A0A]">
                   <CreditCard className="w-6 h-6" />
                 </div>
                 <div>
@@ -1018,7 +1018,7 @@ export const ShopDetailModal: React.FC<ShopDetailModalProps> = ({
                     {shop.name} is currently operating on the <strong>Free Tier (100 free sales limit)</strong> and has no active paid subscription invoices.
                   </p>
                 </div>
-                <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#D4621A]/10 text-black text-xs font-mono font-bold border border-[#D4621A]/20">
+                <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#0A0A0A]/10 text-black text-xs font-mono font-bold border border-[#0A0A0A]/20">
                   <span>Free Quota Used: {details?.bills.length || 0} / {shop.free_sales_limit || 100}</span>
                 </div>
               </div>
@@ -1028,7 +1028,7 @@ export const ShopDetailModal: React.FC<ShopDetailModalProps> = ({
           {/* TAB 5: SETTINGS */}
           {activeTab === 'settings' && (
             <div className="space-y-3">
-              <div className="p-4 rounded-xl border border-[#D4621A]/20 bg-[#F8F3F0] shadow-xs space-y-3 text-xs">
+              <div className="p-4 rounded-xl border border-[#0A0A0A]/20 bg-[#FAFAFA] shadow-xs space-y-3 text-xs">
                 <div className="flex justify-between items-center">
                   <span className="text-black/70">Free sales limit:</span>
                   <span className="font-semibold text-black">
@@ -1046,13 +1046,13 @@ export const ShopDetailModal: React.FC<ShopDetailModalProps> = ({
                     onChange={(e) => setLimitInput(e.target.value)}
                     placeholder="e.g. 500"
                     disabled={savingLimit || !details}
-                    className="flex-1 px-3 py-2 rounded-lg border border-[#D4621A]/30 bg-[#F8F3F0] text-black text-xs"
+                    className="flex-1 px-3 py-2 rounded-lg border border-[#0A0A0A]/30 bg-[#FAFAFA] text-black text-xs"
                   />
                   <button
                     type="button"
                     onClick={() => handleSaveLimit(false)}
                     disabled={savingLimit || !details}
-                    className="px-3 py-2 rounded-lg bg-[#D4621A] hover:bg-[#bf5312] text-white font-semibold disabled:opacity-50 cursor-pointer"
+                    className="px-3 py-2 rounded-lg bg-[#0A0A0A] hover:bg-[#262626] text-white font-semibold disabled:opacity-50 cursor-pointer"
                   >
                     {savingLimit ? 'Saving…' : 'Save'}
                   </button>
@@ -1060,20 +1060,20 @@ export const ShopDetailModal: React.FC<ShopDetailModalProps> = ({
                     type="button"
                     onClick={() => handleSaveLimit(true)}
                     disabled={savingLimit || !details?.shop.free_sales_limit}
-                    className="px-3 py-2 rounded-lg border border-[#D4621A]/30 text-black/70 hover:bg-[#D4621A]/10 font-semibold disabled:opacity-50 cursor-pointer"
+                    className="px-3 py-2 rounded-lg border border-[#0A0A0A]/30 text-black/70 hover:bg-[#0A0A0A]/10 font-semibold disabled:opacity-50 cursor-pointer"
                   >
                     Reset
                   </button>
                 </div>
                 {limitMsg && (
-                  <p className={limitMsg.ok ? 'text-[#D4621A] font-semibold' : 'text-black/80 font-semibold'}>{limitMsg.text}</p>
+                  <p className={limitMsg.ok ? 'text-[#0A0A0A] font-semibold' : 'text-black/80 font-semibold'}>{limitMsg.text}</p>
                 )}
                 <p className="text-black/60">
                   How many bills this shop can create on the free plan before it needs Pro. Leave empty / Reset for the default of 100.
                 </p>
               </div>
 
-              <div className="p-4 rounded-xl border border-[#D4621A]/20 bg-[#F8F3F0] shadow-xs space-y-3 text-xs">
+              <div className="p-4 rounded-xl border border-[#0A0A0A]/20 bg-[#FAFAFA] shadow-xs space-y-3 text-xs">
                 <div className="flex justify-between items-center">
                   <span className="text-black/70">Pro plan:</span>
                   <span className="font-semibold text-black">
@@ -1091,7 +1091,7 @@ export const ShopDetailModal: React.FC<ShopDetailModalProps> = ({
                     value={proPlan}
                     onChange={(e) => setProPlan(e.target.value as ManualProPlan)}
                     disabled={proBusy || proLoading}
-                    className="flex-1 px-3 py-2 rounded-lg border border-[#D4621A]/30 text-xs bg-[#F8F3F0] text-black"
+                    className="flex-1 px-3 py-2 rounded-lg border border-[#0A0A0A]/30 text-xs bg-[#FAFAFA] text-black"
                   >
                     <option value="3_months">3 months</option>
                     <option value="6_months">6 months</option>
@@ -1101,7 +1101,7 @@ export const ShopDetailModal: React.FC<ShopDetailModalProps> = ({
                     type="button"
                     onClick={handleGrantPro}
                     disabled={proBusy || proLoading}
-                    className="px-3 py-2 rounded-lg bg-[#D4621A] hover:bg-[#bf5312] text-white font-semibold disabled:opacity-50 cursor-pointer"
+                    className="px-3 py-2 rounded-lg bg-[#0A0A0A] hover:bg-[#262626] text-white font-semibold disabled:opacity-50 cursor-pointer"
                   >
                     {proBusy ? 'Working…' : isSubscriptionActive(proSub) ? 'Extend / replace' : 'Grant Pro'}
                   </button>
@@ -1109,18 +1109,18 @@ export const ShopDetailModal: React.FC<ShopDetailModalProps> = ({
                     type="button"
                     onClick={handleRevokePro}
                     disabled={proBusy || proLoading || !isSubscriptionActive(proSub)}
-                    className="px-3 py-2 rounded-lg border border-[#D4621A]/30 text-black/70 hover:bg-[#D4621A]/10 font-semibold disabled:opacity-50 cursor-pointer"
+                    className="px-3 py-2 rounded-lg border border-[#0A0A0A]/30 text-black/70 hover:bg-[#0A0A0A]/10 font-semibold disabled:opacity-50 cursor-pointer"
                   >
                     End Pro
                   </button>
                 </div>
-                {proMsg && <p className={proMsg.ok ? 'text-[#D4621A] font-semibold' : 'text-black/80 font-semibold'}>{proMsg.text}</p>}
+                {proMsg && <p className={proMsg.ok ? 'text-[#0A0A0A] font-semibold' : 'text-black/80 font-semibold'}>{proMsg.text}</p>}
                 <p className="text-black/60">
                   Gives the shop unlimited bills, orders and report downloads with no payment recorded. Works on every app version.
                 </p>
               </div>
               {details?.settings ? (
-                <div className="p-4 rounded-xl border border-[#D4621A]/20 bg-[#F8F3F0] shadow-xs space-y-3 text-xs">
+                <div className="p-4 rounded-xl border border-[#0A0A0A]/20 bg-[#FAFAFA] shadow-xs space-y-3 text-xs">
                   <div className="flex justify-between items-center">
                     <span className="text-black/70">Order Reminders:</span>
                     <span className="font-semibold text-black">
@@ -1147,7 +1147,7 @@ export const ShopDetailModal: React.FC<ShopDetailModalProps> = ({
                   </div>
                 </div>
               ) : (
-                <div className="p-6 text-center text-xs text-black/70 border border-dashed border-[#D4621A]/30 rounded-xl bg-[#F8F3F0]">
+                <div className="p-6 text-center text-xs text-black/70 border border-dashed border-[#0A0A0A]/30 rounded-xl bg-[#FAFAFA]">
                   No automated settings configured for this shop.
                 </div>
               )}
@@ -1163,7 +1163,7 @@ export const ShopDetailModal: React.FC<ShopDetailModalProps> = ({
                 message="Client device telemetry and app installation tracking are not recorded in the connected database for this shop."
                 details="To see device models, OS versions, and app builds, the mobile application must send device telemetry events."
               />
-              <div className="p-4 rounded-xl border border-[#D4621A]/20 bg-[#F8F3F0] shadow-xs text-xs space-y-2 text-black/80">
+              <div className="p-4 rounded-xl border border-[#0A0A0A]/20 bg-[#FAFAFA] shadow-xs text-xs space-y-2 text-black/80">
                 <div className="font-semibold text-black">Expected Telemetry Fields:</div>
                 <ul className="list-disc list-inside space-y-1 text-black/60 font-mono text-[11px]">
                   <li>device_id: UUID / Hardware string</li>

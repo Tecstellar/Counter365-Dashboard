@@ -22,7 +22,7 @@ export default function RootLayout({
           href="https://fonts.googleapis.com/css2?family=Google+Sans:ital,opsz,wght@0,17..18,400..700;1,17..18,400..700&display=swap"
         />
       </head>
-      <body className="min-h-screen bg-[#F1F5F9] text-[#0F172A] font-sans antialiased selection:bg-[#FFEDD5] selection:text-[#C2410C]">
+      <body className="min-h-screen bg-[#FAFAFA] text-[#0A0A0A] font-sans antialiased selection:bg-[#0A0A0A] selection:text-white">
         <AntdThemeProvider>{children}</AntdThemeProvider>
       </body>
     </html>

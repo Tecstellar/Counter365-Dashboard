@@ -201,14 +201,14 @@ export function CrmAddedUsersView({ onOpenAddModal, onShowToast }: CrmAddedUsers
   }, []);
 
   return (
-    <div className="space-y-4 font-sans text-slate-900 pb-16">
+    <div className="space-y-4 font-sans text-neutral-900 pb-16">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 m-0">
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-neutral-900 m-0">
             CRM Added Users
           </h1>
-          <p className="text-xs text-slate-500 mt-0.5 m-0">
+          <p className="text-xs text-neutral-500 mt-0.5 m-0">
             Manage admin &amp; staff team logins, role permissions, and module visibility limits.
           </p>
         </div>
@@ -226,7 +226,7 @@ export function CrmAddedUsersView({ onOpenAddModal, onShowToast }: CrmAddedUsers
           )}
           <Button
             size="small"
-            icon={<RefreshCw className={`w-3.5 h-3.5 text-[#EA580C] ${loading ? 'animate-spin' : ''}`} />}
+            icon={<RefreshCw className={`w-3.5 h-3.5 text-[#0A0A0A] ${loading ? 'animate-spin' : ''}`} />}
             onClick={loadAccounts}
           >
             Refresh
@@ -248,8 +248,8 @@ export function CrmAddedUsersView({ onOpenAddModal, onShowToast }: CrmAddedUsers
               onClick={() => setRoleTab(t.key as any)}
               className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
                 roleTab === t.key
-                  ? 'bg-[#EA580C] text-white shadow-xs'
-                  : 'bg-white border border-slate-200 text-slate-700 hover:border-[#EA580C]/40'
+                  ? 'bg-[#0A0A0A] text-white shadow-xs'
+                  : 'bg-white border border-neutral-200 text-neutral-700 hover:border-[#0A0A0A]/40'
               }`}
             >
               {t.label}
@@ -260,7 +260,7 @@ export function CrmAddedUsersView({ onOpenAddModal, onShowToast }: CrmAddedUsers
         <Input
           size="small"
           allowClear
-          prefix={<Search className="w-3.5 h-3.5 text-slate-400" />}
+          prefix={<Search className="w-3.5 h-3.5 text-neutral-400" />}
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder="Search by name or email..."
@@ -269,11 +269,11 @@ export function CrmAddedUsersView({ onOpenAddModal, onShowToast }: CrmAddedUsers
       </div>
 
       {/* CRM Users Table */}
-      <div className="bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden">
+      <div className="bg-white rounded-xl border border-neutral-200/90 shadow-2xs overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50/70 text-[10.5px] font-bold uppercase tracking-wider text-slate-500">
+              <tr className="border-b border-neutral-200 bg-neutral-50/70 text-[10.5px] font-bold uppercase tracking-wider text-neutral-500">
                 <SortableTh label="USER" sortKey="user" sort={sortState} onSort={(k, d) => setSortState((prev) => nextSortState(prev, k, d))} className="py-3 px-4" />
                 <SortableTh label="CRM ROLE" sortKey="role" sort={sortState} onSort={(k, d) => setSortState((prev) => nextSortState(prev, k, d))} className="py-3 px-4" />
                 <SortableTh label="ACCESS LIMITS & ALLOWED MODULES" sortKey="modules" sort={sortState} onSort={(k, d) => setSortState((prev) => nextSortState(prev, k, d))} defaultDir="desc" className="py-3 px-4" />
@@ -282,10 +282,10 @@ export function CrmAddedUsersView({ onOpenAddModal, onShowToast }: CrmAddedUsers
                 <th className="py-3 px-4 text-right">ACTIONS</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-neutral-100">
               {visibleAccounts.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-10 text-center text-slate-400">
+                  <td colSpan={6} className="py-10 text-center text-neutral-400">
                     {loading ? 'Loading CRM accounts...' : 'No user accounts match this role filter.'}
                   </td>
                 </tr>
@@ -304,22 +304,22 @@ export function CrmAddedUsersView({ onOpenAddModal, onShowToast }: CrmAddedUsers
                   const openUpward = visibleAccounts.length > 2 && rowIdx >= visibleAccounts.length - 2;
 
                   return (
-                    <tr key={rowKey} className="hover:bg-[#F8F3F0]/40 transition-colors">
+                    <tr key={rowKey} className="hover:bg-[#FAFAFA]/40 transition-colors">
                       <td className="py-3 px-4">
                         <div className="flex items-center gap-2.5">
-                          <div className="w-8 h-8 rounded-full bg-[#FFEDD5] text-[#C2410C] font-bold text-xs flex items-center justify-center shrink-0">
+                          <div className="w-8 h-8 rounded-full bg-[#F4F4F5] text-[#262626] font-bold text-xs flex items-center justify-center shrink-0">
                             {(acc.name || acc.email || 'U').charAt(0).toUpperCase()}
                           </div>
                           <div>
                             <div className="flex items-center gap-1.5">
-                              <span className="font-bold text-slate-900">{acc.name}</span>
+                              <span className="font-bold text-neutral-900">{acc.name}</span>
                               {isCurrentUser && (
-                                <span className="px-1.5 py-0.5 rounded bg-[#FFEDD5] text-[#C2410C] text-[9.5px] font-bold uppercase tracking-wider">
+                                <span className="px-1.5 py-0.5 rounded bg-[#F4F4F5] text-[#262626] text-[9.5px] font-bold uppercase tracking-wider">
                                   YOU
                                 </span>
                               )}
                             </div>
-                            <div className="text-[11px] text-slate-500">{acc.email}</div>
+                            <div className="text-[11px] text-neutral-500">{acc.email}</div>
                           </div>
                         </div>
                       </td>
@@ -328,8 +328,8 @@ export function CrmAddedUsersView({ onOpenAddModal, onShowToast }: CrmAddedUsers
                         <span
                           className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold uppercase ${
                             acc.crm_role === 'admin'
-                              ? 'bg-[#EA580C] text-white'
-                              : 'bg-slate-100 text-slate-700 border border-slate-200'
+                              ? 'bg-[#0A0A0A] text-white'
+                              : 'bg-neutral-100 text-neutral-700 border border-neutral-200'
                           }`}
                         >
                           {acc.crm_role === 'admin' ? (
@@ -343,13 +343,13 @@ export function CrmAddedUsersView({ onOpenAddModal, onShowToast }: CrmAddedUsers
 
                       <td className="py-3 px-4 max-w-md">
                         {acc.access_type !== 'strict' ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-semibold">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-neutral-100 text-neutral-950 border border-neutral-200 text-[11px] font-semibold">
                             <CheckCircle2 className="w-3 h-3" />
                             <span>Full Role Access</span>
                           </span>
                         ) : (
                           <div className="space-y-1">
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200 text-[10.5px] font-bold">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-neutral-100 text-neutral-950 border border-neutral-200 text-[10.5px] font-bold">
                               <Lock className="w-3 h-3" />
                               <span>Strict Limits ({mods.length} pages)</span>
                             </span>
@@ -357,7 +357,7 @@ export function CrmAddedUsersView({ onOpenAddModal, onShowToast }: CrmAddedUsers
                               {shownMods.map((mId) => (
                                 <span
                                   key={mId}
-                                  className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-medium"
+                                  className="px-1.5 py-0.5 rounded bg-neutral-100 text-neutral-700 text-[10px] font-medium"
                                 >
                                   ✓ {moduleLabelMap.get(mId) || mId}
                                 </span>
@@ -371,7 +371,7 @@ export function CrmAddedUsersView({ onOpenAddModal, onShowToast }: CrmAddedUsers
                                       [rowKey]: !isChipsExpanded,
                                     }))
                                   }
-                                  className="px-1.5 py-0.5 rounded bg-[#FFEDD5] text-[#C2410C] text-[10px] font-bold cursor-pointer hover:bg-[#FED7AA]"
+                                  className="px-1.5 py-0.5 rounded bg-[#F4F4F5] text-[#262626] text-[10px] font-bold cursor-pointer hover:bg-[#FED7AA]"
                                 >
                                   {isChipsExpanded ? 'Show Less' : `+${hiddenCount} more`}
                                 </button>
@@ -381,11 +381,11 @@ export function CrmAddedUsersView({ onOpenAddModal, onShowToast }: CrmAddedUsers
                         )}
                       </td>
 
-                      <td className="py-3 px-4 text-slate-600 text-[11.5px] whitespace-nowrap">
+                      <td className="py-3 px-4 text-neutral-600 text-[11.5px] whitespace-nowrap">
                         {acc.created_by || 'System'}
                       </td>
 
-                      <td className="py-3 px-4 text-slate-500 text-[11.5px] whitespace-nowrap">
+                      <td className="py-3 px-4 text-neutral-500 text-[11.5px] whitespace-nowrap">
                         {acc.created_at
                           ? new Date(acc.created_at).toLocaleDateString('en-GB', {
                               day: '2-digit',
@@ -407,14 +407,14 @@ export function CrmAddedUsersView({ onOpenAddModal, onShowToast }: CrmAddedUsers
                             }
                             aria-label={`Actions for ${acc.name}`}
                             title="Actions"
-                            className="p-1.5 rounded-lg border border-slate-200 bg-white hover:border-[#EA580C]/50 hover:bg-[#FFEDD5]/40 text-slate-600 hover:text-slate-900 transition-colors cursor-pointer shadow-2xs"
+                            className="p-1.5 rounded-lg border border-neutral-200 bg-white hover:border-[#0A0A0A]/50 hover:bg-[#F4F4F5]/40 text-neutral-600 hover:text-neutral-900 transition-colors cursor-pointer shadow-2xs"
                           >
                             <MoreVertical className="w-4 h-4" />
                           </button>
 
                           {isMenuOpen && (
                             <div
-                              className={`absolute right-0 w-36 bg-white rounded-xl border border-slate-200 shadow-lg z-40 py-1 ${
+                              className={`absolute right-0 w-36 bg-white rounded-xl border border-neutral-200 shadow-lg z-40 py-1 ${
                                 openUpward ? 'bottom-full mb-1.5' : 'top-full mt-1.5'
                               }`}
                             >
@@ -424,9 +424,9 @@ export function CrmAddedUsersView({ onOpenAddModal, onShowToast }: CrmAddedUsers
                                   setOpenMenuRowKey(null);
                                   openEditModal(acc);
                                 }}
-                                className="w-full px-3 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-[#FFEDD5]/50 hover:text-[#C2410C] flex items-center gap-2 cursor-pointer"
+                                className="w-full px-3 py-2 text-left text-xs font-semibold text-neutral-700 hover:bg-[#F4F4F5]/50 hover:text-[#262626] flex items-center gap-2 cursor-pointer"
                               >
-                                <Pencil className="w-3.5 h-3.5 text-[#EA580C]" />
+                                <Pencil className="w-3.5 h-3.5 text-[#0A0A0A]" />
                                 <span>Edit</span>
                               </button>
 
@@ -437,7 +437,7 @@ export function CrmAddedUsersView({ onOpenAddModal, onShowToast }: CrmAddedUsers
                                     setOpenMenuRowKey(null);
                                     setDeleteTargetUser(acc);
                                   }}
-                                  className="w-full px-3 py-2 text-left text-xs font-semibold text-rose-600 hover:bg-rose-50 flex items-center gap-2 cursor-pointer"
+                                  className="w-full px-3 py-2 text-left text-xs font-semibold text-neutral-800 hover:bg-neutral-100 flex items-center gap-2 cursor-pointer"
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
                                   <span>Delete</span>
@@ -463,13 +463,13 @@ export function CrmAddedUsersView({ onOpenAddModal, onShowToast }: CrmAddedUsers
           onClick={() => setEditingUser(null)}
         >
           <div
-            className="bg-white rounded-2xl max-w-xl w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[88vh]"
+            className="bg-white rounded-2xl max-w-xl w-full shadow-2xl border border-neutral-200 overflow-hidden flex flex-col max-h-[88vh]"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-5 py-3.5 bg-[#181311] text-white flex items-center justify-between shrink-0">
+            <div className="px-5 py-3.5 bg-[#0A0A0A] text-white flex items-center justify-between shrink-0">
               <div>
                 <h3 className="text-sm font-bold m-0">Edit CRM User Account</h3>
-                <p className="text-[11px] text-stone-300 m-0">{editingUser.email}</p>
+                <p className="text-[11px] text-neutral-300 m-0">{editingUser.email}</p>
               </div>
               <button
                 type="button"
@@ -486,7 +486,7 @@ export function CrmAddedUsersView({ onOpenAddModal, onShowToast }: CrmAddedUsers
               className="p-5 space-y-4 overflow-y-auto flex-1 text-xs"
             >
               {editError && (
-                <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 font-semibold flex items-center gap-2">
+                <div className="p-2.5 rounded-lg bg-neutral-100 border border-neutral-200 text-neutral-950 font-semibold flex items-center gap-2">
                   <AlertCircle className="w-4 h-4 shrink-0" />
                   <span>{editError}</span>
                 </div>
@@ -494,22 +494,22 @@ export function CrmAddedUsersView({ onOpenAddModal, onShowToast }: CrmAddedUsers
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="font-bold text-slate-700 block">Full Name *</label>
+                  <label className="font-bold text-neutral-700 block">Full Name *</label>
                   <input
                     type="text"
                     required
                     value={editName}
                     onChange={(e) => setEditName(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:border-[#EA580C]"
+                    className="w-full px-3 py-2 rounded-lg border border-neutral-200 focus:outline-none focus:border-[#0A0A0A]"
                   />
                 </div>
 
                 <div className="space-y-1">
-                  <label className="font-bold text-slate-700 block">CRM Role *</label>
+                  <label className="font-bold text-neutral-700 block">CRM Role *</label>
                   <select
                     value={editRole}
                     onChange={(e) => setEditRole(e.target.value as 'admin' | 'staff')}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:border-[#EA580C] cursor-pointer"
+                    className="w-full px-3 py-2 rounded-lg border border-neutral-200 focus:outline-none focus:border-[#0A0A0A] cursor-pointer"
                   >
                     <option value="staff">Staff (No Manual Plan Upgrade)</option>
                     <option value="admin">Admin</option>
@@ -518,8 +518,8 @@ export function CrmAddedUsersView({ onOpenAddModal, onShowToast }: CrmAddedUsers
               </div>
 
               <div className="space-y-1">
-                <label className="font-bold text-slate-700 block">
-                  Reset Password <span className="font-normal text-slate-400">(optional)</span>
+                <label className="font-bold text-neutral-700 block">
+                  Reset Password <span className="font-normal text-neutral-400">(optional)</span>
                 </label>
                 <div className="relative">
                   <input
@@ -527,12 +527,12 @@ export function CrmAddedUsersView({ onOpenAddModal, onShowToast }: CrmAddedUsers
                     placeholder="Leave blank to keep existing password"
                     value={editPassword}
                     onChange={(e) => setEditPassword(e.target.value)}
-                    className="w-full pl-3 pr-9 py-2 rounded-lg border border-slate-200 focus:outline-none focus:border-[#EA580C]"
+                    className="w-full pl-3 pr-9 py-2 rounded-lg border border-neutral-200 focus:outline-none focus:border-[#0A0A0A]"
                   />
                   <button
                     type="button"
                     onClick={() => setShowEditPassword((p) => !p)}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-700 cursor-pointer"
                   >
                     {showEditPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
@@ -540,15 +540,15 @@ export function CrmAddedUsersView({ onOpenAddModal, onShowToast }: CrmAddedUsers
               </div>
 
               <div className="space-y-2">
-                <label className="font-bold text-slate-700 block">Module Access Mode</label>
+                <label className="font-bold text-neutral-700 block">Module Access Mode</label>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => setEditAccessType('full')}
                     className={`px-3 py-1.5 rounded-lg border font-semibold cursor-pointer ${
                       editAccessType === 'full'
-                        ? 'bg-[#EA580C] text-white border-[#EA580C]'
-                        : 'bg-white text-slate-700 border-slate-200'
+                        ? 'bg-[#0A0A0A] text-white border-[#0A0A0A]'
+                        : 'bg-white text-neutral-700 border-neutral-200'
                     }`}
                   >
                     Full Role Access
@@ -558,8 +558,8 @@ export function CrmAddedUsersView({ onOpenAddModal, onShowToast }: CrmAddedUsers
                     onClick={() => setEditAccessType('strict')}
                     className={`px-3 py-1.5 rounded-lg border font-semibold cursor-pointer ${
                       editAccessType === 'strict'
-                        ? 'bg-[#EA580C] text-white border-[#EA580C]'
-                        : 'bg-white text-slate-700 border-slate-200'
+                        ? 'bg-[#0A0A0A] text-white border-[#0A0A0A]'
+                        : 'bg-white text-neutral-700 border-neutral-200'
                     }`}
                   >
                     Strict Module Limits
@@ -567,7 +567,7 @@ export function CrmAddedUsersView({ onOpenAddModal, onShowToast }: CrmAddedUsers
                 </div>
 
                 {editAccessType === 'strict' && (
-                  <div className="grid grid-cols-2 gap-1.5 p-3 rounded-xl border border-slate-200 bg-slate-50 max-h-48 overflow-y-auto">
+                  <div className="grid grid-cols-2 gap-1.5 p-3 rounded-xl border border-neutral-200 bg-neutral-50 max-h-48 overflow-y-auto">
                     {ALL_AVAILABLE_MODULES.map((mod) => {
                       const checked = editModules.includes(mod.id);
                       return (
@@ -582,9 +582,9 @@ export function CrmAddedUsersView({ onOpenAddModal, onShowToast }: CrmAddedUsers
                                   : [...prev, mod.id]
                               )
                             }
-                            className="accent-[#EA580C] cursor-pointer"
+                            className="accent-[#0A0A0A] cursor-pointer"
                           />
-                          <span className="text-[11px] text-slate-800 truncate">{mod.label}</span>
+                          <span className="text-[11px] text-neutral-800 truncate">{mod.label}</span>
                         </label>
                       );
                     })}
@@ -593,11 +593,11 @@ export function CrmAddedUsersView({ onOpenAddModal, onShowToast }: CrmAddedUsers
               </div>
             </form>
 
-            <div className="px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2 shrink-0">
+            <div className="px-5 py-3 bg-neutral-50 border-t border-neutral-200 flex items-center justify-end gap-2 shrink-0">
               <button
                 type="button"
                 onClick={() => setEditingUser(null)}
-                className="px-4 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 font-semibold text-xs cursor-pointer"
+                className="px-4 py-1.5 rounded-lg border border-neutral-200 bg-white text-neutral-700 font-semibold text-xs cursor-pointer"
               >
                 Cancel
               </button>
@@ -605,7 +605,7 @@ export function CrmAddedUsersView({ onOpenAddModal, onShowToast }: CrmAddedUsers
                 type="submit"
                 form="edit-crm-user-form"
                 disabled={savingEdit}
-                className="px-5 py-1.5 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white font-bold text-xs cursor-pointer disabled:opacity-50"
+                className="px-5 py-1.5 rounded-lg bg-[#0A0A0A] hover:bg-[#262626] text-white font-bold text-xs cursor-pointer disabled:opacity-50"
               >
                 {savingEdit ? 'Saving...' : 'Save Changes'}
               </button>
@@ -621,32 +621,32 @@ export function CrmAddedUsersView({ onOpenAddModal, onShowToast }: CrmAddedUsers
           onClick={() => !isDeletingUser && setDeleteTargetUser(null)}
         >
           <div
-            className="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 p-6 space-y-4"
+            className="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-neutral-200 p-6 space-y-4"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <div className="flex items-center gap-2 text-rose-600 font-bold text-sm">
+            <div className="flex items-center justify-between pb-3 border-b border-neutral-100">
+              <div className="flex items-center gap-2 text-neutral-800 font-bold text-sm">
                 <AlertTriangle className="w-4 h-4" />
                 <span>Delete User Account</span>
               </div>
               <button
                 type="button"
                 onClick={() => !isDeletingUser && setDeleteTargetUser(null)}
-                className="p-1 rounded-md text-slate-400 hover:text-slate-600 cursor-pointer"
+                className="p-1 rounded-md text-neutral-400 hover:text-neutral-600 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="space-y-1.5 text-xs text-slate-600">
+            <div className="space-y-1.5 text-xs text-neutral-600">
               <p className="m-0">
                 Are you sure you want to permanently delete account{' '}
-                <strong className="text-slate-900">
+                <strong className="text-neutral-900">
                   {deleteTargetUser.name} ({deleteTargetUser.email})
                 </strong>
                 ?
               </p>
-              <p className="m-0 text-slate-500">
+              <p className="m-0 text-neutral-500">
                 This will remove their login credentials and revoke CRM access immediately.
               </p>
             </div>
@@ -656,7 +656,7 @@ export function CrmAddedUsersView({ onOpenAddModal, onShowToast }: CrmAddedUsers
                 type="button"
                 disabled={isDeletingUser}
                 onClick={() => setDeleteTargetUser(null)}
-                className="px-4 py-2 rounded-lg border border-slate-200 bg-white text-slate-700 text-xs font-semibold cursor-pointer disabled:opacity-50"
+                className="px-4 py-2 rounded-lg border border-neutral-200 bg-white text-neutral-700 text-xs font-semibold cursor-pointer disabled:opacity-50"
               >
                 Cancel
               </button>
@@ -664,7 +664,7 @@ export function CrmAddedUsersView({ onOpenAddModal, onShowToast }: CrmAddedUsers
                 type="button"
                 disabled={isDeletingUser}
                 onClick={handleConfirmDeleteUser}
-                className="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+                className="px-4 py-2 rounded-lg bg-neutral-950 hover:bg-neutral-950 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
               >
                 {isDeletingUser ? 'Deleting...' : 'Delete Account'}
               </button>

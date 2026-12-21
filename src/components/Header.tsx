@@ -45,33 +45,33 @@ export function Header({
       : 'Super Admin';
 
   return (
-    <header className="flex items-center gap-4 px-[24px] py-[13px] bg-white border-b border-[#EA580C]/20 shadow-xs flex-wrap sticky top-0 z-30">
+    <header className="flex items-center gap-4 px-[24px] py-[13px] bg-white border-b border-neutral-200 shadow-2xs flex-wrap sticky top-0 z-30">
       <div>
-        <div className="text-[10px] font-bold uppercase tracking-wider text-[#EA580C]">
+        <div className="text-[10px] font-bold uppercase tracking-wider text-neutral-500">
           COUNTER365 PLATFORM
         </div>
-        <h1 className="m-0 text-[18px] sm:text-[20px] font-bold tracking-tight text-slate-900">
+        <h1 className="m-0 text-[18px] sm:text-[20px] font-bold tracking-tight text-neutral-950">
           {title}
         </h1>
         {subtitle && (
-          <div className="text-[11px] text-slate-500 font-normal mt-0.5">
+          <div className="text-[11px] text-neutral-500 font-normal mt-0.5">
             {subtitle}
           </div>
         )}
       </div>
 
       <div className="flex items-center gap-2.5 ml-auto flex-wrap">
-        {/* Active Signed-in User Role Pill (IronDrobe Parity) */}
+        {/* Active Signed-in User Role Pill */}
         {adminUser?.email && (
-          <div className="hidden md:flex items-center gap-2 px-3 py-1 rounded-full border border-slate-200 bg-[#F8F3F0] shadow-2xs">
-            <div className="w-6 h-6 rounded-full bg-[#EA580C] text-white text-[11px] font-bold flex items-center justify-center shrink-0">
+          <div className="hidden md:flex items-center gap-2 px-3 py-1 rounded-full border border-neutral-200 bg-neutral-50 shadow-2xs">
+            <div className="w-6 h-6 rounded-full bg-neutral-950 text-white text-[11px] font-bold flex items-center justify-center shrink-0">
               {displayInitial}
             </div>
             <div className="leading-tight pr-1">
-              <div className="text-[10px] font-bold uppercase tracking-wider text-[#C2410C]">
+              <div className="text-[10px] font-bold uppercase tracking-wider text-neutral-950">
                 {displayRole}
               </div>
-              <div className="text-[11px] font-medium text-slate-700">{adminUser.email}</div>
+              <div className="text-[11px] font-medium text-neutral-600">{adminUser.email}</div>
             </div>
           </div>
         )}
@@ -82,9 +82,9 @@ export function Header({
           target="_blank"
           rel="noopener noreferrer"
           title="Visit Counter365 Website (counter365.tecstellar.com)"
-          className="min-h-[32px] px-3.5 rounded-lg border border-[#EA580C]/25 bg-white text-stone-700 hover:text-[#EA580C] hover:bg-[#FFEDD5] hover:border-[#EA580C] transition-all flex items-center gap-1.5 text-xs font-bold shadow-xs cursor-pointer group"
+          className="min-h-[32px] px-3.5 rounded-lg border border-neutral-300 bg-white text-neutral-800 hover:text-neutral-950 hover:bg-neutral-100 hover:border-neutral-950 transition-all flex items-center gap-1.5 text-xs font-bold shadow-2xs cursor-pointer group"
         >
-          <Home className="w-4 h-4 text-[#EA580C] group-hover:scale-110 transition-transform" />
+          <Home className="w-4 h-4 text-neutral-950 group-hover:scale-110 transition-transform" />
           <span className="hidden sm:inline">Website</span>
         </a>
 
@@ -92,7 +92,7 @@ export function Header({
         {onAddUserAccount && (
           <button
             onClick={onAddUserAccount}
-            className="min-h-[32px] px-3.5 rounded-lg border border-[#EA580C]/25 bg-white text-black hover:bg-[#FFEDD5] transition-colors flex items-center gap-1.5 text-xs font-bold shadow-xs cursor-pointer"
+            className="min-h-[32px] px-3.5 rounded-lg border border-neutral-300 bg-white text-neutral-950 hover:bg-neutral-100 hover:border-neutral-950 transition-colors flex items-center gap-1.5 text-xs font-bold shadow-2xs cursor-pointer"
           >
             <span>+ Add user account</span>
           </button>
@@ -103,7 +103,7 @@ export function Header({
           <button
             onClick={onOpenResetModal}
             title="Reset Password"
-            className="min-h-[32px] px-3.5 rounded-lg border border-[#EA580C]/25 bg-white text-black hover:bg-[#FFEDD5] transition-colors flex items-center gap-1.5 text-xs font-bold shadow-xs cursor-pointer"
+            className="min-h-[32px] px-3.5 rounded-lg border border-neutral-300 bg-white text-neutral-950 hover:bg-neutral-100 hover:border-neutral-950 transition-colors flex items-center gap-1.5 text-xs font-bold shadow-2xs cursor-pointer"
           >
             <span>Reset password</span>
           </button>
@@ -114,7 +114,7 @@ export function Header({
           <button
             onClick={onLogout}
             title="Sign Out"
-            className="min-h-[32px] px-3.5 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white transition-colors flex items-center gap-1.5 text-xs font-bold shadow-xs cursor-pointer"
+            className="min-h-[32px] px-3.5 rounded-lg bg-neutral-950 hover:bg-neutral-800 text-white transition-colors flex items-center gap-1.5 text-xs font-bold shadow-2xs cursor-pointer"
           >
             <span>Sign out</span>
           </button>

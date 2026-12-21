@@ -236,7 +236,7 @@ export function ReportsBIView({
   return (
     <div className="flex flex-col gap-[20px]">
       {/* Top Banner with Report Tabs & Export Tools */}
-      <div className="bg-white rounded-xl shadow-xs p-5 border border-gray-200/80 flex items-center justify-between gap-4 flex-wrap">
+      <div className="bg-white rounded-xl shadow-xs p-5 border border-neutral-200/80 flex items-center justify-between gap-4 flex-wrap">
         {/* Report Selector Pills */}
         <div className="flex items-center gap-2 flex-wrap">
           {[
@@ -254,13 +254,13 @@ export function ReportsBIView({
                 onClick={() => setActiveTab(tab.id as any)}
                 className={`text-xs px-3.5 py-1.5 rounded-lg font-bold transition-all border flex items-center gap-1.5 cursor-pointer ${
                   isActive
-                    ? 'bg-[#D4621A] text-white border-[#D4621A] shadow-xs'
-                    : 'bg-white text-gray-700 border-gray-200 hover:bg-orange-50 hover:border-orange-200'
+                    ? 'bg-[#0A0A0A] text-white border-[#0A0A0A] shadow-xs'
+                    : 'bg-white text-neutral-700 border-neutral-200 hover:bg-neutral-100 hover:border-neutral-200'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5" />
                 <span>{tab.label}</span>
-                <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${isActive ? 'bg-white/20 text-white' : 'bg-gray-100 text-gray-500'}`}>
+                <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${isActive ? 'bg-white/20 text-white' : 'bg-neutral-100 text-neutral-500'}`}>
                   {tab.count}
                 </span>
               </button>
@@ -278,9 +278,9 @@ export function ReportsBIView({
               if (activeTab === 'subscriptions') exportCSV(subsReport, 'counterpro-subscriptions-report');
               if (activeTab === 'deletions') exportCSV(deletionsReport, 'counterpro-deletions-report');
             }}
-            className="btn btn-secondary text-xs min-h-[34px] px-3 gap-1.5 border-gray-300 hover:border-[#D4621A]"
+            className="btn btn-secondary text-xs min-h-[34px] px-3 gap-1.5 border-neutral-300 hover:border-[#0A0A0A]"
           >
-            <Download className="w-3.5 h-3.5 text-gray-500" />
+            <Download className="w-3.5 h-3.5 text-neutral-500" />
             <span>Export CSV</span>
           </button>
 
@@ -292,16 +292,16 @@ export function ReportsBIView({
               if (activeTab === 'subscriptions') exportJSON(subsReport, 'counterpro-subscriptions-report');
               if (activeTab === 'deletions') exportJSON(deletionsReport, 'counterpro-deletions-report');
             }}
-            className="btn btn-secondary text-xs min-h-[34px] px-3 gap-1.5 border-gray-300 hover:border-[#D4621A]"
+            className="btn btn-secondary text-xs min-h-[34px] px-3 gap-1.5 border-neutral-300 hover:border-[#0A0A0A]"
           >
             <span>Export JSON</span>
           </button>
 
           <button
             onClick={handlePrint}
-            className="btn btn-secondary text-xs min-h-[34px] px-3 gap-1.5 border-gray-300"
+            className="btn btn-secondary text-xs min-h-[34px] px-3 gap-1.5 border-neutral-300"
           >
-            <Printer className="w-3.5 h-3.5 text-gray-500" />
+            <Printer className="w-3.5 h-3.5 text-neutral-500" />
             <span>Print</span>
           </button>
         </div>
@@ -310,14 +310,14 @@ export function ReportsBIView({
       {/* Dynamic 4 KPI Summary Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {currentKPIs.map((kpi, idx) => (
-          <div key={idx} className="bg-white rounded-xl p-4 border border-gray-200/80 shadow-xs flex flex-col justify-between">
+          <div key={idx} className="bg-white rounded-xl p-4 border border-neutral-200/80 shadow-xs flex flex-col justify-between">
             <div>
-              <div className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">{kpi.label}</div>
-              <div className="mt-2 text-2xl font-bold font-heading text-[#101318]">
+              <div className="text-[11px] font-bold text-neutral-400 uppercase tracking-wider">{kpi.label}</div>
+              <div className="mt-2 text-2xl font-bold font-heading text-[#0A0A0A]">
                 {kpi.value}
               </div>
             </div>
-            <div className="mt-2 text-[11px] text-gray-500">
+            <div className="mt-2 text-[11px] text-neutral-500">
               {kpi.sub}
             </div>
           </div>
@@ -325,21 +325,21 @@ export function ReportsBIView({
       </div>
 
       {/* Main Table Card */}
-      <div className="bg-white rounded-xl shadow-xs p-5 border border-gray-200/80">
+      <div className="bg-white rounded-xl shadow-xs p-5 border border-neutral-200/80">
         {/* Search inside report */}
-        <div className="flex items-center justify-between pb-4 border-b border-gray-100 flex-wrap gap-2">
+        <div className="flex items-center justify-between pb-4 border-b border-neutral-100 flex-wrap gap-2">
           <div className="relative min-w-[260px]">
-            <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+            <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" />
             <input
               type="text"
               placeholder={`Search within ${activeTab} report...`}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full text-xs pl-8 pr-3 py-1.5 rounded-lg border border-gray-200 bg-[#FAFAFB] focus:bg-white focus:border-[#D4621A] outline-none shadow-xs"
+              className="w-full text-xs pl-8 pr-3 py-1.5 rounded-lg border border-neutral-200 bg-[#FAFAFA] focus:bg-white focus:border-[#0A0A0A] outline-none shadow-xs"
             />
           </div>
 
-          <span className="text-xs text-gray-400 font-medium">
+          <span className="text-xs text-neutral-400 font-medium">
             Active Dataset: Supabase Live ({activeTab.toUpperCase()})
           </span>
         </div>
@@ -349,7 +349,7 @@ export function ReportsBIView({
           <div className="overflow-x-auto mt-3">
             <table className="table w-full">
               <thead>
-                <tr className="border-b border-gray-100 text-[11px] text-gray-400 uppercase tracking-wider">
+                <tr className="border-b border-neutral-100 text-[11px] text-neutral-400 uppercase tracking-wider">
                   <th className="py-3 text-left">Store Name</th>
                   <th className="py-3 text-left">Category</th>
                   <th className="py-3 text-left">City</th>
@@ -360,18 +360,18 @@ export function ReportsBIView({
                   <th className="text-right py-3">Plan</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-50">
+              <tbody className="divide-y divide-neutral-50">
                 {filteredShops.map((s) => (
-                  <tr key={s.id} className="hover:bg-orange-50/30 transition-colors">
-                    <td className="py-3.5 font-bold text-xs text-[#101318]">{s.name}</td>
-                    <td className="py-3.5 text-xs text-gray-600">{s.type}</td>
-                    <td className="py-3.5 text-xs text-gray-600">{s.city}</td>
-                    <td className="py-3.5 font-mono text-xs text-gray-700">+91 {s.phone}</td>
-                    <td className="py-3.5 text-right font-bold text-xs text-[#101318]">{s.totalOrders}</td>
-                    <td className="py-3.5 text-right text-xs text-gray-700">{s.catalogItems}</td>
-                    <td className="py-3.5 text-right font-bold text-xs text-[#101318]">{formatINR(s.gmv)}</td>
+                  <tr key={s.id} className="hover:bg-neutral-100/30 transition-colors">
+                    <td className="py-3.5 font-bold text-xs text-[#0A0A0A]">{s.name}</td>
+                    <td className="py-3.5 text-xs text-neutral-600">{s.type}</td>
+                    <td className="py-3.5 text-xs text-neutral-600">{s.city}</td>
+                    <td className="py-3.5 font-mono text-xs text-neutral-700">+91 {s.phone}</td>
+                    <td className="py-3.5 text-right font-bold text-xs text-[#0A0A0A]">{s.totalOrders}</td>
+                    <td className="py-3.5 text-right text-xs text-neutral-700">{s.catalogItems}</td>
+                    <td className="py-3.5 text-right font-bold text-xs text-[#0A0A0A]">{formatINR(s.gmv)}</td>
                     <td className="py-3.5 text-right">
-                      <span className={`text-[10px] px-2 py-0.5 rounded font-bold uppercase ${s.plan === 'PRO' ? 'bg-[#F8F3F0] text-[#D4621A]' : 'bg-orange-50 text-[#D4621A]'}`}>
+                      <span className={`text-[10px] px-2 py-0.5 rounded font-bold uppercase ${s.plan === 'PRO' ? 'bg-[#FAFAFA] text-[#0A0A0A]' : 'bg-neutral-100 text-[#0A0A0A]'}`}>
                         {s.plan}
                       </span>
                     </td>
@@ -387,7 +387,7 @@ export function ReportsBIView({
           <div className="overflow-x-auto mt-3">
             <table className="table w-full">
               <thead>
-                <tr className="border-b border-gray-100 text-[11px] text-gray-400 uppercase tracking-wider">
+                <tr className="border-b border-neutral-100 text-[11px] text-neutral-400 uppercase tracking-wider">
                   <th className="py-3 text-left">Bill Number</th>
                   <th className="py-3 text-left">Store</th>
                   <th className="py-3 text-left">Customer</th>
@@ -398,22 +398,22 @@ export function ReportsBIView({
                   <th className="text-right py-3">Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-50">
+              <tbody className="divide-y divide-neutral-50">
                 {filteredBills.map((b) => (
-                  <tr key={b.id} className="hover:bg-orange-50/30 transition-colors">
-                    <td className="py-3.5 font-mono font-bold text-xs text-[#101318]">#{b.billNumber || b.id.slice(0, 8)}</td>
-                    <td className="py-3.5 text-xs text-gray-800">{b.shopName}</td>
-                    <td className="py-3.5 text-xs text-gray-600">{b.customer}</td>
-                    <td className="py-3.5 text-xs text-gray-700">
-                      <span className="px-2 py-0.5 rounded bg-gray-100 text-gray-800 text-[11px] font-semibold">
+                  <tr key={b.id} className="hover:bg-neutral-100/30 transition-colors">
+                    <td className="py-3.5 font-mono font-bold text-xs text-[#0A0A0A]">#{b.billNumber || b.id.slice(0, 8)}</td>
+                    <td className="py-3.5 text-xs text-neutral-800">{b.shopName}</td>
+                    <td className="py-3.5 text-xs text-neutral-600">{b.customer}</td>
+                    <td className="py-3.5 text-xs text-neutral-700">
+                      <span className="px-2 py-0.5 rounded bg-neutral-100 text-neutral-800 text-[11px] font-semibold">
                         {b.paymentMode}
                       </span>
                     </td>
-                    <td className="py-3.5 text-right text-xs text-gray-700">{b.itemsCount}</td>
-                    <td className="py-3.5 text-right font-bold text-xs text-[#101318]">{formatINR(b.amount)}</td>
-                    <td className="py-3.5 text-right text-gray-400 text-xs">{formatDate(b.createdAt)}</td>
+                    <td className="py-3.5 text-right text-xs text-neutral-700">{b.itemsCount}</td>
+                    <td className="py-3.5 text-right font-bold text-xs text-[#0A0A0A]">{formatINR(b.amount)}</td>
+                    <td className="py-3.5 text-right text-neutral-400 text-xs">{formatDate(b.createdAt)}</td>
                     <td className="py-3.5 text-right">
-                      <span className="text-[10px] px-2 py-0.5 rounded font-bold uppercase bg-[#F8F3F0] text-[#D4621A]">
+                      <span className="text-[10px] px-2 py-0.5 rounded font-bold uppercase bg-[#FAFAFA] text-[#0A0A0A]">
                         {b.status}
                       </span>
                     </td>
@@ -429,7 +429,7 @@ export function ReportsBIView({
           <div className="overflow-x-auto mt-3">
             <table className="table w-full">
               <thead>
-                <tr className="border-b border-gray-100 text-[11px] text-gray-400 uppercase tracking-wider">
+                <tr className="border-b border-neutral-100 text-[11px] text-neutral-400 uppercase tracking-wider">
                   <th className="py-3 text-left">Item Name</th>
                   <th className="text-right py-3">Units Sold</th>
                   <th className="text-right py-3">Total Invoiced GMV</th>
@@ -437,14 +437,14 @@ export function ReportsBIView({
                   <th className="text-right py-3">Orders Present In</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-50">
+              <tbody className="divide-y divide-neutral-50">
                 {filteredItems.map((item, idx) => (
-                  <tr key={idx} className="hover:bg-orange-50/30 transition-colors">
-                    <td className="py-3.5 font-bold text-xs text-[#101318]">{item.name}</td>
-                    <td className="py-3.5 text-right font-bold text-xs text-[#D4621A]">{item.unitsSold}</td>
-                    <td className="py-3.5 text-right font-bold text-xs text-[#101318]">{formatINR(item.totalGMV)}</td>
-                    <td className="py-3.5 text-right text-xs text-gray-700">{formatINR(item.avgPrice)}</td>
-                    <td className="py-3.5 text-right text-xs text-gray-500">{item.timesOrdered} bills</td>
+                  <tr key={idx} className="hover:bg-neutral-100/30 transition-colors">
+                    <td className="py-3.5 font-bold text-xs text-[#0A0A0A]">{item.name}</td>
+                    <td className="py-3.5 text-right font-bold text-xs text-[#0A0A0A]">{item.unitsSold}</td>
+                    <td className="py-3.5 text-right font-bold text-xs text-[#0A0A0A]">{formatINR(item.totalGMV)}</td>
+                    <td className="py-3.5 text-right text-xs text-neutral-700">{formatINR(item.avgPrice)}</td>
+                    <td className="py-3.5 text-right text-xs text-neutral-500">{item.timesOrdered} bills</td>
                   </tr>
                 ))}
               </tbody>
@@ -457,7 +457,7 @@ export function ReportsBIView({
           <div className="overflow-x-auto mt-3">
             <table className="table w-full">
               <thead>
-                <tr className="border-b border-gray-100 text-[11px] text-gray-400 uppercase tracking-wider">
+                <tr className="border-b border-neutral-100 text-[11px] text-neutral-400 uppercase tracking-wider">
                   <th className="py-3 text-left">Store</th>
                   <th className="py-3 text-left">Plan Tier</th>
                   <th className="py-3 text-left">Interval</th>
@@ -466,20 +466,20 @@ export function ReportsBIView({
                   <th className="text-right py-3">Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-50">
+              <tbody className="divide-y divide-neutral-50">
                 {filteredSubs.map((sub) => (
-                  <tr key={sub.id} className="hover:bg-orange-50/30 transition-colors">
-                    <td className="py-3.5 font-bold text-xs text-[#101318]">{sub.shopName}</td>
+                  <tr key={sub.id} className="hover:bg-neutral-100/30 transition-colors">
+                    <td className="py-3.5 font-bold text-xs text-[#0A0A0A]">{sub.shopName}</td>
                     <td className="py-3.5 text-xs">
-                      <span className={`text-[10px] px-2 py-0.5 rounded font-bold uppercase ${sub.plan === 'PRO' ? 'bg-[#F8F3F0] text-[#D4621A]' : 'bg-orange-50 text-[#D4621A]'}`}>
+                      <span className={`text-[10px] px-2 py-0.5 rounded font-bold uppercase ${sub.plan === 'PRO' ? 'bg-[#FAFAFA] text-[#0A0A0A]' : 'bg-neutral-100 text-[#0A0A0A]'}`}>
                         {sub.plan}
                       </span>
                     </td>
-                    <td className="py-3.5 text-xs text-gray-600 uppercase">{sub.interval}</td>
-                    <td className="py-3.5 text-right font-bold text-xs text-[#101318]">{formatINR(sub.amount)}</td>
-                    <td className="py-3.5 text-right text-xs text-gray-400">{formatDate(sub.periodStart)}</td>
+                    <td className="py-3.5 text-xs text-neutral-600 uppercase">{sub.interval}</td>
+                    <td className="py-3.5 text-right font-bold text-xs text-[#0A0A0A]">{formatINR(sub.amount)}</td>
+                    <td className="py-3.5 text-right text-xs text-neutral-400">{formatDate(sub.periodStart)}</td>
                     <td className="py-3.5 text-right">
-                      <span className="text-[10px] px-2 py-0.5 rounded font-bold uppercase bg-[#F8F3F0] text-[#D4621A]">
+                      <span className="text-[10px] px-2 py-0.5 rounded font-bold uppercase bg-[#FAFAFA] text-[#0A0A0A]">
                         {sub.status}
                       </span>
                     </td>
@@ -495,7 +495,7 @@ export function ReportsBIView({
           <div className="overflow-x-auto mt-3">
             <table className="table w-full">
               <thead>
-                <tr className="border-b border-gray-100 text-[11px] text-gray-400 uppercase tracking-wider">
+                <tr className="border-b border-neutral-100 text-[11px] text-neutral-400 uppercase tracking-wider">
                   <th className="py-3 text-left">Store & Former Owner</th>
                   <th className="py-3 text-left">Mobile</th>
                   <th className="py-3 text-left">Primary Reason</th>
@@ -503,28 +503,28 @@ export function ReportsBIView({
                   <th className="text-right py-3">Deleted Date</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-50">
+              <tbody className="divide-y divide-neutral-50">
                 {filteredDeletions.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="text-center text-gray-400 py-10 text-xs">
+                    <td colSpan={5} className="text-center text-neutral-400 py-10 text-xs">
                       No account deletion records found.
                     </td>
                   </tr>
                 ) : (
                   filteredDeletions.map((del) => (
-                    <tr key={del.id} className="hover:bg-red-50/30 transition-colors">
+                    <tr key={del.id} className="hover:bg-neutral-100/30 transition-colors">
                       <td className="py-3.5">
-                        <div className="font-bold text-xs text-gray-900">{del.shopName}</div>
-                        <div className="text-[11px] text-gray-400">{del.ownerName}</div>
+                        <div className="font-bold text-xs text-neutral-900">{del.shopName}</div>
+                        <div className="text-[11px] text-neutral-400">{del.ownerName}</div>
                       </td>
-                      <td className="py-3.5 font-mono text-xs text-gray-700">+91 {del.phone}</td>
+                      <td className="py-3.5 font-mono text-xs text-neutral-700">+91 {del.phone}</td>
                       <td className="py-3.5">
-                        <span className="text-[10px] px-2 py-0.5 rounded font-bold uppercase bg-red-50 text-red-700 border border-red-200">
+                        <span className="text-[10px] px-2 py-0.5 rounded font-bold uppercase bg-neutral-100 text-neutral-950 border border-neutral-200">
                           {del.reason}
                         </span>
                       </td>
-                      <td className="py-3.5 text-xs text-gray-600 max-w-[280px] truncate">{del.feedback}</td>
-                      <td className="py-3.5 text-right text-xs text-gray-400">{formatDate(del.deletedAt)}</td>
+                      <td className="py-3.5 text-xs text-neutral-600 max-w-[280px] truncate">{del.feedback}</td>
+                      <td className="py-3.5 text-right text-xs text-neutral-400">{formatDate(del.deletedAt)}</td>
                     </tr>
                   ))
                 )}

@@ -553,9 +553,9 @@ export function DailyUserMetricsView({
         <div className="flex items-start justify-between gap-4 flex-wrap">
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="text-[26px] font-bold text-[#101318] m-0 tracking-tight">Daily User Metrics</h2>
+              <h2 className="text-[26px] font-bold text-[#0A0A0A] m-0 tracking-tight">Daily User Metrics</h2>
             </div>
-            <p className="text-[13px] text-gray-500 mt-1 m-0">
+            <p className="text-[13px] text-neutral-500 mt-1 m-0">
               Daily signups, active users, premium conversions, churn, and totals.
             </p>
           </div>
@@ -563,14 +563,14 @@ export function DailyUserMetricsView({
           <div className="flex items-center gap-2">
             <Button
               size="small"
-              icon={<Download className="w-3.5 h-3.5 text-slate-600" />}
+              icon={<Download className="w-3.5 h-3.5 text-neutral-600" />}
               onClick={handleExportCSV}
             >
               Export
             </Button>
             <Button
               size="small"
-              icon={<RotateCw className="w-3.5 h-3.5 text-[#EA580C]" />}
+              icon={<RotateCw className="w-3.5 h-3.5 text-[#0A0A0A]" />}
               onClick={() => {
                 onRefresh?.();
                 onShowToast?.('Refreshed user metrics');
@@ -581,7 +581,7 @@ export function DailyUserMetricsView({
           </div>
         </div>
 
-        <div className="text-[12px] text-gray-500 font-normal pt-1">
+        <div className="text-[12px] text-neutral-500 font-normal pt-1">
           {updatedTimestampText}
         </div>
       </div>
@@ -598,17 +598,17 @@ export function DailyUserMetricsView({
               salons: headlineKpis.allShopsList,
             });
           }}
-          className="bg-white rounded-xl border border-gray-200/90 p-4 shadow-2xs flex flex-col justify-between hover:border-[#EA580C] hover:shadow-xs transition-all cursor-pointer group"
+          className="bg-white rounded-xl border border-neutral-200/90 p-4 shadow-2xs flex flex-col justify-between hover:border-[#0A0A0A] hover:shadow-xs transition-all cursor-pointer group"
         >
           <div>
-            <div className="text-[10.5px] font-bold tracking-wider text-gray-500 uppercase group-hover:text-[#EA580C]">
+            <div className="text-[10.5px] font-bold tracking-wider text-neutral-500 uppercase group-hover:text-[#0A0A0A]">
               TOTAL USERS
             </div>
-            <div className="text-2xl sm:text-[28px] font-black text-[#101318] tracking-tight mt-1 leading-none group-hover:text-[#EA580C]">
+            <div className="text-2xl sm:text-[28px] font-black text-[#0A0A0A] tracking-tight mt-1 leading-none group-hover:text-[#0A0A0A]">
               {headlineKpis.totalUsers.toLocaleString('en-IN')}
             </div>
           </div>
-          <div className="text-[11px] text-gray-500 mt-2.5">
+          <div className="text-[11px] text-neutral-500 mt-2.5">
             as of {headlineKpis.latestDateLabel}{headlineKpis.isAll ? ' • all dates' : ''}
           </div>
         </div>
@@ -624,17 +624,17 @@ export function DailyUserMetricsView({
                 salons: headlineKpis.newShopsList,
               });
             }}
-            className="bg-white rounded-xl border border-gray-200/90 p-4 shadow-2xs flex flex-col justify-between hover:border-[#EA580C] hover:shadow-xs transition-all cursor-pointer group"
+            className="bg-white rounded-xl border border-neutral-200/90 p-4 shadow-2xs flex flex-col justify-between hover:border-[#0A0A0A] hover:shadow-xs transition-all cursor-pointer group"
           >
             <div>
-              <div className="text-[10.5px] font-bold tracking-wider text-gray-500 uppercase group-hover:text-[#EA580C]">
+              <div className="text-[10.5px] font-bold tracking-wider text-neutral-500 uppercase group-hover:text-[#0A0A0A]">
                 NEW USERS
               </div>
-              <div className="text-2xl sm:text-[28px] font-black text-[#101318] tracking-tight mt-1 leading-none group-hover:text-[#EA580C]">
+              <div className="text-2xl sm:text-[28px] font-black text-[#0A0A0A] tracking-tight mt-1 leading-none group-hover:text-[#0A0A0A]">
                 {headlineKpis.newUsers.toLocaleString('en-IN')}
               </div>
             </div>
-            <div className="text-[11px] text-gray-500 mt-2.5">
+            <div className="text-[11px] text-neutral-500 mt-2.5">
               signups since {headlineKpis.earliestDateLabel}
             </div>
           </div>
@@ -648,17 +648,17 @@ export function DailyUserMetricsView({
                 salons: headlineKpis.activeShopsList,
               });
             }}
-            className="bg-white rounded-xl border border-gray-200/90 p-4 shadow-2xs flex flex-col justify-between hover:border-[#EA580C] hover:shadow-xs transition-all cursor-pointer group"
+            className="bg-white rounded-xl border border-neutral-200/90 p-4 shadow-2xs flex flex-col justify-between hover:border-[#0A0A0A] hover:shadow-xs transition-all cursor-pointer group"
           >
             <div>
-              <div className="text-[10.5px] font-bold tracking-wider text-gray-500 uppercase group-hover:text-[#EA580C]">
+              <div className="text-[10.5px] font-bold tracking-wider text-neutral-500 uppercase group-hover:text-[#0A0A0A]">
                 MAU
               </div>
-              <div className="text-2xl sm:text-[28px] font-black text-[#EA580C] tracking-tight mt-1 leading-none">
+              <div className="text-2xl sm:text-[28px] font-black text-[#0A0A0A] tracking-tight mt-1 leading-none">
                 {headlineKpis.activeOrMau.toLocaleString('en-IN')}
               </div>
             </div>
-            <div className="text-[11px] text-gray-500 mt-2.5">
+            <div className="text-[11px] text-neutral-500 mt-2.5">
               MTD • {headlineKpis.daysInMonth} days • {selectedMonth}
             </div>
           </div>
@@ -675,17 +675,17 @@ export function DailyUserMetricsView({
                 salons: headlineKpis.activeShopsList,
               });
             }}
-            className="bg-white rounded-xl border border-gray-200/90 p-4 shadow-2xs flex flex-col justify-between hover:border-[#EA580C] hover:shadow-xs transition-all cursor-pointer group"
+            className="bg-white rounded-xl border border-neutral-200/90 p-4 shadow-2xs flex flex-col justify-between hover:border-[#0A0A0A] hover:shadow-xs transition-all cursor-pointer group"
           >
             <div>
-              <div className="text-[10.5px] font-bold tracking-wider text-gray-500 uppercase group-hover:text-[#EA580C]">
+              <div className="text-[10.5px] font-bold tracking-wider text-neutral-500 uppercase group-hover:text-[#0A0A0A]">
                 ACTIVE USERS
               </div>
-              <div className="text-2xl sm:text-[28px] font-black text-[#EA580C] tracking-tight mt-1 leading-none">
+              <div className="text-2xl sm:text-[28px] font-black text-[#0A0A0A] tracking-tight mt-1 leading-none">
                 {headlineKpis.activeOrMau.toLocaleString('en-IN')}
               </div>
             </div>
-            <div className="text-[11px] text-gray-500 mt-2.5">
+            <div className="text-[11px] text-neutral-500 mt-2.5">
               unique active shops • all dates
             </div>
           </div>
@@ -699,17 +699,17 @@ export function DailyUserMetricsView({
                 salons: headlineKpis.newShopsList,
               });
             }}
-            className="bg-white rounded-xl border border-gray-200/90 p-4 shadow-2xs flex flex-col justify-between hover:border-[#EA580C] hover:shadow-xs transition-all cursor-pointer group"
+            className="bg-white rounded-xl border border-neutral-200/90 p-4 shadow-2xs flex flex-col justify-between hover:border-[#0A0A0A] hover:shadow-xs transition-all cursor-pointer group"
           >
             <div>
-              <div className="text-[10.5px] font-bold tracking-wider text-gray-500 uppercase group-hover:text-[#EA580C]">
+              <div className="text-[10.5px] font-bold tracking-wider text-neutral-500 uppercase group-hover:text-[#0A0A0A]">
                 NEW USERS
               </div>
-              <div className="text-2xl sm:text-[28px] font-black text-[#101318] tracking-tight mt-1 leading-none group-hover:text-[#EA580C]">
+              <div className="text-2xl sm:text-[28px] font-black text-[#0A0A0A] tracking-tight mt-1 leading-none group-hover:text-[#0A0A0A]">
                 {headlineKpis.newUsers.toLocaleString('en-IN')}
               </div>
             </div>
-            <div className="text-[11px] text-gray-500 mt-2.5">
+            <div className="text-[11px] text-neutral-500 mt-2.5">
               MTD • signups in {selectedMonth}
             </div>
           </div>
@@ -725,17 +725,17 @@ export function DailyUserMetricsView({
               salons: headlineKpis.subShopsList,
             });
           }}
-          className="bg-white rounded-xl border border-gray-200/90 p-4 shadow-2xs flex flex-col justify-between hover:border-[#EA580C] hover:shadow-xs transition-all cursor-pointer group"
+          className="bg-white rounded-xl border border-neutral-200/90 p-4 shadow-2xs flex flex-col justify-between hover:border-[#0A0A0A] hover:shadow-xs transition-all cursor-pointer group"
         >
           <div>
-            <div className="text-[10.5px] font-bold tracking-wider text-gray-500 uppercase group-hover:text-[#EA580C]">
+            <div className="text-[10.5px] font-bold tracking-wider text-neutral-500 uppercase group-hover:text-[#0A0A0A]">
               NEW SUBSCRIBERS
             </div>
-            <div className="text-2xl sm:text-[28px] font-black text-[#101318] tracking-tight mt-1 leading-none group-hover:text-[#EA580C]">
+            <div className="text-2xl sm:text-[28px] font-black text-[#0A0A0A] tracking-tight mt-1 leading-none group-hover:text-[#0A0A0A]">
               {headlineKpis.newSubscribers.toLocaleString('en-IN')}
             </div>
           </div>
-          <div className="text-[11px] text-gray-500 mt-2.5">
+          <div className="text-[11px] text-neutral-500 mt-2.5">
             {headlineKpis.isAll ? 'first payments • all dates' : `MTD • first payments in ${selectedMonth}`}
           </div>
         </div>
@@ -750,46 +750,46 @@ export function DailyUserMetricsView({
               salons: headlineKpis.subShopsList,
             });
           }}
-          className="bg-white rounded-xl border border-gray-200/90 p-4 shadow-2xs flex flex-col justify-between hover:border-[#EA580C] hover:shadow-xs transition-all cursor-pointer group"
+          className="bg-white rounded-xl border border-neutral-200/90 p-4 shadow-2xs flex flex-col justify-between hover:border-[#0A0A0A] hover:shadow-xs transition-all cursor-pointer group"
         >
           <div>
-            <div className="text-[10.5px] font-bold tracking-wider text-gray-500 uppercase group-hover:text-[#EA580C]">
+            <div className="text-[10.5px] font-bold tracking-wider text-neutral-500 uppercase group-hover:text-[#0A0A0A]">
               TOTAL SUBSCRIBERS
             </div>
-            <div className="text-2xl sm:text-[28px] font-black text-[#101318] tracking-tight mt-1 leading-none group-hover:text-[#EA580C]">
+            <div className="text-2xl sm:text-[28px] font-black text-[#0A0A0A] tracking-tight mt-1 leading-none group-hover:text-[#0A0A0A]">
               {headlineKpis.totalSubscribers.toLocaleString('en-IN')}
             </div>
           </div>
-          <div className="text-[11px] text-gray-500 mt-2.5">
+          <div className="text-[11px] text-neutral-500 mt-2.5">
             as of {headlineKpis.latestDateLabel}
           </div>
         </div>
 
         {/* Card 6: USER GROWTH / MONTHLY GROWTH */}
-        <div className="bg-white rounded-xl border border-emerald-200 p-4 shadow-2xs flex flex-col justify-between">
+        <div className="bg-white rounded-xl border border-neutral-200 p-4 shadow-2xs flex flex-col justify-between">
           <div>
-            <div className="text-[10.5px] font-bold tracking-wider text-gray-500 uppercase">
+            <div className="text-[10.5px] font-bold tracking-wider text-neutral-500 uppercase">
               {headlineKpis.isAll ? 'USER GROWTH' : 'MONTHLY GROWTH'}
             </div>
-            <div className="text-2xl sm:text-[28px] font-black text-[#059669] tracking-tight mt-1 leading-none">
+            <div className="text-2xl sm:text-[28px] font-black text-[#0A0A0A] tracking-tight mt-1 leading-none">
               {headlineKpis.growthText}
             </div>
           </div>
-          <div className="text-[11px] text-gray-500 mt-2.5">
+          <div className="text-[11px] text-neutral-500 mt-2.5">
             {headlineKpis.growthSubtext}
           </div>
         </div>
       </div>
 
       {/* 3. Main Data Table Card */}
-      <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-2xs space-y-5">
+      <div className="bg-white rounded-xl border border-neutral-200 p-6 shadow-2xs space-y-5">
         <div>
-          <h3 className="text-[15px] font-bold text-[#101318] m-0">
+          <h3 className="text-[15px] font-bold text-[#0A0A0A] m-0">
             Select Daily User Metrics to change
           </h3>
 
           {/* Month Filter Tabs (Real database months only) */}
-          <div className="flex items-center gap-5 overflow-x-auto pt-3 border-b border-gray-200 text-[13px] scrollbar-none">
+          <div className="flex items-center gap-5 overflow-x-auto pt-3 border-b border-neutral-200 text-[13px] scrollbar-none">
             {monthTabs.map((tab) => {
               const isActive =
                 (tab === 'All dates' && (selectedMonth === 'all' || selectedMonth === 'All dates')) ||
@@ -805,8 +805,8 @@ export function DailyUserMetricsView({
                   }}
                   className={`pb-2.5 whitespace-nowrap transition-colors cursor-pointer font-medium ${
                     isActive
-                      ? 'text-[#101318] font-bold border-b-2 border-[#101318]'
-                      : 'text-gray-500 hover:text-gray-900'
+                      ? 'text-[#0A0A0A] font-bold border-b-2 border-[#0A0A0A]'
+                      : 'text-neutral-500 hover:text-neutral-900'
                   }`}
                 >
                   {tab}
@@ -820,7 +820,7 @@ export function DailyUserMetricsView({
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-[13px]">
             <thead>
-              <tr className="border-b border-gray-200 text-[11px] font-mono font-bold uppercase tracking-wider text-gray-500">
+              <tr className="border-b border-neutral-200 text-[11px] font-mono font-bold uppercase tracking-wider text-neutral-500">
                 <SortableTh label="DATE" sortKey="date" sort={tableSort} onSort={(k, d) => setTableSort((s) => nextSortState(s, k, d))} className="py-3 px-3 font-mono" />
                 <SortableTh label="NEW SHOPS" sortKey="newUsers" sort={tableSort} onSort={(k, d) => setTableSort((s) => nextSortState(s, k, d))} align="center" className="py-3 px-3 font-mono" />
                 <SortableTh label="ACTIVE SHOPS" sortKey="activeUsers" sort={tableSort} onSort={(k, d) => setTableSort((s) => nextSortState(s, k, d))} align="center" className="py-3 px-3 font-mono" />
@@ -829,18 +829,18 @@ export function DailyUserMetricsView({
                 <SortableTh label="TOTAL SHOPS" sortKey="totalUsers" sort={tableSort} onSort={(k, d) => setTableSort((s) => nextSortState(s, k, d))} align="right" className="py-3 px-3 font-mono" />
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="divide-y divide-neutral-100">
               {filteredRows.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-10 text-center text-gray-400">
+                  <td colSpan={6} className="py-10 text-center text-neutral-400">
                     No shop records found for the selected period.
                   </td>
                 </tr>
               ) : (
                 filteredRows.map((row) => (
-                  <tr key={row.dateKey} className="hover:bg-gray-50/80 transition-colors">
+                  <tr key={row.dateKey} className="hover:bg-neutral-50/80 transition-colors">
                     {/* Date */}
-                    <td className="py-2.5 px-3 font-medium text-gray-900 whitespace-nowrap">
+                    <td className="py-2.5 px-3 font-medium text-neutral-900 whitespace-nowrap">
                       {row.dateFormatted}
                     </td>
 
@@ -848,7 +848,7 @@ export function DailyUserMetricsView({
                     <td
                       onClick={() => handleCellClick(row, 'new', 'New Shops Registered', row.newUsers)}
                       className={`py-1 px-2 text-center transition-colors cursor-pointer ${
-                        row.newUsers > 0 ? 'hover:bg-[#FFEDD5]/60' : ''
+                        row.newUsers > 0 ? 'hover:bg-[#F4F4F5]/60' : ''
                       }`}
                       title={row.newUsers > 0 ? `Click to view ${row.newUsers} newly registered shop(s)` : 'No new registrations'}
                     >
@@ -860,8 +860,8 @@ export function DailyUserMetricsView({
                         }}
                         className={`w-full min-h-[38px] px-2 py-1.5 rounded-lg inline-flex items-center justify-center font-black text-center transition-all cursor-pointer ${
                           row.newUsers > 0
-                            ? 'text-black hover:text-[#EA580C] hover:bg-[#FFEDD5] active:scale-95 underline decoration-[#EA580C]/40 hover:decoration-[#EA580C] underline-offset-4'
-                            : 'text-gray-400 cursor-pointer hover:bg-gray-100/50'
+                            ? 'text-black hover:text-[#0A0A0A] hover:bg-[#F4F4F5] active:scale-95 underline decoration-[#0A0A0A]/40 hover:decoration-[#0A0A0A] underline-offset-4'
+                            : 'text-neutral-400 cursor-pointer hover:bg-neutral-100/50'
                         }`}
                       >
                         {row.newUsers}
@@ -872,7 +872,7 @@ export function DailyUserMetricsView({
                     <td
                       onClick={() => handleCellClick(row, 'active', 'Active Shops Operating', row.activeUsers)}
                       className={`py-1 px-2 text-center transition-colors cursor-pointer ${
-                        row.activeUsers > 0 ? 'hover:bg-[#FFEDD5]/60' : ''
+                        row.activeUsers > 0 ? 'hover:bg-[#F4F4F5]/60' : ''
                       }`}
                       title={row.activeUsers > 0 ? `Click to view ${row.activeUsers} active shop(s)` : 'No active shops'}
                     >
@@ -884,8 +884,8 @@ export function DailyUserMetricsView({
                         }}
                         className={`w-full min-h-[38px] px-2 py-1.5 rounded-lg inline-flex items-center justify-center font-black text-center transition-all cursor-pointer ${
                           row.activeUsers > 0
-                            ? 'text-black hover:text-[#EA580C] hover:bg-[#FFEDD5] active:scale-95 underline decoration-[#EA580C]/40 hover:decoration-[#EA580C] underline-offset-4'
-                            : 'text-gray-400 cursor-pointer hover:bg-gray-100/50'
+                            ? 'text-black hover:text-[#0A0A0A] hover:bg-[#F4F4F5] active:scale-95 underline decoration-[#0A0A0A]/40 hover:decoration-[#0A0A0A] underline-offset-4'
+                            : 'text-neutral-400 cursor-pointer hover:bg-neutral-100/50'
                         }`}
                       >
                         {row.activeUsers}
@@ -905,8 +905,8 @@ export function DailyUserMetricsView({
                         }}
                         className={`w-full min-h-[38px] px-2 py-1.5 rounded-lg inline-flex items-center justify-center font-bold text-center transition-all cursor-pointer ${
                           row.premiumConversions > 0
-                            ? 'text-black hover:text-[#EA580C] hover:bg-[#FFEDD5] font-black underline decoration-[#EA580C]/40 hover:decoration-[#EA580C] underline-offset-4'
-                            : 'text-gray-500 hover:bg-gray-100/50'
+                            ? 'text-black hover:text-[#0A0A0A] hover:bg-[#F4F4F5] font-black underline decoration-[#0A0A0A]/40 hover:decoration-[#0A0A0A] underline-offset-4'
+                            : 'text-neutral-500 hover:bg-neutral-100/50'
                         }`}
                       >
                         {row.premiumConversions}
@@ -926,8 +926,8 @@ export function DailyUserMetricsView({
                         }}
                         className={`w-full min-h-[38px] px-2 py-1.5 rounded-lg inline-flex items-center justify-center font-medium text-center transition-all cursor-pointer ${
                           row.premiumChurned > 0
-                            ? 'text-red-600 hover:text-red-800 hover:bg-red-50 font-bold underline decoration-red-300'
-                            : 'text-gray-500 hover:bg-gray-100/50'
+                            ? 'text-neutral-800 hover:text-neutral-950 hover:bg-neutral-100 font-bold underline decoration-neutral-300'
+                            : 'text-neutral-500 hover:bg-neutral-100/50'
                         }`}
                       >
                         {row.premiumChurned}
@@ -937,7 +937,7 @@ export function DailyUserMetricsView({
                     {/* Total Shops (Cumulative) */}
                     <td
                       onClick={() => handleCellClick(row, 'total', 'Total Registered Shops', row.totalUsers)}
-                      className="py-1 px-2 text-right transition-colors cursor-pointer hover:bg-[#FFEDD5]/40"
+                      className="py-1 px-2 text-right transition-colors cursor-pointer hover:bg-[#F4F4F5]/40"
                       title="Click to view cumulative registered shops up to this date"
                     >
                       <button
@@ -946,7 +946,7 @@ export function DailyUserMetricsView({
                           e.stopPropagation();
                           handleCellClick(row, 'total', 'Total Registered Shops', row.totalUsers);
                         }}
-                        className="w-full min-h-[38px] px-2 py-1.5 rounded-lg inline-flex items-center justify-end font-black text-right transition-all cursor-pointer text-black hover:text-[#EA580C] hover:bg-[#FFEDD5] active:scale-95 underline decoration-[#EA580C]/40 hover:decoration-[#EA580C] underline-offset-4"
+                        className="w-full min-h-[38px] px-2 py-1.5 rounded-lg inline-flex items-center justify-end font-black text-right transition-all cursor-pointer text-black hover:text-[#0A0A0A] hover:bg-[#F4F4F5] active:scale-95 underline decoration-[#0A0A0A]/40 hover:decoration-[#0A0A0A] underline-offset-4"
                       >
                         {row.totalUsers.toLocaleString()}
                       </button>
@@ -959,12 +959,12 @@ export function DailyUserMetricsView({
         </div>
 
         {/* Explanatory Methodology Note (IronDrobe Parity) */}
-        <div className="pt-3 border-t border-gray-100 text-[11px] text-gray-500 leading-relaxed">
+        <div className="pt-3 border-t border-neutral-100 text-[11px] text-neutral-500 leading-relaxed">
           Click any non-zero number to see shop name, phone, and city.{' '}
-          <strong className="text-gray-700">New users</strong> = shops whose signup date is that IST day.{' '}
-          <strong className="text-gray-700">Active users</strong> = unique shops creating bills or app telemetry activity that day.{' '}
-          <strong className="text-gray-700">Premium conversions</strong> = Pro subscription activations that day.{' '}
-          Monthly KPIs use IST calendar months; <strong className="text-gray-700">MAU</strong> is unique actives across the month (not sum of daily actives).
+          <strong className="text-neutral-700">New users</strong> = shops whose signup date is that IST day.{' '}
+          <strong className="text-neutral-700">Active users</strong> = unique shops creating bills or app telemetry activity that day.{' '}
+          <strong className="text-neutral-700">Premium conversions</strong> = Pro subscription activations that day.{' '}
+          Monthly KPIs use IST calendar months; <strong className="text-neutral-700">MAU</strong> is unique actives across the month (not sum of daily actives).
         </div>
       </div>
 
@@ -976,22 +976,22 @@ export function DailyUserMetricsView({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bg-white rounded-2xl border border-gray-200 shadow-2xl w-full max-w-xl overflow-hidden animate-in zoom-in-95 duration-150"
+            className="bg-white rounded-2xl border border-neutral-200 shadow-2xl w-full max-w-xl overflow-hidden animate-in zoom-in-95 duration-150"
           >
             {/* Modal Header */}
-            <div className="p-4 px-5 border-b border-gray-100 flex items-center justify-between bg-gray-50/70 gap-3">
+            <div className="p-4 px-5 border-b border-neutral-100 flex items-center justify-between bg-neutral-50/70 gap-3">
               <div className="min-w-0">
-                <span className="text-[11px] font-mono font-bold uppercase text-[#EA580C]">
+                <span className="text-[11px] font-mono font-bold uppercase text-[#0A0A0A]">
                   {selectedDrilldown.dateFormatted}
                 </span>
-                <h4 className="text-base font-bold text-gray-900 m-0">
+                <h4 className="text-base font-bold text-neutral-900 m-0">
                   {selectedDrilldown.metricLabel} ({selectedDrilldown.count})
                 </h4>
               </div>
               <button
                 type="button"
                 onClick={() => setSelectedDrilldown(null)}
-                className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer shrink-0"
+                className="p-1.5 rounded-lg text-neutral-400 hover:text-neutral-700 hover:bg-neutral-100 transition-colors cursor-pointer shrink-0"
                 title="Close modal (Esc)"
               >
                 <X className="w-5 h-5" />
@@ -999,8 +999,8 @@ export function DailyUserMetricsView({
             </div>
 
             {/* Subscription Status Key */}
-            <div className="px-5 py-2 border-b border-gray-100 bg-white flex items-center justify-between flex-wrap gap-2">
-              <span className="text-[11px] font-mono uppercase tracking-wider text-gray-400 font-semibold">
+            <div className="px-5 py-2 border-b border-neutral-100 bg-white flex items-center justify-between flex-wrap gap-2">
+              <span className="text-[11px] font-mono uppercase tracking-wider text-neutral-400 font-semibold">
                 Subscription Legend
               </span>
               <SubscriptionBadgeLegend />
@@ -1009,8 +1009,8 @@ export function DailyUserMetricsView({
             {/* Modal Content: 100% Real Shops from Database */}
             <div className="p-5 max-h-[420px] overflow-y-auto space-y-3">
               {selectedDrilldown.salons.length === 0 ? (
-                <div className="text-center py-12 text-gray-400 text-xs space-y-2">
-                  <Store className="w-8 h-8 text-gray-300 mx-auto" />
+                <div className="text-center py-12 text-neutral-400 text-xs space-y-2">
+                  <Store className="w-8 h-8 text-neutral-300 mx-auto" />
                   <div>
                     {selectedDrilldown.count === 0
                       ? 'No paid subscribers found in the database. All registered shops are currently on the Free Plan.'
@@ -1021,22 +1021,22 @@ export function DailyUserMetricsView({
                 selectedDrilldown.salons.map((s, i) => (
                   <div
                     key={`${s.id}-${i}`}
-                    className="p-4 rounded-xl border border-gray-200 bg-white hover:border-[#EA580C] transition-all shadow-2xs flex items-center justify-between text-xs gap-3"
+                    className="p-4 rounded-xl border border-neutral-200 bg-white hover:border-[#0A0A0A] transition-all shadow-2xs flex items-center justify-between text-xs gap-3"
                   >
                     <div className="min-w-0 flex-1">
-                      <div className="font-bold text-gray-900 truncate flex items-center gap-1.5 text-[13px]">
-                        <Store className="w-4 h-4 text-[#EA580C] shrink-0" />
+                      <div className="font-bold text-neutral-900 truncate flex items-center gap-1.5 text-[13px]">
+                        <Store className="w-4 h-4 text-[#0A0A0A] shrink-0" />
                         <span className="truncate">{s.name}</span>
                         <SubscriptionStatusIcon state={s.subscriptionState} size="sm" />
                       </div>
-                      <div className="text-[11px] text-gray-500 mt-1 flex items-center gap-2 flex-wrap">
+                      <div className="text-[11px] text-neutral-500 mt-1 flex items-center gap-2 flex-wrap">
                         <span className="flex items-center gap-1">
-                          <MapPin className="w-3 h-3 text-gray-400" />
+                          <MapPin className="w-3 h-3 text-neutral-400" />
                           <span>{s.city}</span>
                         </span>
                         <span>&bull;</span>
                         <span className="inline-flex items-center gap-1">
-                          <span>Owner: <strong className="text-gray-700">{s.ownerName}</strong></span>
+                          <span>Owner: <strong className="text-neutral-700">{s.ownerName}</strong></span>
                           <SubscriptionStatusIcon state={s.subscriptionState} size="xs" />
                         </span>
                       </div>
@@ -1044,18 +1044,18 @@ export function DailyUserMetricsView({
                     <div className="text-right shrink-0">
                       <a
                         href={`tel:${s.phone}`}
-                        className="font-mono text-[#EA580C] hover:underline font-bold text-xs block"
+                        className="font-mono text-[#0A0A0A] hover:underline font-bold text-xs block"
                         title="Click to call"
                       >
                         +91 {s.phone}
                       </a>
-                      <div className="text-[11px] text-gray-700 font-medium mt-1">
+                      <div className="text-[11px] text-neutral-700 font-medium mt-1">
                         {s.ordersCount > 0 ? (
                           <span className="text-black font-bold">
                             {s.ordersCount} bill{s.ordersCount === 1 ? '' : 's'} &bull; {formatINR(s.revenue)}
                           </span>
                         ) : (
-                          <span className="text-gray-400">Registered {s.registeredAt}</span>
+                          <span className="text-neutral-400">Registered {s.registeredAt}</span>
                         )}
                       </div>
                     </div>
@@ -1065,14 +1065,14 @@ export function DailyUserMetricsView({
             </div>
 
             {/* Modal Footer */}
-            <div className="p-3.5 px-5 bg-gray-50 border-t border-gray-100 flex items-center justify-between">
-              <span className="text-[11px] text-gray-400 font-mono">
+            <div className="p-3.5 px-5 bg-neutral-50 border-t border-neutral-100 flex items-center justify-between">
+              <span className="text-[11px] text-neutral-400 font-mono">
                 {selectedDrilldown.salons.length} shop{selectedDrilldown.salons.length === 1 ? '' : 's'} listed
               </span>
               <button
                 type="button"
                 onClick={() => setSelectedDrilldown(null)}
-                className="px-4 py-2 rounded-xl bg-[#EA580C] hover:bg-[#C2410C] text-white text-xs font-bold transition-colors cursor-pointer shadow-xs"
+                className="px-4 py-2 rounded-xl bg-[#0A0A0A] hover:bg-[#262626] text-white text-xs font-bold transition-colors cursor-pointer shadow-xs"
               >
                 Close
               </button>

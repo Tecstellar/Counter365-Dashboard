@@ -304,7 +304,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
       {/* Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="p-2.5 rounded-2xl bg-[#EA580C] text-white shadow-xs">
+          <div className="p-2.5 rounded-2xl bg-[#0A0A0A] text-white shadow-xs">
             <FileBarChart className="w-5 h-5" />
           </div>
           <div>
@@ -354,7 +354,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
       <div className="p-4 rounded-2xl border border-neutral-200 bg-white shadow-xs space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-neutral-100">
           <div className="flex items-center gap-2 text-xs font-bold text-neutral-900">
-            <Sparkles className="w-4 h-4 text-[#EA580C]" />
+            <Sparkles className="w-4 h-4 text-[#0A0A0A]" />
             <span>Scope Targeting (Filter by City, Specific Shop, or Exact Date)</span>
           </div>
 
@@ -367,7 +367,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                 onClick={() => handlePreset(p)}
                 className={`px-2.5 py-1 text-xs font-semibold rounded-lg transition-colors capitalize ${
                   datePreset === p && !exactDate
-                    ? 'bg-[#EA580C] text-white shadow-xs font-bold'
+                    ? 'bg-[#0A0A0A] text-white shadow-xs font-bold'
                     : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200'
                 }`}
               >
@@ -390,7 +390,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                 setCityFilter(e.target.value);
                 if (e.target.value !== 'all') setShopFilter('all');
               }}
-              className="w-full px-3 py-1.5 text-xs rounded-xl border border-neutral-200 bg-neutral-50 text-neutral-900 focus:outline-none focus:border-[#EA580C] transition-all"
+              className="w-full px-3 py-1.5 text-xs rounded-xl border border-neutral-200 bg-neutral-50 text-neutral-900 focus:outline-none focus:border-[#0A0A0A] transition-all"
             >
               <option value="all">All Cities ({uniqueCities.length})</option>
               {uniqueCities.map((c) => (
@@ -410,7 +410,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
             <select
               value={shopFilter}
               onChange={(e) => setShopFilter(e.target.value)}
-              className="w-full px-3 py-1.5 text-xs rounded-xl border border-neutral-200 bg-neutral-50 text-neutral-900 focus:outline-none focus:border-[#EA580C] transition-all"
+              className="w-full px-3 py-1.5 text-xs rounded-xl border border-neutral-200 bg-neutral-50 text-neutral-900 focus:outline-none focus:border-[#0A0A0A] transition-all"
             >
               <option value="all">All Shops ({deduplicatedShops.length})</option>
               {deduplicatedShops
@@ -436,7 +436,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                 setExactDate(e.target.value);
                 setDatePreset('all');
               }}
-              className="w-full px-3 py-1.5 text-xs rounded-xl border border-neutral-200 bg-neutral-50 text-neutral-900 focus:outline-none focus:border-[#EA580C] transition-all"
+              className="w-full px-3 py-1.5 text-xs rounded-xl border border-neutral-200 bg-neutral-50 text-neutral-900 focus:outline-none focus:border-[#0A0A0A] transition-all"
             />
           </div>
         </div>
@@ -445,7 +445,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
         {isAnyFilterActive && (
           <div className="flex items-center justify-between pt-2 text-xs border-t border-neutral-100">
             <span className="text-neutral-500 font-medium">
-              Filtered Scope: <span className="font-bold text-[#EA580C]">{scopeLabel || 'Custom Selection'}</span>
+              Filtered Scope: <span className="font-bold text-[#0A0A0A]">{scopeLabel || 'Custom Selection'}</span>
             </span>
             <button
               onClick={resetFilters}
@@ -475,8 +475,8 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
               onClick={() => setReportType(tab.id as any)}
               className={`flex items-center gap-2 px-3 py-2 rounded-xl font-bold transition-all whitespace-nowrap ${
                 isActive
-                  ? 'bg-[#EA580C] text-white shadow-xs font-bold'
-                  : 'bg-white text-neutral-600 hover:text-[#EA580C] border border-neutral-200 hover:border-[#EA580C]'
+                  ? 'bg-[#0A0A0A] text-white shadow-xs font-bold'
+                  : 'bg-white text-neutral-600 hover:text-[#0A0A0A] border border-neutral-200 hover:border-[#0A0A0A]'
               }`}
             >
               <Icon className="w-3.5 h-3.5" />
@@ -686,7 +686,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                     <td className="px-4 py-3 font-mono text-neutral-700">{row.phone}</td>
                     <td className="px-4 py-3 text-neutral-700">{row.reason}</td>
                     <td className="px-4 py-3">
-                      <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-[#D4621A]/10 text-black border border-[#D4621A]/20">
+                      <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-[#0A0A0A]/10 text-black border border-[#0A0A0A]/20">
                         {row.status}
                       </span>
                     </td>

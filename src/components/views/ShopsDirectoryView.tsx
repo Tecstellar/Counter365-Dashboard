@@ -127,15 +127,15 @@ export const ShopsDirectoryView: React.FC<ShopsDirectoryViewProps> = ({
             else setInternalSelectedShop(shop);
           }}
         >
-          <div className="w-8 h-8 rounded-lg bg-[#EA580C] text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-2xs border border-[#C2410C]/30 transition-transform group-hover:scale-105">
+          <div className="w-8 h-8 rounded-lg bg-[#0A0A0A] text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-2xs border border-[#262626]/30 transition-transform group-hover:scale-105">
             {shop.name.slice(0, 2).toUpperCase()}
           </div>
           <div>
-            <div className="font-semibold text-neutral-900 group-hover:text-[#D4621A] flex items-center gap-1.5 flex-wrap transition-colors">
+            <div className="font-semibold text-neutral-900 group-hover:text-[#0A0A0A] flex items-center gap-1.5 flex-wrap transition-colors">
               <span>{shop.name}</span>
               <SubscriptionStatusIcon state={getShopSubscriptionState(shop.id, subscriptions, shop)} size="sm" />
               {shop.duplicate_count && shop.duplicate_count > 0 ? (
-                <span className="px-1.5 py-0.5 text-[9px] font-bold bg-[#D4621A]/10 text-[#D4621A] border border-[#D4621A]/20 rounded">
+                <span className="px-1.5 py-0.5 text-[9px] font-bold bg-[#0A0A0A]/10 text-[#0A0A0A] border border-[#0A0A0A]/20 rounded">
                   Deduplicated ({shop.duplicate_count} merged)
                 </span>
               ) : null}
@@ -216,9 +216,9 @@ export const ShopsDirectoryView: React.FC<ShopsDirectoryViewProps> = ({
                 {remaining === 0 ? 'Limit Reached' : `${remaining} left`}
               </span>
             </div>
-            <div className="w-full bg-[#D4621A]/15 h-1.5 rounded-full overflow-hidden">
+            <div className="w-full bg-[#0A0A0A]/15 h-1.5 rounded-full overflow-hidden">
               <div
-                className="h-full bg-[#D4621A] rounded-full transition-all"
+                className="h-full bg-[#0A0A0A] rounded-full transition-all"
                 style={{ width: `${pct}%` }}
               />
             </div>
@@ -250,7 +250,7 @@ export const ShopsDirectoryView: React.FC<ShopsDirectoryViewProps> = ({
                 setInternalSelectedShop(shop);
               }
             }}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold border border-slate-200 bg-white text-slate-800 hover:bg-[#D4621A] hover:text-white shadow-xs transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold border border-neutral-200 bg-white text-neutral-800 hover:bg-[#0A0A0A] hover:text-white shadow-xs transition-colors cursor-pointer"
             title="View shop overview & team"
           >
             <Eye className="w-3.5 h-3.5" />
@@ -263,7 +263,7 @@ export const ShopsDirectoryView: React.FC<ShopsDirectoryViewProps> = ({
               setModalTab('billing');
               setInternalSelectedShop(shop);
             }}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold border border-[#D4621A]/20 bg-[#D4621A]/10 text-[#D4621A] hover:bg-[#D4621A] hover:text-white shadow-xs transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold border border-[#0A0A0A]/20 bg-[#0A0A0A]/10 text-[#0A0A0A] hover:bg-[#0A0A0A] hover:text-white shadow-xs transition-colors cursor-pointer"
             title="Inspect all bills and filter by date for this shop"
           >
             <Receipt className="w-3.5 h-3.5" />
@@ -276,7 +276,7 @@ export const ShopsDirectoryView: React.FC<ShopsDirectoryViewProps> = ({
               setModalTab('settings');
               setInternalSelectedShop(shop);
             }}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold border border-slate-200 bg-white text-slate-800 hover:bg-slate-100 shadow-xs transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold border border-neutral-200 bg-white text-neutral-800 hover:bg-neutral-100 shadow-xs transition-colors cursor-pointer"
             title="Increase or reset this shop's free sales limit"
           >
             <Gauge className="w-3.5 h-3.5" />
@@ -318,24 +318,24 @@ export const ShopsDirectoryView: React.FC<ShopsDirectoryViewProps> = ({
       </div>
 
       {/* Multi-Attribute Filter Toolbar */}
-      <div className="p-4 rounded-2xl border border-slate-200 bg-white shadow-xs space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
-          <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
-            <Sparkles className="w-4 h-4 text-[#D4621A]" />
+      <div className="p-4 rounded-2xl border border-neutral-200 bg-white shadow-xs space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-neutral-100">
+          <div className="flex items-center gap-2 text-xs font-bold text-neutral-900">
+            <Sparkles className="w-4 h-4 text-[#0A0A0A]" />
             <span>Filters &amp; Date Targeting</span>
           </div>
 
           {/* Quick Date Presets */}
           <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="text-[11px] font-semibold text-slate-400 mr-1">Presets:</span>
+            <span className="text-[11px] font-semibold text-neutral-400 mr-1">Presets:</span>
             {(['all', 'today', 'yesterday', '7d', '30d'] as const).map((p) => (
               <button
                 key={p}
                 onClick={() => handlePreset(p)}
                 className={`px-2.5 py-1 text-xs font-semibold rounded-lg transition-colors capitalize ${
                   datePreset === p && !exactDate
-                    ? 'bg-[#D4621A] text-white shadow-xs'
-                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                    ? 'bg-[#0A0A0A] text-white shadow-xs'
+                    : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200'
                 }`}
               >
                 {p === 'all' ? 'All Time' : p}
@@ -346,11 +346,11 @@ export const ShopsDirectoryView: React.FC<ShopsDirectoryViewProps> = ({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-1">
           <div className="space-y-1">
-            <label className="text-xs font-medium text-slate-600">Location / City</label>
+            <label className="text-xs font-medium text-neutral-600">Location / City</label>
             <select
               value={cityFilter}
               onChange={(e) => setCityFilter(e.target.value)}
-              className="w-full text-xs font-medium px-3 py-2 rounded-lg border border-slate-200 bg-white text-slate-900 focus:outline-none focus:border-[#D4621A] cursor-pointer"
+              className="w-full text-xs font-medium px-3 py-2 rounded-lg border border-neutral-200 bg-white text-neutral-900 focus:outline-none focus:border-[#0A0A0A] cursor-pointer"
             >
               <option value="all">All Cities ({uniqueCities.length})</option>
               {uniqueCities.map((c) => (
@@ -362,11 +362,11 @@ export const ShopsDirectoryView: React.FC<ShopsDirectoryViewProps> = ({
           </div>
 
           <div className="space-y-1">
-            <label className="text-xs font-medium text-slate-600">Staff Status</label>
+            <label className="text-xs font-medium text-neutral-600">Staff Status</label>
             <select
               value={staffFilter}
               onChange={(e) => setStaffFilter(e.target.value as any)}
-              className="w-full text-xs font-medium px-3 py-2 rounded-lg border border-slate-200 bg-white text-slate-900 focus:outline-none focus:border-[#D4621A] cursor-pointer"
+              className="w-full text-xs font-medium px-3 py-2 rounded-lg border border-neutral-200 bg-white text-neutral-900 focus:outline-none focus:border-[#0A0A0A] cursor-pointer"
             >
               <option value="all">All Shops</option>
               <option value="with_staff">With Staff Members</option>
@@ -376,11 +376,11 @@ export const ShopsDirectoryView: React.FC<ShopsDirectoryViewProps> = ({
 
           <div className="space-y-1">
             <div className="flex items-center justify-between">
-              <label className="text-xs font-medium text-slate-600">Exact Registration Date</label>
+              <label className="text-xs font-medium text-neutral-600">Exact Registration Date</label>
               {exactDate && (
                 <button
                   onClick={() => setExactDate('')}
-                  className="text-[10px] text-slate-500 hover:text-slate-900 font-medium cursor-pointer underline"
+                  className="text-[10px] text-neutral-500 hover:text-neutral-900 font-medium cursor-pointer underline"
                 >
                   Clear
                 </button>
@@ -393,19 +393,19 @@ export const ShopsDirectoryView: React.FC<ShopsDirectoryViewProps> = ({
                 setExactDate(e.target.value);
                 setDatePreset('all');
               }}
-              className="w-full text-xs font-medium px-3 py-2 rounded-lg border border-slate-200 bg-white text-slate-900 focus:outline-none focus:border-[#D4621A] cursor-pointer"
+              className="w-full text-xs font-medium px-3 py-2 rounded-lg border border-neutral-200 bg-white text-neutral-900 focus:outline-none focus:border-[#0A0A0A] cursor-pointer"
             />
           </div>
         </div>
 
         {isAnyFilterActive && (
-          <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-xs">
-            <span className="text-slate-500">
-              Found <strong className="text-slate-900">{filteredShops.length}</strong> matching shops
+          <div className="flex items-center justify-between pt-2 border-t border-neutral-100 text-xs">
+            <span className="text-neutral-500">
+              Found <strong className="text-neutral-900">{filteredShops.length}</strong> matching shops
             </span>
             <button
               onClick={resetFilters}
-              className="text-xs font-semibold text-[#D4621A] hover:underline cursor-pointer"
+              className="text-xs font-semibold text-[#0A0A0A] hover:underline cursor-pointer"
             >
               Reset Filters
             </button>

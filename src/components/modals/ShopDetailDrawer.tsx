@@ -45,16 +45,16 @@ export const ShopDetailDrawer: React.FC<ShopDetailDrawerProps> = ({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-6xl h-[90vh] bg-[#F1F5F9] rounded-2xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden"
+        className="w-full max-w-6xl h-[90vh] bg-[#F5F5F5] rounded-2xl shadow-2xl border border-neutral-200 flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="px-5 py-3 bg-[#181311] text-white flex items-center justify-between shrink-0 border-b border-white/10">
+        <div className="px-5 py-3 bg-[#0A0A0A] text-white flex items-center justify-between shrink-0 border-b border-white/10">
           <div className="min-w-0">
-            <div className="text-[10px] font-bold uppercase tracking-wider text-[#EA580C]">
+            <div className="text-[10px] font-bold uppercase tracking-wider text-[#0A0A0A]">
               COUNTER365 SHOP OVERVIEW POPUP
             </div>
             <h2 className="text-sm sm:text-base font-bold text-white truncate m-0">
-              {shop.name} <span className="text-stone-400 font-normal text-xs">({shop.city || 'Tamil Nadu'})</span>
+              {shop.name} <span className="text-neutral-400 font-normal text-xs">({shop.city || 'Tamil Nadu'})</span>
             </h2>
           </div>
 

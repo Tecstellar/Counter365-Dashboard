@@ -458,13 +458,13 @@ export function CustomerResponseModal({
                           <div className="cr-prev-history-top">
                             <div className="flex items-center gap-1 flex-wrap">
                               <Tag
-                                color={isPos ? 'green' : isNeg ? 'red' : 'default'}
+                                
                                 style={{ margin: 0, fontSize: 10, fontWeight: 700 }}
                               >
                                 {cat || 'Recorded'}
                               </Tag>
                               {isPos && tier ? (
-                                <Tag color="orange" style={{ margin: 0, fontSize: 10, fontWeight: 700 }}>
+                                <Tag style={{ margin: 0, fontSize: 10, fontWeight: 700 }}>
                                   {tier}
                                 </Tag>
                               ) : null}
@@ -485,7 +485,7 @@ export function CustomerResponseModal({
                     })}
                   </ul>
                 ) : (
-                  <p className="text-xs text-slate-400 text-center my-auto py-8">
+                  <p className="text-xs text-neutral-400 text-center my-auto py-8">
                     No previous responses yet.
                   </p>
                 )}
@@ -498,7 +498,7 @@ export function CustomerResponseModal({
               <div className={`cr-two-col ${isAnswered ? 'cr-two-col--call-status' : ''}`}>
                 <div>
                   <span className="cr-section-label">
-                    Call Status <span className="text-rose-600">*</span>
+                    Call Status <span className="text-neutral-800">*</span>
                   </span>
                   <div className="cr-pill-group">
                     {(['Answered', 'No Answer', 'Not Reachable'] as const).map((status) => (
@@ -519,7 +519,7 @@ export function CustomerResponseModal({
                 {isAnswered ? (
                   <div>
                     <span className="cr-section-label">
-                      Response <span className="text-rose-600">*</span>
+                      Response <span className="text-neutral-800">*</span>
                     </span>
                     <div className="cr-pill-group">
                       <button
@@ -551,7 +551,7 @@ export function CustomerResponseModal({
                       </button>
                     </div>
                     {!responseSentiment ? (
-                      <p className="text-[11px] text-slate-400 mt-1 mb-0">
+                      <p className="text-[11px] text-neutral-400 mt-1 mb-0">
                         Select Positive or Negative.
                       </p>
                     ) : null}
@@ -559,7 +559,7 @@ export function CustomerResponseModal({
                     {responseSentiment === 'Positive' ? (
                       <div className="mt-2.5">
                         <span className="cr-section-label">
-                          Positive Level <span className="text-rose-600">*</span>
+                          Positive Level <span className="text-neutral-800">*</span>
                         </span>
                         <div className="cr-pill-group">
                           {POSITIVE_LEVEL_OPTIONS.map((opt) => (
@@ -628,7 +628,7 @@ export function CustomerResponseModal({
                         ))}
                       </div>
                       {demoStatus === 'WhatsApp Demo' ? (
-                        <div className="mt-2 p-2 rounded-lg bg-emerald-50/70 border border-emerald-200 grid grid-cols-3 gap-1.5">
+                        <div className="mt-2 p-2 rounded-lg bg-neutral-100/70 border border-neutral-200 grid grid-cols-3 gap-1.5">
                           <input
                             type="date"
                             value={whatsappDemoDate}
@@ -636,7 +636,7 @@ export function CustomerResponseModal({
                               setWhatsappDemoDate(e.target.value);
                               setIsDirty(true);
                             }}
-                            className="col-span-1 px-2 py-1 text-xs rounded border border-emerald-300 bg-white text-slate-800"
+                            className="col-span-1 px-2 py-1 text-xs rounded border border-neutral-300 bg-white text-neutral-800"
                             aria-label="WhatsApp demo date"
                           />
                           <Select
@@ -687,7 +687,7 @@ export function CustomerResponseModal({
                     <div>
                       <span className="cr-section-label">Response Timer</span>
                       <div className="cr-timer-box">
-                        <ClockCircleOutlined style={{ marginRight: 6, color: '#EA580C' }} />
+                        <ClockCircleOutlined style={{ marginRight: 6, color: '#0A0A0A' }} />
                         {formatTimerDisplay(timerSeconds)}
                       </div>
                     </div>
@@ -727,7 +727,7 @@ export function CustomerResponseModal({
                   <div>
                     <span className="cr-section-label">Response Timer</span>
                     <div className="cr-timer-box">
-                      <ClockCircleOutlined style={{ marginRight: 6, color: '#EA580C' }} />
+                      <ClockCircleOutlined style={{ marginRight: 6, color: '#0A0A0A' }} />
                       {formatTimerDisplay(timerSeconds)}
                     </div>
                   </div>
@@ -752,7 +752,7 @@ export function CustomerResponseModal({
               <div className="cr-two-col">
                 <div>
                   <span className="cr-section-label">
-                    Response Date <span className="text-rose-600">*</span>
+                    Response Date <span className="text-neutral-800">*</span>
                   </span>
                   <input
                     type="datetime-local"
@@ -762,13 +762,13 @@ export function CustomerResponseModal({
                       setIsDirty(true);
                     }}
                     required
-                    className="w-full h-[34px] px-2.5 text-xs rounded-lg border border-slate-300 bg-white text-slate-900"
+                    className="w-full h-[34px] px-2.5 text-xs rounded-lg border border-neutral-300 bg-white text-neutral-900"
                   />
                 </div>
 
                 <div>
                   <span className="cr-section-label">Reported By</span>
-                  <Input value={loggedInEmployeeName} disabled className="font-medium text-slate-700" />
+                  <Input value={loggedInEmployeeName} disabled className="font-medium text-neutral-700" />
                 </div>
               </div>
 
@@ -787,7 +787,7 @@ export function CustomerResponseModal({
                     }
                   }}
                 >
-                  <span className="text-xs font-semibold text-slate-800">Schedule follow-up</span>
+                  <span className="text-xs font-semibold text-neutral-800">Schedule follow-up</span>
                 </Checkbox>
 
                 {scheduleFollowUp ? (
@@ -802,7 +802,7 @@ export function CustomerResponseModal({
                           setIsDirty(true);
                         }}
                         required={scheduleFollowUp}
-                        className="w-full h-[34px] px-2.5 text-xs rounded-lg border border-slate-300 bg-white text-slate-900"
+                        className="w-full h-[34px] px-2.5 text-xs rounded-lg border border-neutral-300 bg-white text-neutral-900"
                       />
                     </div>
                     <div>
@@ -854,7 +854,7 @@ export function CustomerResponseModal({
               </div>
 
               {formError ? (
-                <div className="px-3 py-2 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">
+                <div className="px-3 py-2 rounded-lg bg-neutral-100 border border-neutral-200 text-neutral-950 text-xs font-medium">
                   {formError}
                 </div>
               ) : null}
@@ -898,14 +898,14 @@ export function CustomerResponseModal({
           body: { paddingTop: 10 },
         }}
         title={
-          <span className="flex items-center gap-2 text-amber-600 font-bold text-sm">
+          <span className="flex items-center gap-2 text-neutral-800 font-bold text-sm">
             <WarningOutlined /> Unsaved Changes
           </span>
         }
       >
-        <p className="text-xs text-slate-600 mb-5 leading-relaxed break-words">
+        <p className="text-xs text-neutral-600 mb-5 leading-relaxed break-words">
           You have unsaved response details for{' '}
-          <strong className="text-slate-900">{shopName || customerCode}</strong>. Do you want to save or discard them?
+          <strong className="text-neutral-900">{shopName || customerCode}</strong>. Do you want to save or discard them?
         </p>
         <div className="flex flex-wrap items-center justify-end gap-2">
           <Button onClick={() => setUnsavedPromptOpen(false)} disabled={isSaving}>

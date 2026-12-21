@@ -169,18 +169,18 @@ export function PaymentsView({
   return (
     <div className="flex flex-col gap-6 font-sans select-none animate-in fade-in duration-150">
       {/* 1. Header Banner */}
-      <div className="bg-white rounded-xl shadow-xs p-5 border border-gray-200/80 flex items-center justify-between gap-4 flex-wrap">
+      <div className="bg-white rounded-xl shadow-xs p-5 border border-neutral-200/80 flex items-center justify-between gap-4 flex-wrap">
         <div>
           <div className="flex items-center gap-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#D4621A] animate-pulse" />
-            <h2 className="text-[17px] font-bold text-[#101318] m-0">
+            <span className="w-2.5 h-2.5 rounded-full bg-[#0A0A0A] animate-pulse" />
+            <h2 className="text-[17px] font-bold text-[#0A0A0A] m-0">
               Subscription Payment History
             </h2>
-            <span className="text-xs px-2.5 py-0.5 rounded-full bg-orange-50 text-[#D4621A] border border-orange-200 font-semibold">
+            <span className="text-xs px-2.5 py-0.5 rounded-full bg-neutral-100 text-[#0A0A0A] border border-neutral-200 font-semibold">
               SaaS Billing Ledger
             </span>
           </div>
-          <p className="text-xs text-gray-500 m-0 mt-1">
+          <p className="text-xs text-neutral-500 m-0 mt-1">
             Verified company subscription payments, Pro plan upgrades via Cashfree online gateway, and manual admin activations.
           </p>
         </div>
@@ -188,16 +188,16 @@ export function PaymentsView({
         <div className="flex items-center gap-2">
           <button
             onClick={handleExportCSV}
-            className="px-3.5 py-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700 transition-colors shadow-2xs flex items-center gap-1.5 cursor-pointer"
+            className="px-3.5 py-1.5 rounded-lg border border-neutral-200 bg-white hover:bg-neutral-50 text-xs font-semibold text-neutral-700 transition-colors shadow-2xs flex items-center gap-1.5 cursor-pointer"
           >
-            <Download className="w-3.5 h-3.5 text-gray-500" />
+            <Download className="w-3.5 h-3.5 text-neutral-500" />
             <span>Export CSV</span>
           </button>
           <button
             onClick={() => window.print()}
-            className="px-3.5 py-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700 transition-colors shadow-2xs flex items-center gap-1.5 cursor-pointer"
+            className="px-3.5 py-1.5 rounded-lg border border-neutral-200 bg-white hover:bg-neutral-50 text-xs font-semibold text-neutral-700 transition-colors shadow-2xs flex items-center gap-1.5 cursor-pointer"
           >
-            <Printer className="w-3.5 h-3.5 text-gray-500" />
+            <Printer className="w-3.5 h-3.5 text-neutral-500" />
             <span>Print Ledger</span>
           </button>
         </div>
@@ -206,70 +206,70 @@ export function PaymentsView({
       {/* 2. Top 4 Subscription Payment KPIs */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Total Subscription Revenue */}
-        <div className="bg-white rounded-xl p-4 border border-gray-200/80 shadow-xs flex flex-col justify-between">
+        <div className="bg-white rounded-xl p-4 border border-neutral-200/80 shadow-xs flex flex-col justify-between">
           <div>
-            <div className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">
+            <div className="text-[11px] font-bold text-neutral-400 uppercase tracking-wider">
               TOTAL SUBSCRIPTION REVENUE
             </div>
-            <div className="mt-2 text-2xl font-bold font-heading text-[#101318]">
+            <div className="mt-2 text-2xl font-bold font-heading text-[#0A0A0A]">
               {formatINR(totalSubscriptionRevenue)}
             </div>
           </div>
-          <div className="mt-2 text-[11px] text-[#D4621A] font-medium">
+          <div className="mt-2 text-[11px] text-[#0A0A0A] font-medium">
             100% Real Database Subscriptions
           </div>
         </div>
 
         {/* Monthly Run Rate (MRR) */}
-        <div className="bg-white rounded-xl p-4 border border-gray-200/80 shadow-xs flex flex-col justify-between">
+        <div className="bg-white rounded-xl p-4 border border-neutral-200/80 shadow-xs flex flex-col justify-between">
           <div>
-            <div className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">
+            <div className="text-[11px] font-bold text-neutral-400 uppercase tracking-wider">
               MONTHLY RUN-RATE (MRR)
             </div>
-            <div className="mt-2 text-2xl font-bold font-heading text-[#D4621A]">
+            <div className="mt-2 text-2xl font-bold font-heading text-[#0A0A0A]">
               {formatINR(mrr)}
             </div>
           </div>
-          <div className="mt-2 text-[11px] text-gray-500">
+          <div className="mt-2 text-[11px] text-neutral-500">
             ARR: {formatINR(mrr * 12)}
           </div>
         </div>
 
         {/* Paid Pro Subscribers */}
-        <div className="bg-white rounded-xl p-4 border border-gray-200/80 shadow-xs flex flex-col justify-between">
+        <div className="bg-white rounded-xl p-4 border border-neutral-200/80 shadow-xs flex flex-col justify-between">
           <div>
-            <div className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">
+            <div className="text-[11px] font-bold text-neutral-400 uppercase tracking-wider">
               PAID PRO SUBSCRIBERS
             </div>
-            <div className="mt-2 text-2xl font-bold font-heading text-[#D4621A]">
-              {paidSubs.length} <span className="text-sm font-medium text-gray-400">/ {shops.length}</span>
+            <div className="mt-2 text-2xl font-bold font-heading text-[#0A0A0A]">
+              {paidSubs.length} <span className="text-sm font-medium text-neutral-400">/ {shops.length}</span>
             </div>
           </div>
-          <div className="mt-2 text-[11px] text-[#D4621A] font-medium">
+          <div className="mt-2 text-[11px] text-[#0A0A0A] font-medium">
             Active Pro plan subscriptions
           </div>
         </div>
 
         {/* Free Tier Shops */}
-        <div className="bg-white rounded-xl p-4 border border-gray-200/80 shadow-xs flex flex-col justify-between">
+        <div className="bg-white rounded-xl p-4 border border-neutral-200/80 shadow-xs flex flex-col justify-between">
           <div>
-            <div className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">
+            <div className="text-[11px] font-bold text-neutral-400 uppercase tracking-wider">
               FREE TIER SHOPS
             </div>
-            <div className="mt-2 text-2xl font-bold font-heading text-gray-700">
+            <div className="mt-2 text-2xl font-bold font-heading text-neutral-700">
               {freeSubs.length}
             </div>
           </div>
-          <div className="mt-2 text-[11px] text-amber-700 font-medium">
+          <div className="mt-2 text-[11px] text-neutral-950 font-medium">
             Stores on 100 free sales cap
           </div>
         </div>
       </div>
 
       {/* 3. Subscription Payment Ledger Table */}
-      <div className="bg-white rounded-xl border border-gray-200/80 shadow-xs overflow-hidden">
+      <div className="bg-white rounded-xl border border-neutral-200/80 shadow-xs overflow-hidden">
         {/* Table Filters & Search */}
-        <div className="p-4 sm:p-5 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="p-4 sm:p-5 border-b border-neutral-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-1.5 flex-wrap">
             {(['All', 'Pro', 'Free', 'Active'] as const).map((chip) => (
               <button
@@ -277,8 +277,8 @@ export function PaymentsView({
                 onClick={() => setFilter(chip)}
                 className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                   filter === chip
-                    ? 'bg-[#D4621A] text-white shadow-2xs'
-                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                    ? 'bg-[#0A0A0A] text-white shadow-2xs'
+                    : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200'
                 }`}
               >
                 {chip === 'All' ? 'All Subscriptions' : chip === 'Pro' ? 'Pro Plans' : chip === 'Free' ? 'Free Tier' : 'Active Status'}
@@ -287,13 +287,13 @@ export function PaymentsView({
           </div>
 
           <div className="relative min-w-[220px]">
-            <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+            <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" />
             <input
               type="text"
               placeholder="Search shop, ref, city..."
               value={localSearch}
               onChange={(e) => setLocalSearch(e.target.value)}
-              className="w-full text-xs pl-8 pr-3 py-1.5 rounded-lg border border-gray-200 bg-gray-50 focus:bg-white focus:border-[#D4621A] focus:outline-hidden"
+              className="w-full text-xs pl-8 pr-3 py-1.5 rounded-lg border border-neutral-200 bg-neutral-50 focus:bg-white focus:border-[#0A0A0A] focus:outline-hidden"
             />
           </div>
         </div>
@@ -302,7 +302,7 @@ export function PaymentsView({
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="border-b border-gray-100 text-[11px] font-bold tracking-wider uppercase text-gray-500 bg-gray-50/50">
+              <tr className="border-b border-neutral-100 text-[11px] font-bold tracking-wider uppercase text-neutral-500 bg-neutral-50/50">
                 <th className="py-3.5 px-4">TRANSACTION / REF</th>
                 <th className="py-3.5 px-4">SHOP</th>
                 <th className="py-3.5 px-4">PLAN TIER</th>
@@ -314,16 +314,16 @@ export function PaymentsView({
                 <th className="py-3.5 px-4 text-center">ACTION</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="divide-y divide-neutral-100">
               {filteredRows.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="py-12 text-center text-gray-400 text-xs">
+                  <td colSpan={9} className="py-12 text-center text-neutral-400 text-xs">
                     No subscription payment records found.
                   </td>
                 </tr>
               ) : (
                 filteredRows.map((row) => (
-                  <tr key={row.id} className="hover:bg-gray-50/70 transition-colors">
+                  <tr key={row.id} className="hover:bg-neutral-50/70 transition-colors">
                     {/* Reference with copy */}
                     <td className="py-3.5 px-4 whitespace-nowrap">
                       <div
@@ -331,17 +331,17 @@ export function PaymentsView({
                         title={`Click to copy: ${row.id}`}
                         className="flex items-center gap-1.5 cursor-pointer group"
                       >
-                        <span className="font-mono text-xs font-bold text-gray-900 group-hover:text-[#D4621A] transition-colors">
+                        <span className="font-mono text-xs font-bold text-neutral-900 group-hover:text-[#0A0A0A] transition-colors">
                           {row.id}
                         </span>
-                        <Copy className="w-3 h-3 text-gray-400 group-hover:text-[#D4621A] opacity-0 group-hover:opacity-100 transition-opacity" />
+                        <Copy className="w-3 h-3 text-neutral-400 group-hover:text-[#0A0A0A] opacity-0 group-hover:opacity-100 transition-opacity" />
                       </div>
                     </td>
 
                     {/* Shop */}
                     <td className="py-3.5 px-4 whitespace-nowrap">
-                      <div className="font-semibold text-gray-900">{row.shopName}</div>
-                      <div className="text-[10.5px] text-gray-400">{row.city} &bull; {row.phone}</div>
+                      <div className="font-semibold text-neutral-900">{row.shopName}</div>
+                      <div className="text-[10.5px] text-neutral-400">{row.city} &bull; {row.phone}</div>
                     </td>
 
                     {/* Plan */}
@@ -349,8 +349,8 @@ export function PaymentsView({
                       <span
                         className={`inline-block px-2.5 py-0.5 rounded-full text-[10.5px] font-bold ${
                           row.isPro
-                            ? 'bg-orange-100 text-[#D4621A] border border-orange-200'
-                            : 'bg-gray-100 text-gray-600'
+                            ? 'bg-neutral-100 text-[#0A0A0A] border border-neutral-200'
+                            : 'bg-neutral-100 text-neutral-600'
                         }`}
                       >
                         {row.plan}
@@ -358,22 +358,22 @@ export function PaymentsView({
                     </td>
 
                     {/* Payment Mode */}
-                    <td className="py-3.5 px-4 text-gray-700 whitespace-nowrap font-medium">
+                    <td className="py-3.5 px-4 text-neutral-700 whitespace-nowrap font-medium">
                       {row.mode}
                     </td>
 
                     {/* Amount */}
-                    <td className="py-3.5 px-4 whitespace-nowrap font-mono font-bold text-gray-900">
+                    <td className="py-3.5 px-4 whitespace-nowrap font-mono font-bold text-neutral-900">
                       {formatINR(row.amount)}
                     </td>
 
                     {/* Interval */}
-                    <td className="py-3.5 px-4 whitespace-nowrap text-gray-600 capitalize">
+                    <td className="py-3.5 px-4 whitespace-nowrap text-neutral-600 capitalize">
                       {row.interval}
                     </td>
 
                     {/* Date */}
-                    <td className="py-3.5 px-4 whitespace-nowrap text-gray-600 font-mono text-[11px]">
+                    <td className="py-3.5 px-4 whitespace-nowrap text-neutral-600 font-mono text-[11px]">
                       {row.startDate ? formatDate(row.startDate) : '-'}
                     </td>
 
@@ -382,8 +382,8 @@ export function PaymentsView({
                       <span
                         className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
                           row.status === 'ACTIVE'
-                            ? 'bg-[#F8F3F0] text-[#D4621A] border border-[#D4621A]/25'
-                            : 'bg-amber-50 text-amber-700'
+                            ? 'bg-[#FAFAFA] text-[#0A0A0A] border border-[#0A0A0A]/25'
+                            : 'bg-neutral-100 text-neutral-950'
                         }`}
                       >
                         {row.status}
@@ -396,7 +396,7 @@ export function PaymentsView({
                         <button
                           onClick={() => onOpenShopDrawer(row.shop!)}
                           title="View Shop Details"
-                          className="px-2.5 py-1 rounded-md border border-gray-200 hover:border-[#D4621A] hover:text-[#D4621A] text-gray-600 text-xs font-semibold transition-colors bg-white cursor-pointer shadow-2xs"
+                          className="px-2.5 py-1 rounded-md border border-neutral-200 hover:border-[#0A0A0A] hover:text-[#0A0A0A] text-neutral-600 text-xs font-semibold transition-colors bg-white cursor-pointer shadow-2xs"
                         >
                           View Shop
                         </button>

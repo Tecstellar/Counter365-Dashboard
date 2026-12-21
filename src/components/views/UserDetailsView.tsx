@@ -24,16 +24,16 @@ interface UserDetailsViewProps {
 
 // Generate consistent avatar color based on name/index
 const AVATAR_COLORS = [
-  'bg-orange-100 text-[#EA580C]',
-  'bg-amber-100 text-amber-700',
-  'bg-stone-100 text-stone-700',
-  'bg-orange-50 text-[#C2410C]',
-  'bg-amber-50 text-[#EA580C]',
-  'bg-emerald-100 text-emerald-800',
-  'bg-rose-100 text-rose-700',
-  'bg-orange-200/60 text-[#9A3412]',
-  'bg-stone-200/80 text-stone-800',
-  'bg-[#FFEDD5] text-[#EA580C]',
+  'bg-neutral-100 text-[#0A0A0A]',
+  'bg-neutral-100 text-neutral-950',
+  'bg-neutral-100 text-neutral-700',
+  'bg-neutral-100 text-[#262626]',
+  'bg-neutral-100 text-[#0A0A0A]',
+  'bg-neutral-100 text-neutral-950',
+  'bg-neutral-100 text-neutral-950',
+  'bg-neutral-200/60 text-[#262626]',
+  'bg-neutral-200/80 text-neutral-800',
+  'bg-[#F4F4F5] text-[#0A0A0A]',
 ];
 
 export function UserDetailsView({
@@ -227,55 +227,55 @@ export function UserDetailsView({
       {/* 1. Top KPI Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* TOTAL USERS */}
-        <div className="bg-white rounded-xl p-4 sm:p-5 border border-gray-200/80 shadow-2xs">
-          <div className="text-[11px] font-bold tracking-wider uppercase text-gray-500">
+        <div className="bg-white rounded-xl p-4 sm:p-5 border border-neutral-200/80 shadow-2xs">
+          <div className="text-[11px] font-bold tracking-wider uppercase text-neutral-500">
             TOTAL USERS
           </div>
-          <div className="mt-1.5 text-2xl sm:text-3xl font-extrabold tracking-tight text-[#101318]">
+          <div className="mt-1.5 text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0A0A0A]">
             {totalUsers.toLocaleString('en-IN')}
           </div>
         </div>
 
         {/* ACTIVE FREE PLANS */}
-        <div className="bg-white rounded-xl p-4 sm:p-5 border border-gray-200/80 shadow-2xs">
-          <div className="text-[11px] font-bold tracking-wider uppercase text-gray-500">
+        <div className="bg-white rounded-xl p-4 sm:p-5 border border-neutral-200/80 shadow-2xs">
+          <div className="text-[11px] font-bold tracking-wider uppercase text-neutral-500">
             ACTIVE FREE PLANS
           </div>
-          <div className="mt-1.5 text-2xl sm:text-3xl font-extrabold tracking-tight text-[#101318]">
+          <div className="mt-1.5 text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0A0A0A]">
             {activeFreePlans.toLocaleString('en-IN')}
           </div>
         </div>
 
         {/* TOTAL EARNINGS */}
-        <div className="bg-white rounded-xl p-4 sm:p-5 border border-gray-200/80 shadow-2xs">
-          <div className="text-[11px] font-bold tracking-wider uppercase text-gray-500">
+        <div className="bg-white rounded-xl p-4 sm:p-5 border border-neutral-200/80 shadow-2xs">
+          <div className="text-[11px] font-bold tracking-wider uppercase text-neutral-500">
             TOTAL EARNINGS
           </div>
-          <div className="mt-1.5 text-2xl sm:text-3xl font-extrabold tracking-tight text-[#101318]">
+          <div className="mt-1.5 text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0A0A0A]">
             ₹{totalEarnings.toLocaleString('en-IN', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
           </div>
         </div>
 
         {/* AVG APP TAPS */}
-        <div className="bg-white rounded-xl p-4 sm:p-5 border border-gray-200/80 shadow-2xs">
-          <div className="text-[11px] font-bold tracking-wider uppercase text-gray-500">
+        <div className="bg-white rounded-xl p-4 sm:p-5 border border-neutral-200/80 shadow-2xs">
+          <div className="text-[11px] font-bold tracking-wider uppercase text-neutral-500">
             AVG APP TAPS
           </div>
-          <div className="mt-1.5 text-2xl sm:text-3xl font-extrabold tracking-tight text-[#101318]">
+          <div className="mt-1.5 text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0A0A0A]">
             {avgAppTaps}
           </div>
         </div>
       </div>
 
       {/* 2. User Details Table Card */}
-      <div className="bg-white rounded-xl border border-gray-200/80 shadow-2xs overflow-hidden">
+      <div className="bg-white rounded-xl border border-neutral-200/80 shadow-2xs overflow-hidden">
         {/* Section Header */}
-        <div className="p-5 sm:p-6 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="p-5 sm:p-6 border-b border-neutral-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h2 className="text-base sm:text-lg font-bold text-[#101318] m-0">
+            <h2 className="text-base sm:text-lg font-bold text-[#0A0A0A] m-0">
               User Details
             </h2>
-            <p className="text-xs text-gray-400 mt-1 m-0">
+            <p className="text-xs text-neutral-400 mt-1 m-0">
               Completed earnings are summed from orders with a completion date. App taps come from the mobile touch heatmap (last 7 days).
             </p>
           </div>
@@ -295,7 +295,7 @@ export function UserDetailsView({
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-gray-100 text-[11px] font-bold tracking-wider uppercase text-gray-500 bg-white">
+              <tr className="border-b border-neutral-100 text-[11px] font-bold tracking-wider uppercase text-neutral-500 bg-white">
                 <SortableTh label="ID" sortKey="id" sort={sortState} onSort={(k, d) => setSortState((prev) => nextSortState(prev, k, d))} className="py-3.5 px-4" />
                 <SortableTh label="SHOP" sortKey="shop" sort={sortState} onSort={(k, d) => setSortState((prev) => nextSortState(prev, k, d))} className="py-3.5 px-4" />
                 <SortableTh label="PHONE" sortKey="phone" sort={sortState} onSort={(k, d) => setSortState((prev) => nextSortState(prev, k, d))} className="py-3.5 px-4" />
@@ -309,9 +309,9 @@ export function UserDetailsView({
                 <th className="py-3.5 px-4 text-center">ACTIONS</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100 text-xs">
+            <tbody className="divide-y divide-neutral-100 text-xs">
               {sortedUserRows.map((row) => (
-                <tr key={row.shop.id} className="hover:bg-gray-50/70 transition-colors">
+                <tr key={row.shop.id} className="hover:bg-neutral-50/70 transition-colors">
                   {/* Real Supabase ID */}
                   <td className="py-3.5 px-4 whitespace-nowrap">
                     <div
@@ -319,10 +319,10 @@ export function UserDetailsView({
                       title={`Click to copy full Supabase ID: ${row.id}`}
                       className="flex items-center gap-1.5 cursor-pointer group"
                     >
-                      <span className="font-mono font-bold text-xs text-gray-900 group-hover:text-[#D4621A] transition-colors">
+                      <span className="font-mono font-bold text-xs text-neutral-900 group-hover:text-[#0A0A0A] transition-colors">
                         {row.id}
                       </span>
-                      <Copy className="w-3.5 h-3.5 text-gray-400 group-hover:text-[#D4621A] opacity-0 group-hover:opacity-100 transition-opacity" />
+                      <Copy className="w-3.5 h-3.5 text-neutral-400 group-hover:text-[#0A0A0A] opacity-0 group-hover:opacity-100 transition-opacity" />
                     </div>
                   </td>
 
@@ -339,12 +339,12 @@ export function UserDetailsView({
                       </div>
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5">
-                          <span className="font-semibold text-gray-900 group-hover:text-[#D4621A] truncate max-w-[180px]" title={row.name}>
+                          <span className="font-semibold text-neutral-900 group-hover:text-[#0A0A0A] truncate max-w-[180px]" title={row.name}>
                             {row.name}
                           </span>
                           <SubscriptionStatusIcon state={row.subState} size="sm" />
                         </div>
-                        <div className="text-[11px] text-gray-500 flex items-center gap-1">
+                        <div className="text-[11px] text-neutral-500 flex items-center gap-1">
                           <span className="truncate max-w-[170px]">{row.ownerName}</span>
                           <SubscriptionStatusIcon state={row.subState} size="xs" />
                         </div>
@@ -353,17 +353,17 @@ export function UserDetailsView({
                   </td>
 
                   {/* PHONE */}
-                  <td className="py-3.5 px-4 font-mono text-gray-700 whitespace-nowrap">
+                  <td className="py-3.5 px-4 font-mono text-neutral-700 whitespace-nowrap">
                     {row.phone}
                   </td>
 
                   {/* VERSION */}
-                  <td className="py-3.5 px-4 text-gray-700 whitespace-nowrap">
+                  <td className="py-3.5 px-4 text-neutral-700 whitespace-nowrap">
                     {row.version}
                   </td>
 
                   {/* CITY */}
-                  <td className="py-3.5 px-4 text-gray-700 whitespace-nowrap">
+                  <td className="py-3.5 px-4 text-neutral-700 whitespace-nowrap">
                     {row.city}
                   </td>
 
@@ -372,10 +372,10 @@ export function UserDetailsView({
                     <span
                       className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium ${
                         row.isPro
-                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                          ? 'bg-neutral-100 text-neutral-950 border border-neutral-200'
                           : row.subState === 'inactive'
-                          ? 'bg-red-50 text-red-700 border border-red-200'
-                          : 'bg-[#FFF4E5] text-[#B25E00]'
+                          ? 'bg-neutral-100 text-neutral-950 border border-neutral-200'
+                          : 'bg-neutral-100 text-neutral-700 border border-neutral-200'
                       }`}
                     >
                       <SubscriptionStatusIcon state={row.subState} size="xs" />
@@ -386,27 +386,27 @@ export function UserDetailsView({
                   {/* FREE ORDERS */}
                   <td className="py-3.5 px-4 whitespace-nowrap">
                     <div className="flex flex-col leading-tight">
-                      <span className="text-gray-900 font-medium">
+                      <span className="text-neutral-900 font-medium">
                         {row.usedOrders}/100 orders
                       </span>
-                      <span className="text-[11px] text-gray-400">
+                      <span className="text-[11px] text-neutral-400">
                         {row.leftOrders} left
                       </span>
                     </div>
                   </td>
 
                   {/* EARNED */}
-                  <td className="py-3.5 px-4 font-mono text-gray-900 whitespace-nowrap">
+                  <td className="py-3.5 px-4 font-mono text-neutral-900 whitespace-nowrap">
                     ₹{row.earned.toLocaleString('en-IN')}
                   </td>
 
                   {/* TAPS */}
-                  <td className="py-3.5 px-4 font-mono text-gray-700 whitespace-nowrap">
+                  <td className="py-3.5 px-4 font-mono text-neutral-700 whitespace-nowrap">
                     {row.taps}
                   </td>
 
                   {/* SUBSCRIBED */}
-                  <td className="py-3.5 px-4 text-gray-400 whitespace-nowrap">
+                  <td className="py-3.5 px-4 text-neutral-400 whitespace-nowrap">
                     {row.subscribed}
                   </td>
 
@@ -416,7 +416,7 @@ export function UserDetailsView({
                       <button
                         onClick={() => onOpenShopDrawer?.(row.shop)}
                         title="Edit Shop Details"
-                        className="p-1.5 rounded-md border border-gray-200 hover:border-[#D4621A] hover:text-[#D4621A] text-gray-500 transition-colors bg-white cursor-pointer shadow-2xs"
+                        className="p-1.5 rounded-md border border-neutral-200 hover:border-[#0A0A0A] hover:text-[#0A0A0A] text-neutral-500 transition-colors bg-white cursor-pointer shadow-2xs"
                       >
                         <Pencil className="w-3.5 h-3.5" />
                       </button>
@@ -426,7 +426,7 @@ export function UserDetailsView({
                           setDeleteTargetShop(row.shop);
                         }}
                         title="Delete Shop from Supabase"
-                        className="p-1.5 rounded-md border border-gray-200 hover:border-red-300 hover:text-red-600 text-gray-500 transition-colors bg-white cursor-pointer shadow-2xs"
+                        className="p-1.5 rounded-md border border-neutral-200 hover:border-neutral-300 hover:text-neutral-800 text-neutral-500 transition-colors bg-white cursor-pointer shadow-2xs"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -452,10 +452,10 @@ export function UserDetailsView({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md bg-white rounded-2xl shadow-xl border border-gray-100 p-6 animate-in zoom-in-95 space-y-4"
+            className="w-full max-w-md bg-white rounded-2xl shadow-xl border border-neutral-100 p-6 animate-in zoom-in-95 space-y-4"
           >
-            <div className="flex items-center justify-between pb-3 border-b border-gray-100">
-              <div className="flex items-center gap-2.5 text-red-600 font-bold text-sm">
+            <div className="flex items-center justify-between pb-3 border-b border-neutral-100">
+              <div className="flex items-center gap-2.5 text-neutral-800 font-bold text-sm">
                 <AlertTriangle className="w-4 h-4" />
                 <span>Delete Shop &amp; Account from Supabase</span>
               </div>
@@ -467,18 +467,18 @@ export function UserDetailsView({
                   }
                 }}
                 disabled={isDeleting}
-                className="p-1 rounded-md text-gray-400 hover:text-gray-600 cursor-pointer disabled:opacity-50"
+                className="p-1 rounded-md text-neutral-400 hover:text-neutral-600 cursor-pointer disabled:opacity-50"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <p className="text-xs text-gray-600 leading-relaxed m-0">
-              Are you sure you want to delete <strong className="text-gray-900">{deleteTargetShop.name}</strong>? This will permanently remove the shop, bills, customers, payments, subscriptions, and orphaned owner profile from Supabase. This cannot be undone.
+            <p className="text-xs text-neutral-600 leading-relaxed m-0">
+              Are you sure you want to delete <strong className="text-neutral-900">{deleteTargetShop.name}</strong>? This will permanently remove the shop, bills, customers, payments, subscriptions, and orphaned owner profile from Supabase. This cannot be undone.
             </p>
 
             {deleteError && (
-              <div className="p-2.5 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs font-medium">
+              <div className="p-2.5 rounded-lg bg-neutral-100 border border-neutral-200 text-neutral-950 text-xs font-medium">
                 {deleteError}
               </div>
             )}
@@ -490,14 +490,14 @@ export function UserDetailsView({
                   setDeleteError(null);
                 }}
                 disabled={isDeleting}
-                className="px-4 py-2 text-xs font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+                className="px-4 py-2 text-xs font-semibold text-neutral-700 bg-neutral-100 hover:bg-neutral-200 rounded-lg transition-colors cursor-pointer disabled:opacity-50"
               >
                 Cancel
               </button>
               <button
                 onClick={handleConfirmDeleteShop}
                 disabled={isDeleting}
-                className="px-4 py-2 text-xs font-bold text-white bg-red-600 hover:bg-red-700 rounded-lg shadow-xs transition-colors cursor-pointer disabled:opacity-50"
+                className="px-4 py-2 text-xs font-bold text-white bg-neutral-950 hover:bg-neutral-950 rounded-lg shadow-xs transition-colors cursor-pointer disabled:opacity-50"
               >
                 {isDeleting ? 'Deleting from Supabase...' : 'Confirm Delete'}
               </button>

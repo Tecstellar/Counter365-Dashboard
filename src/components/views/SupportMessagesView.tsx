@@ -334,7 +334,7 @@ export const SupportMessagesView: React.FC<SupportMessagesViewProps> = ({
           <Input
             size="small"
             allowClear
-            prefix={<Search className="w-3.5 h-3.5 text-slate-400" />}
+            prefix={<Search className="w-3.5 h-3.5 text-neutral-400" />}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search phone, shop, message..."
@@ -359,7 +359,7 @@ export const SupportMessagesView: React.FC<SupportMessagesViewProps> = ({
           {/* Refresh Button */}
           <Button
             size="small"
-            icon={<RotateCcw className="w-3.5 h-3.5 text-[#EA580C]" />}
+            icon={<RotateCcw className="w-3.5 h-3.5 text-[#0A0A0A]" />}
             onClick={() => (onRefresh ? onRefresh() : window.location.reload())}
             title="Refresh Tickets"
           >
@@ -381,15 +381,15 @@ export const SupportMessagesView: React.FC<SupportMessagesViewProps> = ({
       {/* 2. TABLE CONTAINER & INSTRUCTION BANNER */}
       <div className="crm-panel overflow-hidden">
         {/* Instruction Subheader */}
-        <div className="p-3.5 px-5 border-b border-slate-200 bg-slate-50/70 text-xs text-slate-600">
-          Showing {filteredMessages.length} of {counts.total}. Tap a message or <span className="font-semibold text-slate-900">View message</span> to read the full text.
+        <div className="p-3.5 px-5 border-b border-neutral-200 bg-neutral-50/70 text-xs text-neutral-600">
+          Showing {filteredMessages.length} of {counts.total}. Tap a message or <span className="font-semibold text-neutral-900">View message</span> to read the full text.
         </div>
 
         {/* 3. SUPPORT TICKETS TABLE */}
         <div className="overflow-x-auto">
           <table className="w-full text-xs text-left">
             <thead>
-              <tr className="border-b border-slate-200 text-[10.5px] font-bold uppercase tracking-wider text-slate-500 bg-slate-50/80">
+              <tr className="border-b border-neutral-200 text-[10.5px] font-bold uppercase tracking-wider text-neutral-500 bg-neutral-50/80">
                 <SortableTh label="USER" sortKey="user" sort={tableSort} onSort={(k, d) => setTableSort((s) => nextSortState(s, k, d))} defaultDir="asc" className="py-3 px-4" />
                 <SortableTh label="PHONE" sortKey="phone" sort={tableSort} onSort={(k, d) => setTableSort((s) => nextSortState(s, k, d))} defaultDir="asc" className="py-3 px-3" />
                 <SortableTh label="SHOP" sortKey="shop" sort={tableSort} onSort={(k, d) => setTableSort((s) => nextSortState(s, k, d))} defaultDir="asc" className="py-3 px-3" />
@@ -400,7 +400,7 @@ export const SupportMessagesView: React.FC<SupportMessagesViewProps> = ({
                 <th className="py-3 px-4 text-center">ACTION</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#D4621A]/15 text-black">
+            <tbody className="divide-y divide-[#0A0A0A]/15 text-black">
               {loading ? (
                 <tr>
                   <td colSpan={8} className="py-12 text-center text-xs text-black/50">
@@ -415,8 +415,8 @@ export const SupportMessagesView: React.FC<SupportMessagesViewProps> = ({
                 </tr>
               ) : (
                 filteredMessages.map((m) => {
-                  let statusBadgeColor = 'text-[#D4621A] font-semibold';
-                  let selectBorder = 'border-[#D4621A]/30 text-black bg-[#F8F3F0]';
+                  let statusBadgeColor = 'text-[#0A0A0A] font-semibold';
+                  let selectBorder = 'border-[#0A0A0A]/30 text-black bg-[#FAFAFA]';
 
                   const displayStatus =
                     m.effectiveStatus === 'in_progress'
@@ -574,7 +574,7 @@ export const SupportMessagesView: React.FC<SupportMessagesViewProps> = ({
               <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-neutral-500 mb-1.5">
                 CLIENT MESSAGE
               </div>
-              <div className="p-3.5 rounded-xl bg-[#D4621A]/5 border border-[#D4621A]/15 text-xs text-neutral-900 leading-relaxed font-sans whitespace-pre-wrap">
+              <div className="p-3.5 rounded-xl bg-[#0A0A0A]/5 border border-[#0A0A0A]/15 text-xs text-neutral-900 leading-relaxed font-sans whitespace-pre-wrap">
                 {selectedMessage.message}
               </div>
             </div>
@@ -589,10 +589,10 @@ export const SupportMessagesView: React.FC<SupportMessagesViewProps> = ({
                   {selectedMessage.answers.map((ans) => (
                     <div
                       key={ans.id}
-                      className="p-3 rounded-lg bg-[#D4621A]/10 border border-[#D4621A]/20 text-xs"
+                      className="p-3 rounded-lg bg-[#0A0A0A]/10 border border-[#0A0A0A]/20 text-xs"
                     >
                       <div className="flex items-center justify-between text-[10px] text-black/50 font-mono mb-1">
-                        <span className="font-bold text-[#D4621A]">{ans.admin_name || 'Admin'}</span>
+                        <span className="font-bold text-[#0A0A0A]">{ans.admin_name || 'Admin'}</span>
                         <span>{formatTicketDate(ans.created_at)}</span>
                       </div>
                       <div className="text-black">{ans.answer}</div>
@@ -603,7 +603,7 @@ export const SupportMessagesView: React.FC<SupportMessagesViewProps> = ({
             )}
 
             {/* Add Resolution Update Form */}
-            <form onSubmit={handleSubmitUpdate} className="pt-2 border-t border-[#D4621A]/15 space-y-3">
+            <form onSubmit={handleSubmitUpdate} className="pt-2 border-t border-[#0A0A0A]/15 space-y-3">
               <div className="flex items-center justify-between">
                 <label className="text-[10px] font-mono font-bold uppercase tracking-wider text-black/70">
                   ADD RESOLUTION UPDATE / RESPONSE
@@ -613,7 +613,7 @@ export const SupportMessagesView: React.FC<SupportMessagesViewProps> = ({
                   <select
                     value={updateStatus}
                     onChange={(e) => setUpdateStatus(e.target.value)}
-                    className="text-xs px-2 py-1 rounded border border-[#D4621A]/30 bg-[#F8F3F0] text-black font-medium focus:outline-none"
+                    className="text-xs px-2 py-1 rounded border border-[#0A0A0A]/30 bg-[#FAFAFA] text-black font-medium focus:outline-none"
                   >
                     <option value="resolved">Resolved</option>
                     <option value="in_progress">In progress</option>
@@ -629,7 +629,7 @@ export const SupportMessagesView: React.FC<SupportMessagesViewProps> = ({
                 value={updateText}
                 onChange={(e) => setUpdateText(e.target.value)}
                 placeholder="Type resolution update note or agent feedback..."
-                className="w-full text-xs p-3 rounded-xl border border-[#D4621A]/30 focus:outline-none focus:ring-1 focus:ring-[#D4621A] bg-[#F8F3F0] text-black"
+                className="w-full text-xs p-3 rounded-xl border border-[#0A0A0A]/30 focus:outline-none focus:ring-1 focus:ring-[#0A0A0A] bg-[#FAFAFA] text-black"
               />
 
               <label className="flex items-center gap-2 text-xs text-neutral-700 cursor-pointer select-none">
@@ -637,9 +637,9 @@ export const SupportMessagesView: React.FC<SupportMessagesViewProps> = ({
                   type="checkbox"
                   checked={sendNotification}
                   onChange={(e) => setSendNotification(e.target.checked)}
-                  className="rounded border-[#D4621A]/40 text-[#D4621A] focus:ring-[#D4621A]"
+                  className="rounded border-[#0A0A0A]/40 text-[#0A0A0A] focus:ring-[#0A0A0A]"
                 />
-                <Bell className="w-3.5 h-3.5 text-[#D4621A]" />
+                <Bell className="w-3.5 h-3.5 text-[#0A0A0A]" />
                 <span>Send push &amp; in-app notification to merchant mobile app</span>
               </label>
 
@@ -647,14 +647,14 @@ export const SupportMessagesView: React.FC<SupportMessagesViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setSelectedMessage(null)}
-                  className="px-3 py-1.5 rounded-lg border border-[#D4621A]/30 text-xs font-semibold text-black/70 hover:bg-[#D4621A]/10 transition-colors cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg border border-[#0A0A0A]/30 text-xs font-semibold text-black/70 hover:bg-[#0A0A0A]/10 transition-colors cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmittingUpdate}
-                  className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-[#D4621A] hover:bg-[#bf5312] text-white text-xs font-semibold shadow-2xs transition-colors cursor-pointer disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-[#0A0A0A] hover:bg-[#262626] text-white text-xs font-semibold shadow-2xs transition-colors cursor-pointer disabled:opacity-50"
                 >
                   <Send className="w-3.5 h-3.5" />
                   <span>{isSubmittingUpdate ? 'Saving...' : 'Save Update'}</span>
@@ -698,7 +698,7 @@ export const SupportMessagesView: React.FC<SupportMessagesViewProps> = ({
                     const s = shops.find((shp) => shp.id === e.target.value);
                     if (s?.phone) setNewTicketPhone(s.phone);
                   }}
-                  className="w-full text-xs p-2.5 rounded-lg border border-[#D4621A]/30 bg-[#F8F3F0] text-black focus:outline-none focus:ring-1 focus:ring-[#D4621A] cursor-pointer"
+                  className="w-full text-xs p-2.5 rounded-lg border border-[#0A0A0A]/30 bg-[#FAFAFA] text-black focus:outline-none focus:ring-1 focus:ring-[#0A0A0A] cursor-pointer"
                 >
                   <option value="">Select Shop Shop (Optional)</option>
                   {shops.map((s) => (
@@ -718,7 +718,7 @@ export const SupportMessagesView: React.FC<SupportMessagesViewProps> = ({
                   placeholder="e.g. 9360396190"
                   value={newTicketPhone}
                   onChange={(e) => setNewTicketPhone(e.target.value)}
-                  className="w-full text-xs p-2.5 rounded-lg border border-[#D4621A]/30 bg-[#F8F3F0] text-black font-mono focus:outline-none focus:ring-1 focus:ring-[#D4621A]"
+                  className="w-full text-xs p-2.5 rounded-lg border border-[#0A0A0A]/30 bg-[#FAFAFA] text-black font-mono focus:outline-none focus:ring-1 focus:ring-[#0A0A0A]"
                 />
               </div>
 
@@ -732,22 +732,22 @@ export const SupportMessagesView: React.FC<SupportMessagesViewProps> = ({
                   placeholder="Describe the issue reported by the client..."
                   value={newTicketMessage}
                   onChange={(e) => setNewTicketMessage(e.target.value)}
-                  className="w-full text-xs p-2.5 rounded-lg border border-[#D4621A]/30 bg-[#F8F3F0] text-black focus:outline-none focus:ring-1 focus:ring-[#D4621A]"
+                  className="w-full text-xs p-2.5 rounded-lg border border-[#0A0A0A]/30 bg-[#FAFAFA] text-black focus:outline-none focus:ring-1 focus:ring-[#0A0A0A]"
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#D4621A]/15">
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#0A0A0A]/15">
                 <button
                   type="button"
                   onClick={() => setIsNewTicketOpen(false)}
-                  className="px-3 py-1.5 rounded-lg border border-[#D4621A]/30 text-xs font-semibold text-black/70 hover:bg-[#D4621A]/10 transition-colors cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg border border-[#0A0A0A]/30 text-xs font-semibold text-black/70 hover:bg-[#0A0A0A]/10 transition-colors cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmittingNew}
-                  className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-[#D4621A] hover:bg-[#bf5312] text-white text-xs font-semibold shadow-2xs transition-colors cursor-pointer disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-[#0A0A0A] hover:bg-[#262626] text-white text-xs font-semibold shadow-2xs transition-colors cursor-pointer disabled:opacity-50"
                 >
                   <span>{isSubmittingNew ? 'Creating...' : 'Create Ticket'}</span>
                 </button>

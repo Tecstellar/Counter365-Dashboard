@@ -51,13 +51,13 @@ export function UsageView({
   const shopsWithPrinter = shops.filter((s) => s.printer_enabled).length;
 
   const adoptionFeatures = [
-    { name: 'Billing (Core POS)', pct: 100, color: '#101318' },
-    { name: 'Menu & Category Editing', pct: Math.round((shopsWithMenu / totalShopCount) * 100), color: '#D4621A' },
-    { name: 'Pending Balance Tracking', pct: Math.round((shopsWithPending / totalShopCount) * 100), color: '#D4621A' },
-    { name: 'Expense Logging', pct: Math.round((shopsWithExpenses / totalShopCount) * 100), color: '#D4621A' },
-    { name: 'GST Tax Invoicing', pct: Math.round((shopsWithGst / totalShopCount) * 100), color: '#FB923C' },
-    { name: 'Multiple User Roles', pct: Math.round((shopsWithMultiUsers / totalShopCount) * 100), color: '#FB923C' },
-    { name: 'Bluetooth Thermal Printer', pct: Math.round((shopsWithPrinter / totalShopCount) * 100), color: '#FDBA74' },
+    { name: 'Billing (Core POS)', pct: 100, color: '#0A0A0A' },
+    { name: 'Menu & Category Editing', pct: Math.round((shopsWithMenu / totalShopCount) * 100), color: '#0A0A0A' },
+    { name: 'Pending Balance Tracking', pct: Math.round((shopsWithPending / totalShopCount) * 100), color: '#0A0A0A' },
+    { name: 'Expense Logging', pct: Math.round((shopsWithExpenses / totalShopCount) * 100), color: '#0A0A0A' },
+    { name: 'GST Tax Invoicing', pct: Math.round((shopsWithGst / totalShopCount) * 100), color: '#525252' },
+    { name: 'Multiple User Roles', pct: Math.round((shopsWithMultiUsers / totalShopCount) * 100), color: '#525252' },
+    { name: 'Bluetooth Thermal Printer', pct: Math.round((shopsWithPrinter / totalShopCount) * 100), color: '#A3A3A3' },
   ];
 
   // Real Billing Hours Distribution (6am to 10pm)
@@ -119,7 +119,7 @@ export function UsageView({
       <div className="grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-[14px]">
         <div className="bg-white rounded-[8px] shadow-sm p-[14px_16px] flex flex-col gap-1 border border-[var(--color-divider)]">
           <div className="card-kicker">DAILY ACTIVE SHOPS</div>
-          <div className="font-heading text-[30px] font-bold leading-none text-[#101318]">
+          <div className="font-heading text-[30px] font-bold leading-none text-[#0A0A0A]">
             {activeShops.length}
           </div>
           <div className="text-[11px] text-black/50">
@@ -129,7 +129,7 @@ export function UsageView({
 
         <div className="bg-white rounded-[8px] shadow-sm p-[14px_16px] flex flex-col gap-1 border border-[var(--color-divider)]">
           <div className="card-kicker">BILLS PER SHOP / PERIOD</div>
-          <div className="font-heading text-[30px] font-bold leading-none text-[#101318]">
+          <div className="font-heading text-[30px] font-bold leading-none text-[#0A0A0A]">
             {billsPerActiveShop}
           </div>
           <div className="text-[11px] text-black/50">
@@ -139,7 +139,7 @@ export function UsageView({
 
         <div className="bg-white rounded-[8px] shadow-sm p-[14px_16px] flex flex-col gap-1 border border-[var(--color-divider)]">
           <div className="card-kicker">USERS ON PLATFORM</div>
-          <div className="font-heading text-[30px] font-bold leading-none text-[#101318]">
+          <div className="font-heading text-[30px] font-bold leading-none text-[#0A0A0A]">
             {totalUsers}
           </div>
           <div className="text-[11px] text-black/50">
@@ -149,7 +149,7 @@ export function UsageView({
 
         <div className="bg-white rounded-[8px] shadow-sm p-[14px_16px] flex flex-col gap-1 border border-[var(--color-divider)]">
           <div className="card-kicker">REGISTERED CATALOG ITEMS</div>
-          <div className="font-heading text-[30px] font-bold leading-none text-[#D4621A]">
+          <div className="font-heading text-[30px] font-bold leading-none text-[#0A0A0A]">
             {menuItems.length}
           </div>
           <div className="text-[11px] text-black/50">
@@ -162,7 +162,7 @@ export function UsageView({
       <div className="grid grid-cols-[repeat(auto-fit,minmax(330px,1fr))] gap-[18px] items-start">
         {/* Feature Adoption */}
         <div className="bg-white rounded-[8px] shadow-sm p-[18px] border border-[var(--color-divider)]">
-          <h3 className="m-0 mb-1 text-[15px] font-bold text-[#101318]">
+          <h3 className="m-0 mb-1 text-[15px] font-bold text-[#0A0A0A]">
             Feature adoption
           </h3>
           <div className="text-[11px] text-black/50 mb-3">
@@ -173,14 +173,14 @@ export function UsageView({
             {adoptionFeatures.map((feat) => (
               <div key={feat.name}>
                 <div className="flex items-baseline gap-2">
-                  <span className="text-[13px] font-medium text-[#101318]">
+                  <span className="text-[13px] font-medium text-[#0A0A0A]">
                     {feat.name}
                   </span>
-                  <span className="font-heading text-[13px] font-bold ml-auto text-[#101318]">
+                  <span className="font-heading text-[13px] font-bold ml-auto text-[#0A0A0A]">
                     {feat.pct}%
                   </span>
                 </div>
-                <div className="h-2 bg-gray-100 rounded-[3px] overflow-hidden mt-1.5">
+                <div className="h-2 bg-neutral-100 rounded-[3px] overflow-hidden mt-1.5">
                   <div
                     style={{ width: `${feat.pct}%`, backgroundColor: feat.color }}
                     className="h-full rounded-[3px] transition-all duration-300"
@@ -193,26 +193,26 @@ export function UsageView({
 
         {/* Billing Hours Distribution */}
         <div className="bg-white rounded-[8px] shadow-sm p-[18px] border border-[var(--color-divider)]">
-          <h3 className="m-0 mb-1 text-[15px] font-bold text-[#101318]">
+          <h3 className="m-0 mb-1 text-[15px] font-bold text-[#0A0A0A]">
             Billing hours across all shops
           </h3>
           <div className="text-[11px] text-black/50 mb-3.5">
             When bills are actually generated in IST — drives support staffing
           </div>
 
-          <div className="flex items-end gap-1.5 h-[155px] pt-4 border-b border-stone-200">
+          <div className="flex items-end gap-1.5 h-[155px] pt-4 border-b border-neutral-200">
             {hourBars.map((h) => {
               const isPeak = h.count === maxHourCount && h.count > 0;
               const ratio = maxHourCount > 0 ? h.count / maxHourCount : 0;
-              let barColor = 'bg-stone-100';
+              let barColor = 'bg-neutral-100';
               if (isPeak) {
-                barColor = 'bg-[#EA580C] ring-2 ring-[#F59E0B] shadow-[0_0_12px_rgba(245,158,11,0.45)]';
+                barColor = 'bg-[#0A0A0A] ring-2 ring-[#525252] shadow-[0_0_12px_rgba(245,158,11,0.45)]';
               } else if (ratio > 0.66) {
-                barColor = 'bg-[#EA580C]';
+                barColor = 'bg-[#0A0A0A]';
               } else if (ratio > 0.33) {
-                barColor = 'bg-[#FB923C]';
+                barColor = 'bg-[#525252]';
               } else if (h.count > 0) {
-                barColor = 'bg-[#FDBA74]';
+                barColor = 'bg-[#A3A3A3]';
               }
 
               return (
@@ -220,14 +220,14 @@ export function UsageView({
                   key={h.label}
                   className="flex-1 h-full flex flex-col justify-end items-center gap-1.5 group relative"
                 >
-                  <div className="opacity-0 group-hover:opacity-100 transition-opacity absolute -top-8 bg-[#1E293B] text-white text-[10px] px-1.5 py-0.5 rounded pointer-events-none whitespace-nowrap z-20 font-mono">
+                  <div className="opacity-0 group-hover:opacity-100 transition-opacity absolute -top-8 bg-[#171717] text-white text-[10px] px-1.5 py-0.5 rounded pointer-events-none whitespace-nowrap z-20 font-mono">
                     {h.count} bills {isPeak ? '• Peak Hour' : ''}
                   </div>
                   <div
                     style={{ height: `${h.pct}%` }}
                     className={`w-full rounded-t-[3px] transition-all duration-300 ${barColor}`}
                   />
-                  <div className="text-[10px] text-stone-500 font-medium font-mono">
+                  <div className="text-[10px] text-neutral-500 font-medium font-mono">
                     {h.label}
                   </div>
                 </div>
@@ -240,7 +240,7 @@ export function UsageView({
       {/* Engagement by Shop Table */}
       <div className="bg-white rounded-[8px] shadow-sm p-[18px] border border-[var(--color-divider)]">
         <div className="flex items-baseline">
-          <h3 className="m-0 text-[15px] font-bold text-[#101318]">
+          <h3 className="m-0 text-[15px] font-bold text-[#0A0A0A]">
             Engagement by shop
           </h3>
           <span className="text-[11px] text-black/50 ml-auto">
@@ -265,15 +265,15 @@ export function UsageView({
                 <tr
                   key={r.shop.id}
                   onClick={() => onOpenShopDrawer(r.shop)}
-                  className="cursor-pointer hover:bg-[#F8F3F0]/50 transition-colors"
+                  className="cursor-pointer hover:bg-[#FAFAFA]/50 transition-colors"
                 >
-                  <td className="font-heading font-bold text-[#101318]">
+                  <td className="font-heading font-bold text-[#0A0A0A]">
                     {r.shop.name}
                   </td>
                   <td className="text-black/60 text-[12.5px]">
                     {r.users} {r.users === 1 ? 'user' : 'users'}
                   </td>
-                  <td className="text-right font-heading font-semibold text-[#101318]">
+                  <td className="text-right font-heading font-semibold text-[#0A0A0A]">
                     {r.billsCount}
                   </td>
                   <td className="text-right text-black/60 text-[12px]">

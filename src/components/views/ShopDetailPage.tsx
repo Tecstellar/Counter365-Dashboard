@@ -1092,10 +1092,10 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
   return (
     <div className="space-y-6 font-sans text-black pb-16">
       {/* 1. TOP NAVIGATION & ACTIONS BAR */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#D4621A]/15 pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#0A0A0A]/15 pb-4">
         <button
           onClick={onBack}
-          className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-[#D4621A] hover:bg-[#bf5312] text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer self-start"
+          className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-[#0A0A0A] hover:bg-[#262626] text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer self-start"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>Back to List</span>
@@ -1105,7 +1105,7 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
           {/* Add Response Button */}
           <button
             onClick={openAddResponseModal}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#D4621A] hover:bg-[#bf5312] text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#0A0A0A] hover:bg-[#262626] text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
           >
             <PhoneCall className="w-3.5 h-3.5 text-white" />
             <span>Add Response</span>
@@ -1114,9 +1114,9 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
           {/* Report Builder Button */}
           <button
             onClick={handleGenerateReport}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#D4621A]/30 bg-[#F8F3F0] hover:bg-[#D4621A]/10 text-black text-xs font-semibold shadow-2xs transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#0A0A0A]/30 bg-[#FAFAFA] hover:bg-[#0A0A0A]/10 text-black text-xs font-semibold shadow-2xs transition-colors cursor-pointer"
           >
-            <FileSpreadsheet className="w-3.5 h-3.5 text-[#D4621A]" />
+            <FileSpreadsheet className="w-3.5 h-3.5 text-[#0A0A0A]" />
             <span>Report Builder</span>
           </button>
 
@@ -1124,25 +1124,25 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
           {onRefresh && (
             <button
               onClick={onRefresh}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#D4621A]/30 bg-[#F8F3F0] hover:bg-[#D4621A]/10 text-black text-xs font-semibold shadow-2xs transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#0A0A0A]/30 bg-[#FAFAFA] hover:bg-[#0A0A0A]/10 text-black text-xs font-semibold shadow-2xs transition-colors cursor-pointer"
             >
-              <RotateCcw className="w-3.5 h-3.5 text-[#D4621A]" />
+              <RotateCcw className="w-3.5 h-3.5 text-[#0A0A0A]" />
               <span>Refresh</span>
             </button>
           )}
 
-          <span className="text-xs font-mono text-black/70 bg-[#F8F3F0] px-2.5 py-1 rounded border border-[#D4621A]/20">
+          <span className="text-xs font-mono text-black/70 bg-[#FAFAFA] px-2.5 py-1 rounded border border-[#0A0A0A]/20">
             ID: {shop.id.slice(0, 8)}...
           </span>
         </div>
       </div>
 
       {/* 2. SALON PROFILE HERO BANNER */}
-      <div className="bg-[#F8F3F0] rounded-2xl border border-[#D4621A]/20 p-6 shadow-2xs">
+      <div className="bg-[#FAFAFA] rounded-2xl border border-[#0A0A0A]/20 p-6 shadow-2xs">
         <div className="flex flex-col md:flex-row md:items-start justify-between gap-6">
           <div className="space-y-2">
             <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-xl bg-[#D4621A] text-white flex items-center justify-center font-bold text-xl shadow-xs">
+              <div className="w-12 h-12 rounded-xl bg-[#0A0A0A] text-white flex items-center justify-center font-bold text-xl shadow-xs">
                 {shop.name ? shop.name.charAt(0).toUpperCase() : 'S'}
               </div>
               <div>
@@ -1151,16 +1151,16 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
                     <span>{shop.name}</span>
                     <SubscriptionStatusIcon state={subBadgeState} size="lg" />
                   </h1>
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#D4621A] text-white shadow-2xs">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#0A0A0A] text-white shadow-2xs">
                     <Store className="w-3.5 h-3.5 text-white" />
                     <span>{shop.shop_type || (shop as any).business_type || 'Tea Stall'}</span>
                   </span>
                   {isSubscriber ? (
-                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#D4621A] text-white border border-[#D4621A]">
+                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#0A0A0A] text-white border border-[#0A0A0A]">
                       ★ Pro Subscriber
                     </span>
                   ) : (
-                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#D4621A]/10 text-black border border-[#D4621A]/30">
+                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#0A0A0A]/10 text-black border border-[#0A0A0A]/30">
                       Free Plan
                     </span>
                   )}
@@ -1168,8 +1168,8 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
                     <span
                       className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border font-mono shadow-2xs ${
                         callResponses[0].outcome === 'Positive'
-                          ? 'bg-[#D4621A] text-white border-[#D4621A]'
-                          : 'bg-[#F8F3F0] text-black border-[#D4621A]/30'
+                          ? 'bg-[#0A0A0A] text-white border-[#0A0A0A]'
+                          : 'bg-[#FAFAFA] text-black border-[#0A0A0A]/30'
                       }`}
                     >
                       {callResponses[0].outcome === 'Positive' ? 'Positive' : 'Negative'}
@@ -1178,12 +1178,12 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
                 </div>
                 <div className="flex items-center gap-2 text-xs text-black/70 mt-1 flex-wrap">
                   <span className="inline-flex items-center gap-1 font-medium">
-                    <MapPin className="w-3.5 h-3.5 text-[#D4621A]" />
+                    <MapPin className="w-3.5 h-3.5 text-[#0A0A0A]" />
                     {shop.city || 'Tamil Nadu'}
                   </span>
                   <span>•</span>
                   <span className="inline-flex items-center gap-1 font-mono font-bold text-black">
-                    <Phone className="w-3.5 h-3.5 text-[#D4621A]" />
+                    <Phone className="w-3.5 h-3.5 text-[#0A0A0A]" />
                     {shop.phone || 'No phone'}
                   </span>
                   <span>•</span>
@@ -1193,16 +1193,16 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
                   </span>
                   <span>•</span>
                   {/* Platform: Android */}
-                  <span className="inline-flex items-center gap-1 font-bold text-black bg-white px-2.5 py-0.5 rounded-full border border-[#D4621A]/20">
-                    <svg className="w-3.5 h-3.5 text-[#D4621A] fill-current" viewBox="0 0 24 24">
+                  <span className="inline-flex items-center gap-1 font-bold text-black bg-white px-2.5 py-0.5 rounded-full border border-[#0A0A0A]/20">
+                    <svg className="w-3.5 h-3.5 text-[#0A0A0A] fill-current" viewBox="0 0 24 24">
                       <path d="M6 18c0 .55.45 1 1 1h1v3.5c0 .83.67 1.5 1.5 1.5s1.5-.67 1.5-1.5V19h2v3.5c0 .83.67 1.5 1.5 1.5s1.5-.67 1.5-1.5V19h1c.55 0 1-.45 1-1V8H6v10zM3.5 8C2.67 8 2 8.67 2 9.5v6c0 .83.67 1.5 1.5 1.5S5 16.33 5 15.5v-6C5 8.67 4.33 8 3.5 8zm17 0c-.83 0-1.5.67-1.5 1.5v6c0 .83.67 1.5 1.5 1.5s1.5-.67 1.5-1.5v-6c0-.83-.67-1.5-1.5-1.5zm-4.97-5.84l1.3-1.3c.2-.2.2-.51 0-.71-.2-.2-.51-.2-.71 0l-1.48 1.48C13.85 1.23 12.95 1 12 1c-.96 0-1.86.23-2.66.63L7.85.15c-.2-.2-.51-.2-.71 0-.2.2-.2.51 0 .71l1.31 1.31C6.97 3.26 6 5.01 6 7h12c0-1.99-.97-3.75-2.47-4.84zM10 5H9V4h1v1zm5 0h-1V4h1v1z" />
                     </svg>
                     <span>Android</span>
                   </span>
                   <span>•</span>
                   {/* Last Active Date */}
-                  <span className="inline-flex items-center gap-1 font-mono font-bold text-black bg-white px-2.5 py-0.5 rounded-full border border-[#D4621A]/20">
-                    <Clock className="w-3.5 h-3.5 text-[#D4621A]" />
+                  <span className="inline-flex items-center gap-1 font-mono font-bold text-black bg-white px-2.5 py-0.5 rounded-full border border-[#0A0A0A]/20">
+                    <Clock className="w-3.5 h-3.5 text-[#0A0A0A]" />
                     <span>Last Active: {lastLoginFormatted}</span>
                   </span>
                 </div>
@@ -1220,7 +1220,7 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
 
           {/* Quick Plan & GST Pill */}
           <div className="flex flex-col items-start md:items-end gap-1.5 shrink-0">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#D4621A] text-white text-xs font-bold font-mono shadow-xs">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#0A0A0A] text-white text-xs font-bold font-mono shadow-xs">
               <CheckCircle2 className="w-3.5 h-3.5 text-white" />
               <span>{isSubscriber ? `MANUAL PLAN: ${planLabel.toUpperCase()}` : 'PLAN: FREE (100 LIMIT)'}</span>
             </div>
@@ -1228,8 +1228,8 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
               <div
                 className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold font-mono border shadow-2xs ${
                   callResponses[0].outcome === 'Positive'
-                    ? 'bg-[#D4621A] text-white border-[#D4621A]'
-                    : 'bg-[#F8F3F0] text-black border-[#D4621A]/30'
+                    ? 'bg-[#0A0A0A] text-white border-[#0A0A0A]'
+                    : 'bg-[#FAFAFA] text-black border-[#0A0A0A]/30'
                 }`}
               >
                 <span>{callResponses[0].outcome === 'Positive' ? 'Positive Customer' : 'Negative Customer'}</span>
@@ -1245,108 +1245,108 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
       {/* 3. SIDE-BY-SIDE TABLES: OWNER & BUSINESS INFORMATION and OPERATIONAL METRICS & KPIS */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* TABLE 1: OWNER AND BUSINESS INFORMATION */}
-        <div className="bg-white rounded-xl border border-stone-200 overflow-hidden shadow-xs flex flex-col">
-          <div className="px-4 py-3 bg-[#F8F3F0] border-b border-stone-200 flex items-center justify-between">
-            <h3 className="text-xs font-bold text-stone-900 uppercase font-mono tracking-wider flex items-center gap-2">
-              <User className="w-4 h-4 text-[#EA580C]" />
+        <div className="bg-white rounded-xl border border-neutral-200 overflow-hidden shadow-xs flex flex-col">
+          <div className="px-4 py-3 bg-[#FAFAFA] border-b border-neutral-200 flex items-center justify-between">
+            <h3 className="text-xs font-bold text-neutral-900 uppercase font-mono tracking-wider flex items-center gap-2">
+              <User className="w-4 h-4 text-[#0A0A0A]" />
               <span>Owner &amp; Business Information</span>
             </h3>
-            <span className="text-[11px] font-mono text-stone-500 font-medium">Verified Credentials</span>
+            <span className="text-[11px] font-mono text-neutral-500 font-medium">Verified Credentials</span>
           </div>
 
           <div className="flex-1 overflow-x-auto">
             <table className="w-full text-xs text-left border-collapse">
-              <tbody className="divide-y divide-stone-100">
-                <tr className="hover:bg-stone-50/50 transition-colors">
-                  <td className="w-5/12 px-3.5 py-2 font-semibold text-stone-600 bg-stone-50/70 border-r border-stone-100 uppercase text-[10.5px] tracking-wide">
+              <tbody className="divide-y divide-neutral-100">
+                <tr className="hover:bg-neutral-50/50 transition-colors">
+                  <td className="w-5/12 px-3.5 py-2 font-semibold text-neutral-600 bg-neutral-50/70 border-r border-neutral-100 uppercase text-[10.5px] tracking-wide">
                     Owner Full Name
                   </td>
-                  <td className="w-7/12 px-3.5 py-2 font-bold text-stone-900 font-mono text-[12px]">
+                  <td className="w-7/12 px-3.5 py-2 font-bold text-neutral-900 font-mono text-[12px]">
                     <span className="inline-flex items-center gap-1.5">
                       <span>{resolvedOwnerDisplay}</span>
                       <SubscriptionStatusIcon state={subBadgeState} size="sm" />
                     </span>
                   </td>
                 </tr>
-                <tr className="hover:bg-stone-50/50 transition-colors">
-                  <td className="w-5/12 px-3.5 py-2 font-semibold text-stone-600 bg-stone-50/70 border-r border-stone-100 uppercase text-[10.5px] tracking-wide">
+                <tr className="hover:bg-neutral-50/50 transition-colors">
+                  <td className="w-5/12 px-3.5 py-2 font-semibold text-neutral-600 bg-neutral-50/70 border-r border-neutral-100 uppercase text-[10.5px] tracking-wide">
                     Owner Phone
                   </td>
-                  <td className="w-7/12 px-3.5 py-2 font-bold text-stone-900 font-mono text-[12px]">
+                  <td className="w-7/12 px-3.5 py-2 font-bold text-neutral-900 font-mono text-[12px]">
                     {ownerProfile?.phone || shop.phone || '—'}
                   </td>
                 </tr>
-                <tr className="hover:bg-stone-50/50 transition-colors">
-                  <td className="w-5/12 px-3.5 py-2 font-semibold text-stone-600 bg-stone-50/70 border-r border-stone-100 uppercase text-[10.5px] tracking-wide">
+                <tr className="hover:bg-neutral-50/50 transition-colors">
+                  <td className="w-5/12 px-3.5 py-2 font-semibold text-neutral-600 bg-neutral-50/70 border-r border-neutral-100 uppercase text-[10.5px] tracking-wide">
                     Owner Profile ID
                   </td>
-                  <td className="w-7/12 px-3.5 py-2 font-mono text-[11px] text-stone-800">
-                    <span className="bg-stone-100 px-1.5 py-0.5 rounded font-bold">
+                  <td className="w-7/12 px-3.5 py-2 font-mono text-[11px] text-neutral-800">
+                    <span className="bg-neutral-100 px-1.5 py-0.5 rounded font-bold">
                       {shop.owner_profile_id || ownerProfile?.id || '—'}
                     </span>
                   </td>
                 </tr>
-                <tr className="hover:bg-stone-50/50 transition-colors">
-                  <td className="w-5/12 px-3.5 py-2 font-semibold text-stone-600 bg-stone-50/70 border-r border-stone-100 uppercase text-[10.5px] tracking-wide">
+                <tr className="hover:bg-neutral-50/50 transition-colors">
+                  <td className="w-5/12 px-3.5 py-2 font-semibold text-neutral-600 bg-neutral-50/70 border-r border-neutral-100 uppercase text-[10.5px] tracking-wide">
                     Profile Registration
                   </td>
-                  <td className="w-7/12 px-3.5 py-2 font-mono text-[12px] text-stone-900 font-semibold">
+                  <td className="w-7/12 px-3.5 py-2 font-mono text-[12px] text-neutral-900 font-semibold">
                     {formatDate(ownerProfile?.created_at || shop.created_at)}
                   </td>
                 </tr>
-                <tr className="hover:bg-stone-50/50 transition-colors">
-                  <td className="w-5/12 px-3.5 py-2 font-semibold text-stone-600 bg-stone-50/70 border-r border-stone-100 uppercase text-[10.5px] tracking-wide">
+                <tr className="hover:bg-neutral-50/50 transition-colors">
+                  <td className="w-5/12 px-3.5 py-2 font-semibold text-neutral-600 bg-neutral-50/70 border-r border-neutral-100 uppercase text-[10.5px] tracking-wide">
                     Business / Shop Type
                   </td>
-                  <td className="w-7/12 px-3.5 py-2 font-mono text-[12px] text-stone-900 font-bold">
+                  <td className="w-7/12 px-3.5 py-2 font-mono text-[12px] text-neutral-900 font-bold">
                     {(shop as any).shop_type || (shop as any).business_type || 'Tea Shop / Cafe'}
                   </td>
                 </tr>
-                <tr className="hover:bg-stone-50/50 transition-colors">
-                  <td className="w-5/12 px-3.5 py-2 font-semibold text-stone-600 bg-stone-50/70 border-r border-stone-100 uppercase text-[10.5px] tracking-wide">
+                <tr className="hover:bg-neutral-50/50 transition-colors">
+                  <td className="w-5/12 px-3.5 py-2 font-semibold text-neutral-600 bg-neutral-50/70 border-r border-neutral-100 uppercase text-[10.5px] tracking-wide">
                     GSTIN Number
                   </td>
-                  <td className="w-7/12 px-3.5 py-2 font-mono text-[12px] text-stone-900 font-bold">
+                  <td className="w-7/12 px-3.5 py-2 font-mono text-[12px] text-neutral-900 font-bold">
                     {shop.gstin || 'None Registered'}
                   </td>
                 </tr>
-                <tr className="hover:bg-stone-50/50 transition-colors">
-                  <td className="w-5/12 px-3.5 py-2 font-semibold text-stone-600 bg-stone-50/70 border-r border-stone-100 uppercase text-[10.5px] tracking-wide">
+                <tr className="hover:bg-neutral-50/50 transition-colors">
+                  <td className="w-5/12 px-3.5 py-2 font-semibold text-neutral-600 bg-neutral-50/70 border-r border-neutral-100 uppercase text-[10.5px] tracking-wide">
                     GST Rate
                   </td>
-                  <td className="w-7/12 px-3.5 py-2 font-mono text-[12px] text-stone-900 font-bold">
+                  <td className="w-7/12 px-3.5 py-2 font-mono text-[12px] text-neutral-900 font-bold">
                     {shop.gst_rate !== undefined ? `${shop.gst_rate}%` : '0%'}
                   </td>
                 </tr>
-                <tr className="hover:bg-stone-50/50 transition-colors">
-                  <td className="w-5/12 px-3.5 py-2 font-semibold text-stone-600 bg-stone-50/70 border-r border-stone-100 uppercase text-[10.5px] tracking-wide">
+                <tr className="hover:bg-neutral-50/50 transition-colors">
+                  <td className="w-5/12 px-3.5 py-2 font-semibold text-neutral-600 bg-neutral-50/70 border-r border-neutral-100 uppercase text-[10.5px] tracking-wide">
                     Invoice Prefix
                   </td>
-                  <td className="w-7/12 px-3.5 py-2 font-mono text-[12px] text-[#EA580C] font-bold">
+                  <td className="w-7/12 px-3.5 py-2 font-mono text-[12px] text-[#0A0A0A] font-bold">
                     {shop.invoice_prefix || 'INV'}
                   </td>
                 </tr>
-                <tr className="hover:bg-stone-50/50 transition-colors">
-                  <td className="w-5/12 px-3.5 py-2 font-semibold text-stone-600 bg-stone-50/70 border-r border-stone-100 uppercase text-[10.5px] tracking-wide">
+                <tr className="hover:bg-neutral-50/50 transition-colors">
+                  <td className="w-5/12 px-3.5 py-2 font-semibold text-neutral-600 bg-neutral-50/70 border-r border-neutral-100 uppercase text-[10.5px] tracking-wide">
                     Brand Theme Accent
                   </td>
                   <td className="w-7/12 px-3.5 py-2">
                     <div className="flex items-center gap-2">
                       <span
-                        className="w-3.5 h-3.5 rounded-full border border-stone-300 shrink-0"
-                        style={{ backgroundColor: shop.accent_color || '#EA580C' }}
+                        className="w-3.5 h-3.5 rounded-full border border-neutral-300 shrink-0"
+                        style={{ backgroundColor: shop.accent_color || '#0A0A0A' }}
                       />
-                      <span className="font-mono text-xs font-bold text-stone-900">
-                        {shop.accent_color || '#EA580C'}
+                      <span className="font-mono text-xs font-bold text-neutral-900">
+                        {shop.accent_color || '#0A0A0A'}
                       </span>
                     </div>
                   </td>
                 </tr>
-                <tr className="hover:bg-stone-50/50 transition-colors">
-                  <td className="w-5/12 px-3.5 py-2 font-semibold text-stone-600 bg-stone-50/70 border-r border-stone-100 uppercase text-[10.5px] tracking-wide">
+                <tr className="hover:bg-neutral-50/50 transition-colors">
+                  <td className="w-5/12 px-3.5 py-2 font-semibold text-neutral-600 bg-neutral-50/70 border-r border-neutral-100 uppercase text-[10.5px] tracking-wide">
                     Physical Address
                   </td>
-                  <td className="w-7/12 px-3.5 py-2 text-stone-900 text-xs font-medium leading-relaxed">
+                  <td className="w-7/12 px-3.5 py-2 text-neutral-900 text-xs font-medium leading-relaxed">
                     {shop.address ? (
                       <>
                         {shop.address}
@@ -1354,7 +1354,7 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
                         {shop.pin_code ? ` - ${shop.pin_code}` : ''}
                       </>
                     ) : (
-                      <span className="text-stone-400">Not provided</span>
+                      <span className="text-neutral-400">Not provided</span>
                     )}
                   </td>
                 </tr>
@@ -1364,125 +1364,125 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
         </div>
 
         {/* TABLE 2: OPERATIONAL METRICS & KPIS */}
-        <div className="bg-white rounded-xl border border-stone-200 overflow-hidden shadow-xs flex flex-col">
-          <div className="px-4 py-3 bg-[#F8F3F0] border-b border-stone-200 flex items-center justify-between">
-            <h3 className="text-xs font-bold text-stone-900 uppercase font-mono tracking-wider flex items-center gap-2">
-              <TrendingUp className="w-4 h-4 text-[#EA580C]" />
+        <div className="bg-white rounded-xl border border-neutral-200 overflow-hidden shadow-xs flex flex-col">
+          <div className="px-4 py-3 bg-[#FAFAFA] border-b border-neutral-200 flex items-center justify-between">
+            <h3 className="text-xs font-bold text-neutral-900 uppercase font-mono tracking-wider flex items-center gap-2">
+              <TrendingUp className="w-4 h-4 text-[#0A0A0A]" />
               <span>Operational Metrics &amp; KPIs</span>
             </h3>
-            <span className="text-[11px] font-mono text-stone-500 font-medium">Real-Time Data Verified</span>
+            <span className="text-[11px] font-mono text-neutral-500 font-medium">Real-Time Data Verified</span>
           </div>
 
           <div className="flex-1 overflow-x-auto">
             <table className="w-full text-xs text-left border-collapse">
-              <tbody className="divide-y divide-stone-100">
-                <tr className="hover:bg-stone-50/50 transition-colors">
-                  <td className="w-5/12 px-3.5 py-2 font-semibold text-stone-600 bg-stone-50/70 border-r border-stone-100 uppercase text-[10.5px] tracking-wide">
+              <tbody className="divide-y divide-neutral-100">
+                <tr className="hover:bg-neutral-50/50 transition-colors">
+                  <td className="w-5/12 px-3.5 py-2 font-semibold text-neutral-600 bg-neutral-50/70 border-r border-neutral-100 uppercase text-[10.5px] tracking-wide">
                     Current Plan
                   </td>
-                  <td className="w-7/12 px-3.5 py-2 font-bold font-mono text-[12px] text-stone-900">
+                  <td className="w-7/12 px-3.5 py-2 font-bold font-mono text-[12px] text-neutral-900">
                     <span className="inline-flex items-center gap-1.5 flex-wrap">
-                      <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-orange-100 text-[#EA580C]">
+                      <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-neutral-100 text-[#0A0A0A]">
                         {isSubscriber ? planLabel : 'Free Trial'}
                       </span>
                       {isSubscriber && subscriptionAmountText !== '₹0' && (
-                        <span className="text-[11px] text-stone-600 font-mono">({subscriptionAmountText})</span>
+                        <span className="text-[11px] text-neutral-600 font-mono">({subscriptionAmountText})</span>
                       )}
                     </span>
                   </td>
                 </tr>
-                <tr className="hover:bg-stone-50/50 transition-colors">
-                  <td className="w-5/12 px-3.5 py-2 font-semibold text-stone-600 bg-stone-50/70 border-r border-stone-100 uppercase text-[10.5px] tracking-wide">
+                <tr className="hover:bg-neutral-50/50 transition-colors">
+                  <td className="w-5/12 px-3.5 py-2 font-semibold text-neutral-600 bg-neutral-50/70 border-r border-neutral-100 uppercase text-[10.5px] tracking-wide">
                     Plan Expiry
                   </td>
-                  <td className="w-7/12 px-3.5 py-2 font-mono text-[12px] font-bold text-stone-900">
+                  <td className="w-7/12 px-3.5 py-2 font-mono text-[12px] font-bold text-neutral-900">
                     {planExpiry}
                     {isSubscriber && subscribedDateText && (
-                      <span className="text-[10.5px] font-normal text-stone-500 ml-1.5 block sm:inline">
+                      <span className="text-[10.5px] font-normal text-neutral-500 ml-1.5 block sm:inline">
                         (Subscribed: {subscribedDateText})
                       </span>
                     )}
                   </td>
                 </tr>
-                <tr className="hover:bg-stone-50/50 transition-colors">
-                  <td className="w-5/12 px-3.5 py-2 font-semibold text-stone-600 bg-stone-50/70 border-r border-stone-100 uppercase text-[10.5px] tracking-wide">
+                <tr className="hover:bg-neutral-50/50 transition-colors">
+                  <td className="w-5/12 px-3.5 py-2 font-semibold text-neutral-600 bg-neutral-50/70 border-r border-neutral-100 uppercase text-[10.5px] tracking-wide">
                     Payment Status
                   </td>
-                  <td className="w-7/12 px-3.5 py-2 font-mono text-[12px] font-bold text-stone-900">
+                  <td className="w-7/12 px-3.5 py-2 font-mono text-[12px] font-bold text-neutral-900">
                     <span className={`px-2 py-0.5 rounded text-[11px] font-bold ${
                       paymentStatus.toLowerCase().includes('paid') || paymentStatus.toLowerCase().includes('active')
-                        ? 'bg-emerald-100 text-emerald-800'
-                        : 'bg-stone-100 text-stone-700'
+                        ? 'bg-neutral-100 text-neutral-950'
+                        : 'bg-neutral-100 text-neutral-700'
                     }`}>
                       {paymentStatus}
                     </span>
                   </td>
                 </tr>
-                <tr className="hover:bg-stone-50/50 transition-colors">
-                  <td className="w-5/12 px-3.5 py-2 font-semibold text-stone-600 bg-stone-50/70 border-r border-stone-100 uppercase text-[10.5px] tracking-wide">
+                <tr className="hover:bg-neutral-50/50 transition-colors">
+                  <td className="w-5/12 px-3.5 py-2 font-semibold text-neutral-600 bg-neutral-50/70 border-r border-neutral-100 uppercase text-[10.5px] tracking-wide">
                     Days Active
                   </td>
-                  <td className="w-7/12 px-3.5 py-2 font-mono text-[12px] font-bold text-stone-900">
+                  <td className="w-7/12 px-3.5 py-2 font-mono text-[12px] font-bold text-neutral-900">
                     {daysActive} days active
                   </td>
                 </tr>
-                <tr className="hover:bg-stone-50/50 transition-colors">
-                  <td className="w-5/12 px-3.5 py-2 font-semibold text-stone-600 bg-stone-50/70 border-r border-stone-100 uppercase text-[10.5px] tracking-wide">
+                <tr className="hover:bg-neutral-50/50 transition-colors">
+                  <td className="w-5/12 px-3.5 py-2 font-semibold text-neutral-600 bg-neutral-50/70 border-r border-neutral-100 uppercase text-[10.5px] tracking-wide">
                     Total Revenue
                   </td>
-                  <td className="w-7/12 px-3.5 py-2 font-mono text-[13px] font-black text-[#EA580C]">
+                  <td className="w-7/12 px-3.5 py-2 font-mono text-[13px] font-black text-[#0A0A0A]">
                     ₹{Math.round(totalRevenue / 100).toLocaleString('en-IN')}
                   </td>
                 </tr>
-                <tr className="hover:bg-stone-50/50 transition-colors">
-                  <td className="w-5/12 px-3.5 py-2 font-semibold text-stone-600 bg-stone-50/70 border-r border-stone-100 uppercase text-[10.5px] tracking-wide">
+                <tr className="hover:bg-neutral-50/50 transition-colors">
+                  <td className="w-5/12 px-3.5 py-2 font-semibold text-neutral-600 bg-neutral-50/70 border-r border-neutral-100 uppercase text-[10.5px] tracking-wide">
                     Total Orders
                   </td>
-                  <td className="w-7/12 px-3.5 py-2 font-mono text-[12px] font-bold text-stone-900">
+                  <td className="w-7/12 px-3.5 py-2 font-mono text-[12px] font-bold text-neutral-900">
                     {salonBills.length} orders
                   </td>
                 </tr>
-                <tr className="hover:bg-stone-50/50 transition-colors">
-                  <td className="w-5/12 px-3.5 py-2 font-semibold text-stone-600 bg-stone-50/70 border-r border-stone-100 uppercase text-[10.5px] tracking-wide">
+                <tr className="hover:bg-neutral-50/50 transition-colors">
+                  <td className="w-5/12 px-3.5 py-2 font-semibold text-neutral-600 bg-neutral-50/70 border-r border-neutral-100 uppercase text-[10.5px] tracking-wide">
                     Order Breakdown
                   </td>
-                  <td className="w-7/12 px-3.5 py-2 font-mono text-[11px] text-stone-800">
-                    <span className="text-emerald-700 font-bold">{completedOrdersCount} completed</span>
-                    <span className="text-stone-300 mx-1.5">•</span>
-                    <span className="text-amber-700 font-bold">{pendingOrdersCount} pending</span>
-                    <span className="text-stone-300 mx-1.5">•</span>
-                    <span className="text-rose-700 font-bold">{cancelledOrdersCount} cancelled</span>
+                  <td className="w-7/12 px-3.5 py-2 font-mono text-[11px] text-neutral-800">
+                    <span className="text-neutral-950 font-bold">{completedOrdersCount} completed</span>
+                    <span className="text-neutral-300 mx-1.5">•</span>
+                    <span className="text-neutral-950 font-bold">{pendingOrdersCount} pending</span>
+                    <span className="text-neutral-300 mx-1.5">•</span>
+                    <span className="text-neutral-950 font-bold">{cancelledOrdersCount} cancelled</span>
                   </td>
                 </tr>
-                <tr className="hover:bg-stone-50/50 transition-colors">
-                  <td className="w-5/12 px-3.5 py-2 font-semibold text-stone-600 bg-stone-50/70 border-r border-stone-100 uppercase text-[10.5px] tracking-wide">
+                <tr className="hover:bg-neutral-50/50 transition-colors">
+                  <td className="w-5/12 px-3.5 py-2 font-semibold text-neutral-600 bg-neutral-50/70 border-r border-neutral-100 uppercase text-[10.5px] tracking-wide">
                     Total Customers
                   </td>
-                  <td className="w-7/12 px-3.5 py-2 font-mono text-[12px] font-bold text-stone-900">
+                  <td className="w-7/12 px-3.5 py-2 font-mono text-[12px] font-bold text-neutral-900">
                     {salonCustomers.length} clients
                   </td>
                 </tr>
-                <tr className="hover:bg-stone-50/50 transition-colors">
-                  <td className="w-5/12 px-3.5 py-2 font-semibold text-stone-600 bg-stone-50/70 border-r border-stone-100 uppercase text-[10.5px] tracking-wide">
+                <tr className="hover:bg-neutral-50/50 transition-colors">
+                  <td className="w-5/12 px-3.5 py-2 font-semibold text-neutral-600 bg-neutral-50/70 border-r border-neutral-100 uppercase text-[10.5px] tracking-wide">
                     Last Active / Login
                   </td>
-                  <td className="w-7/12 px-3.5 py-2 font-mono text-[12px] font-semibold text-stone-900 truncate">
+                  <td className="w-7/12 px-3.5 py-2 font-mono text-[12px] font-semibold text-neutral-900 truncate">
                     {lastLoginFormatted}
                   </td>
                 </tr>
-                <tr className="hover:bg-stone-50/50 transition-colors">
-                  <td className="w-5/12 px-3.5 py-2 font-semibold text-stone-600 bg-stone-50/70 border-r border-stone-100 uppercase text-[10.5px] tracking-wide">
+                <tr className="hover:bg-neutral-50/50 transition-colors">
+                  <td className="w-5/12 px-3.5 py-2 font-semibold text-neutral-600 bg-neutral-50/70 border-r border-neutral-100 uppercase text-[10.5px] tracking-wide">
                     Free Orders Quota
                   </td>
                   <td className="w-7/12 px-3.5 py-2">
                     <div className="space-y-1">
-                      <div className="flex items-center justify-between text-[11px] font-mono font-bold text-stone-800">
+                      <div className="flex items-center justify-between text-[11px] font-mono font-bold text-neutral-800">
                         <span>{freeOrdersUsed} / {freeSalesLimit} Used</span>
-                        <span className="text-[#EA580C]">{freeOrdersRemaining} Left</span>
+                        <span className="text-[#0A0A0A]">{freeOrdersRemaining} Left</span>
                       </div>
-                      <div className="w-full h-1.5 rounded-full bg-stone-200 overflow-hidden">
+                      <div className="w-full h-1.5 rounded-full bg-neutral-200 overflow-hidden">
                         <div
-                          className="h-full bg-[#EA580C] rounded-full transition-all"
+                          className="h-full bg-[#0A0A0A] rounded-full transition-all"
                           style={{ width: `${freeOrdersPercent}%` }}
                         />
                       </div>
@@ -1497,11 +1497,11 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
 
       {/* SUBSCRIPTION & MANUAL PLAN UPGRADE (SUPER ADMIN & ADMIN ONLY) */}
       {isAdminOrSuperAdmin && (
-      <div id="manual-plan-upgrade-section" className="bg-[#F8F3F0] rounded-2xl border border-[#D4621A]/20 p-5 shadow-2xs space-y-5 transition-all">
+      <div id="manual-plan-upgrade-section" className="bg-[#FAFAFA] rounded-2xl border border-[#0A0A0A]/20 p-5 shadow-2xs space-y-5 transition-all">
         {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#D4621A]/15">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#0A0A0A]/15">
           <div>
-            <span className="text-[10px] font-bold uppercase tracking-wider text-[#D4621A] block font-mono">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[#0A0A0A] block font-mono">
               ADMIN BILLING
             </span>
             <h3 className="text-base sm:text-lg font-bold text-black tracking-tight mt-0.5">
@@ -1516,8 +1516,8 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
             <span
               className={`px-3 py-1 rounded-full text-xs font-semibold border ${
                 isLaunchOfferEligible
-                  ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                  : 'bg-slate-100 text-slate-700 border-slate-200'
+                  ? 'bg-neutral-100 text-neutral-950 border-neutral-200'
+                  : 'bg-neutral-100 text-neutral-700 border-neutral-200'
               }`}
               title="Launch offer eligibility is 30 days from shop registration date"
             >
@@ -1531,7 +1531,7 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
                 onClick={() => handlePricingTierChange('offer')}
                 className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
                   useOfferPricing
-                    ? 'bg-[#D4621A] text-white'
+                    ? 'bg-[#0A0A0A] text-white'
                     : 'text-neutral-600 hover:text-black'
                 }`}
               >
@@ -1542,14 +1542,14 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
                 onClick={() => handlePricingTierChange('regular')}
                 className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
                   !useOfferPricing
-                    ? 'bg-slate-900 text-white'
+                    ? 'bg-neutral-900 text-white'
                     : 'text-neutral-600 hover:text-black'
                 }`}
               >
                 Regular (&gt;30d)
               </button>
             </div>
-            <span className="px-3 py-1 rounded-full text-xs font-semibold bg-[#D4621A]/10 text-[#D4621A] border border-[#D4621A]/30">
+            <span className="px-3 py-1 rounded-full text-xs font-semibold bg-[#0A0A0A]/10 text-[#0A0A0A] border border-[#0A0A0A]/30">
               Current: {isSubscriber ? (planLabel.replace(/\(.*?\)/g, '').trim() || 'Pro') : 'Free Plan'}
             </span>
           </div>
@@ -1558,7 +1558,7 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
         {/* Upgrade Form */}
         <form onSubmit={handleExecuteUpgradePlan} className="space-y-4">
           {upgradeSuccessMsg && (
-            <div className="p-3 rounded-lg bg-[#D4621A] text-white text-xs font-semibold flex items-center justify-between shadow-xs">
+            <div className="p-3 rounded-lg bg-[#0A0A0A] text-white text-xs font-semibold flex items-center justify-between shadow-xs">
               <span>{upgradeSuccessMsg}</span>
               <button
                 type="button"
@@ -1580,7 +1580,7 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
               <select
                 value={upgradePlan}
                 onChange={(e) => handleUpgradePlanSelect(e.target.value)}
-                className="w-full py-1.5 px-2 text-xs bg-white text-black border border-neutral-300 rounded-md focus:outline-none focus:border-[#D4621A] cursor-pointer"
+                className="w-full py-1.5 px-2 text-xs bg-white text-black border border-neutral-300 rounded-md focus:outline-none focus:border-[#0A0A0A] cursor-pointer"
               >
                 <option value="monthly">
                   Monthly (1M) - ₹{(useOfferPricing ? COUNTER365_PLAN_CATALOG.monthly.offerPrice : COUNTER365_PLAN_CATALOG.monthly.regularPrice).toLocaleString('en-IN')} {useOfferPricing ? '(50% Offer • Reg ₹999)' : '(Regular)'}
@@ -1608,7 +1608,7 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
                 placeholder="Paid offline / goodwill / promo"
                 value={upgradeNote}
                 onChange={(e) => setUpgradeNote(e.target.value)}
-                className="w-full py-1.5 px-2 text-xs bg-white text-black border border-neutral-300 rounded-md focus:outline-none focus:border-[#D4621A]"
+                className="w-full py-1.5 px-2 text-xs bg-white text-black border border-neutral-300 rounded-md focus:outline-none focus:border-[#0A0A0A]"
               />
             </div>
 
@@ -1623,7 +1623,7 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
                 max="60"
                 value={upgradeDurationMonths}
                 onChange={(e) => handleDurationChange(parseInt(e.target.value, 10) || 0)}
-                className="w-full py-1.5 px-2 text-xs bg-white text-black border border-neutral-300 rounded-md focus:outline-none focus:border-[#D4621A] font-mono"
+                className="w-full py-1.5 px-2 text-xs bg-white text-black border border-neutral-300 rounded-md focus:outline-none focus:border-[#0A0A0A] font-mono"
               />
             </div>
 
@@ -1637,7 +1637,7 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
                 min="0"
                 value={upgradeBaseAmount}
                 onChange={(e) => setUpgradeBaseAmount(parseInt(e.target.value, 10) || 0)}
-                className="w-full py-1.5 px-2 text-xs bg-white text-black border border-neutral-300 rounded-md focus:outline-none focus:border-[#D4621A] font-mono"
+                className="w-full py-1.5 px-2 text-xs bg-white text-black border border-neutral-300 rounded-md focus:outline-none focus:border-[#0A0A0A] font-mono"
               />
             </div>
 
@@ -1649,7 +1649,7 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
               <select
                 value={upgradeDiscountType}
                 onChange={(e) => setUpgradeDiscountType(e.target.value as any)}
-                className="w-full py-1.5 px-2 text-xs bg-white text-black border border-neutral-300 rounded-md focus:outline-none focus:border-[#D4621A] cursor-pointer"
+                className="w-full py-1.5 px-2 text-xs bg-white text-black border border-neutral-300 rounded-md focus:outline-none focus:border-[#0A0A0A] cursor-pointer"
               >
                 <option value="None">None</option>
                 <option value="Percentage">Percentage (%)</option>
@@ -1667,7 +1667,7 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
                 min="0"
                 value={upgradeDiscountValue}
                 onChange={(e) => setUpgradeDiscountValue(parseInt(e.target.value, 10) || 0)}
-                className="w-full py-1.5 px-2 text-xs bg-white text-black border border-neutral-300 rounded-md focus:outline-none focus:border-[#D4621A] font-mono"
+                className="w-full py-1.5 px-2 text-xs bg-white text-black border border-neutral-300 rounded-md focus:outline-none focus:border-[#0A0A0A] font-mono"
               />
             </div>
 
@@ -1686,7 +1686,7 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
               <label className="text-[10px] font-bold uppercase tracking-wider text-neutral-600 block font-mono">
                 FINAL AMOUNT
               </label>
-              <div className="w-full py-1.5 px-2 text-xs bg-neutral-100 text-[#D4621A] border border-neutral-300 rounded-md font-mono font-bold">
+              <div className="w-full py-1.5 px-2 text-xs bg-neutral-100 text-[#0A0A0A] border border-neutral-300 rounded-md font-mono font-bold">
                 ₹{upgradeFinalAmount.toLocaleString('en-IN')}
               </div>
             </div>
@@ -1702,7 +1702,7 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
               <select
                 value={upgradePaymentType}
                 onChange={(e) => setUpgradePaymentType(e.target.value)}
-                className="w-full py-1.5 px-2 text-xs bg-white text-black border border-neutral-300 rounded-md focus:outline-none focus:border-[#D4621A] cursor-pointer font-medium"
+                className="w-full py-1.5 px-2 text-xs bg-white text-black border border-neutral-300 rounded-md focus:outline-none focus:border-[#0A0A0A] cursor-pointer font-medium"
               >
                 <option value="MANUAL">MANUAL</option>
                 <option value="UPI">UPI</option>
@@ -1719,7 +1719,7 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
               <select
                 value={upgradePaymentStatus}
                 onChange={(e) => setUpgradePaymentStatus(e.target.value as any)}
-                className="w-full py-1.5 px-2 text-xs bg-white text-black border border-neutral-300 rounded-md focus:outline-none focus:border-[#D4621A] cursor-pointer font-medium"
+                className="w-full py-1.5 px-2 text-xs bg-white text-black border border-neutral-300 rounded-md focus:outline-none focus:border-[#0A0A0A] cursor-pointer font-medium"
               >
                 <option value="Success">Success</option>
                 <option value="Pending">Pending</option>
@@ -1736,7 +1736,7 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
                 type="date"
                 value={upgradeStartDate}
                 onChange={(e) => handleStartDateChange(e.target.value)}
-                className="w-full py-1.5 px-2 text-xs bg-white text-black border border-neutral-300 rounded-md focus:outline-none focus:border-[#D4621A] font-mono cursor-pointer"
+                className="w-full py-1.5 px-2 text-xs bg-white text-black border border-neutral-300 rounded-md focus:outline-none focus:border-[#0A0A0A] font-mono cursor-pointer"
               />
             </div>
 
@@ -1749,7 +1749,7 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
                 type="date"
                 value={upgradeEndDate}
                 onChange={(e) => setUpgradeEndDate(e.target.value)}
-                className="w-full py-1.5 px-2 text-xs bg-white text-black border border-neutral-300 rounded-md focus:outline-none focus:border-[#D4621A] font-mono cursor-pointer"
+                className="w-full py-1.5 px-2 text-xs bg-white text-black border border-neutral-300 rounded-md focus:outline-none focus:border-[#0A0A0A] font-mono cursor-pointer"
               />
             </div>
 
@@ -1758,7 +1758,7 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
               <button
                 type="submit"
                 disabled={isUpgradingPlan}
-                className="w-full py-2 px-4 rounded-md text-xs font-bold text-white bg-[#D4621A] hover:bg-[#bf5312] transition-all cursor-pointer shadow-xs disabled:opacity-50"
+                className="w-full py-2 px-4 rounded-md text-xs font-bold text-white bg-[#0A0A0A] hover:bg-[#262626] transition-all cursor-pointer shadow-xs disabled:opacity-50"
               >
                 {isUpgradingPlan ? 'Updating plan...' : 'Upgrade plan'}
               </button>
@@ -1767,7 +1767,7 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
         </form>
 
         {/* Current Subscription Snapshot (Matching operations console footer) */}
-        <div className="pt-4 border-t border-[#D4621A]/15 space-y-2">
+        <div className="pt-4 border-t border-[#0A0A0A]/15 space-y-2">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 pb-1">
             <h4 className="text-xs font-bold text-black tracking-tight">
               Current subscription
@@ -1782,18 +1782,18 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
                   const el = document.getElementById('manual-plan-upgrade-section');
                   if (el) {
                     el.scrollIntoView({ behavior: 'smooth' });
-                    el.classList.add('ring-2', 'ring-[#EA580C]');
-                    setTimeout(() => el.classList.remove('ring-2', 'ring-[#EA580C]'), 2500);
+                    el.classList.add('ring-2', 'ring-[#0A0A0A]');
+                    setTimeout(() => el.classList.remove('ring-2', 'ring-[#0A0A0A]'), 2500);
                   }
                 }}
-                className="px-3 py-1 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white text-xs font-bold transition-all shadow-xs cursor-pointer flex items-center gap-1.5"
+                className="px-3 py-1 rounded-lg bg-[#0A0A0A] hover:bg-[#262626] text-white text-xs font-bold transition-all shadow-xs cursor-pointer flex items-center gap-1.5"
               >
                 ✏️ <span>Edit Subscription</span>
               </button>
             </div>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3 text-xs bg-white p-3 rounded-xl border border-[#D4621A]/15 shadow-2xs">
+          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3 text-xs bg-white p-3 rounded-xl border border-[#0A0A0A]/15 shadow-2xs">
             <div>
               <span className="text-[10px] font-mono text-neutral-500 block uppercase">Status</span>
               <div className="font-bold text-black mt-0.5">{isSubscriber ? 'Paid (prepaid)' : 'Free Tier (100 Quota)'}</div>
@@ -1820,7 +1820,7 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
             </div>
             <div>
               <span className="text-[10px] font-mono text-neutral-500 block uppercase">Final amount</span>
-              <div className="font-bold text-[#D4621A] mt-0.5 font-mono font-extrabold">{subscriptionAmountText}</div>
+              <div className="font-bold text-[#0A0A0A] mt-0.5 font-mono font-extrabold">{subscriptionAmountText}</div>
             </div>
             <div>
               <span className="text-[10px] font-mono text-neutral-500 block uppercase">Start date</span>
@@ -1840,26 +1840,26 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
       )}
 
       {/* SECTION 2: CALL RESPONSES & ADMIN NOTES */}
-      <div className="bg-[#F8F3F0] rounded-2xl border border-[#D4621A]/20 p-5 shadow-2xs space-y-4">
-        <div className="flex items-center justify-between pb-2 border-b border-[#D4621A]/15">
+      <div className="bg-[#FAFAFA] rounded-2xl border border-[#0A0A0A]/20 p-5 shadow-2xs space-y-4">
+        <div className="flex items-center justify-between pb-2 border-b border-[#0A0A0A]/15">
           <button
             type="button"
             onClick={() => setIsResponsesOpen((prev) => !prev)}
             className="flex items-center gap-2 text-left cursor-pointer group select-none"
           >
-            <PhoneCall className="w-4 h-4 text-[#D4621A]" />
-            <h3 className="text-xs font-bold text-[#D4621A] uppercase font-mono tracking-wider group-hover:underline">
+            <PhoneCall className="w-4 h-4 text-[#0A0A0A]" />
+            <h3 className="text-xs font-bold text-[#0A0A0A] uppercase font-mono tracking-wider group-hover:underline">
               Call Responses & Admin Notes ({callResponses.length})
             </h3>
             <ChevronDown
-              className={`w-4 h-4 text-[#D4621A] transition-transform duration-200 ${
+              className={`w-4 h-4 text-[#0A0A0A] transition-transform duration-200 ${
                 isResponsesOpen ? 'rotate-180' : ''
               }`}
             />
           </button>
           <button
             onClick={openAddResponseModal}
-            className="inline-flex items-center gap-1 px-3 py-1 bg-[#D4621A] hover:bg-[#bf5312] text-white text-xs font-semibold rounded-lg shadow-2xs transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1 px-3 py-1 bg-[#0A0A0A] hover:bg-[#262626] text-white text-xs font-semibold rounded-lg shadow-2xs transition-colors cursor-pointer"
           >
             <PlusCircle className="w-3.5 h-3.5" />
             <span>Add Response</span>
@@ -1868,8 +1868,8 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
 
         {isResponsesOpen && (
           callResponses.length === 0 ? (
-            <div className="py-8 text-center bg-[#F8F3F0] rounded-xl border border-dashed border-[#D4621A]/25 p-4">
-              <MessageSquare className="w-8 h-8 text-[#D4621A]/40 mx-auto mb-2" />
+            <div className="py-8 text-center bg-[#FAFAFA] rounded-xl border border-dashed border-[#0A0A0A]/25 p-4">
+              <MessageSquare className="w-8 h-8 text-[#0A0A0A]/40 mx-auto mb-2" />
               <p className="text-xs text-black/70 font-medium">No calls or responses logged yet for this shop.</p>
               <p className="text-[11px] text-black/50 mt-0.5">
                 Click <strong>&ldquo;+ Add Response&rdquo;</strong> to record a call note with employee name, outcome, and follow-up.
@@ -1880,17 +1880,17 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
               {callResponses.map((cr) => (
                 <div
                   key={cr.id}
-                  className="bg-[#F8F3F0] rounded-xl p-4 border border-[#D4621A]/20 hover:border-[#D4621A]/40 transition-colors space-y-2"
+                  className="bg-[#FAFAFA] rounded-xl p-4 border border-[#0A0A0A]/20 hover:border-[#0A0A0A]/40 transition-colors space-y-2"
                 >
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#D4621A]/10 pb-2">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#0A0A0A]/10 pb-2">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span
                         className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase font-mono ${
                           cr.outcome === 'Positive'
-                            ? 'bg-[#D4621A] text-white border border-[#D4621A]'
+                            ? 'bg-[#0A0A0A] text-white border border-[#0A0A0A]'
                             : cr.outcome === 'No Response'
-                            ? 'bg-slate-200 text-slate-800 border border-slate-300'
-                            : 'bg-[#F8F3F0] text-black border border-[#D4621A]/30'
+                            ? 'bg-neutral-200 text-neutral-800 border border-neutral-300'
+                            : 'bg-[#FAFAFA] text-black border border-[#0A0A0A]/30'
                         }`}
                       >
                         {cr.outcome || (cr.type === 'Answered' ? 'Positive' : 'No Response')}
@@ -1899,10 +1899,10 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
                         <span
                           className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase font-mono inline-flex items-center gap-1 ${
                             (cr.dealTier || extractDealTier(cr)) === 'Hot Deal'
-                              ? 'bg-rose-600 text-white'
+                              ? 'bg-neutral-950 text-white'
                               : (cr.dealTier || extractDealTier(cr)) === 'Average'
-                              ? 'bg-amber-100 text-amber-900 border border-amber-300'
-                              : 'bg-slate-200 text-slate-800'
+                              ? 'bg-neutral-100 text-neutral-950 border border-neutral-300'
+                              : 'bg-neutral-200 text-neutral-800'
                           }`}
                         >
                           {(cr.dealTier || extractDealTier(cr)) === 'Hot Deal' && <Flame className="w-3 h-3" />}
@@ -1910,7 +1910,7 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
                         </span>
                       )}
                       {cr.demoStatus && cr.demoStatus !== 'No Demo' && (
-                        <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                        <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-neutral-100 text-neutral-950 border border-neutral-200">
                           {cr.demoStatus}
                           {extractWhatsappDemoSchedule(cr) ? ` (${extractWhatsappDemoSchedule(cr)})` : ''}
                         </span>
@@ -1918,18 +1918,18 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
                       <span className="text-xs font-bold text-black font-mono">
                         Call {cr.type} • {cr.contactPerson}
                       </span>
-                      <span className="text-[11px] font-mono text-black font-bold bg-[#FFEDD5] px-2 py-0.5 rounded border border-[#D4621A]/30">
+                      <span className="text-[11px] font-mono text-black font-bold bg-[#F4F4F5] px-2 py-0.5 rounded border border-[#0A0A0A]/30">
                         👤 Employee: {cr.recordedBy || 'Admin'}
                       </span>
                       {cr.duration && (
-                        <span className="text-[10px] font-mono text-[#D4621A] bg-white px-2 py-0.5 rounded-md border border-[#D4621A]/20 font-semibold">
+                        <span className="text-[10px] font-mono text-[#0A0A0A] bg-white px-2 py-0.5 rounded-md border border-[#0A0A0A]/20 font-semibold">
                           ⏱ {cr.duration}
                         </span>
                       )}
                     </div>
                     <div className="flex items-center gap-3">
                       <div className="text-[11px] font-mono text-black/70 flex items-center gap-1">
-                        <Clock className="w-3 h-3 text-[#D4621A]" />
+                        <Clock className="w-3 h-3 text-[#0A0A0A]" />
                         <span>{formatLocalDisplayDateTime(cr.date)}</span>
                       </div>
                       <button
@@ -1945,7 +1945,7 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
                   <p className="text-xs text-black/90 leading-relaxed whitespace-pre-wrap">{cr.notes}</p>
 
                   {cr.followUpDate && (
-                    <div className="text-[11px] font-mono text-[#D4621A] font-semibold pt-1">
+                    <div className="text-[11px] font-mono text-[#0A0A0A] font-semibold pt-1">
                       Scheduled Follow-Up: {cr.followUpDate}
                     </div>
                   )}
@@ -1957,18 +1957,18 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
       </div>
 
       {/* SECTION 3: SHOPS STAFF */}
-      <div className="bg-[#F8F3F0] rounded-2xl border border-[#D4621A]/20 overflow-hidden shadow-2xs">
+      <div className="bg-[#FAFAFA] rounded-2xl border border-[#0A0A0A]/20 overflow-hidden shadow-2xs">
         <div
           onClick={() => setIsStaffOpen((prev) => !prev)}
-          className="p-4 border-b border-[#D4621A]/15 bg-[#F8F3F0] flex items-center justify-between cursor-pointer select-none hover:bg-[#D4621A]/5 transition-colors"
+          className="p-4 border-b border-[#0A0A0A]/15 bg-[#FAFAFA] flex items-center justify-between cursor-pointer select-none hover:bg-[#0A0A0A]/5 transition-colors"
         >
           <div className="flex items-center gap-2">
-            <Users className="w-4 h-4 text-[#D4621A]" />
-            <h3 className="text-xs font-bold text-[#D4621A] uppercase font-mono tracking-wider">
+            <Users className="w-4 h-4 text-[#0A0A0A]" />
+            <h3 className="text-xs font-bold text-[#0A0A0A] uppercase font-mono tracking-wider">
               Shops Staff ({salonStaff.length})
             </h3>
             <ChevronDown
-              className={`w-4 h-4 text-[#D4621A] transition-transform duration-200 ${
+              className={`w-4 h-4 text-[#0A0A0A] transition-transform duration-200 ${
                 isStaffOpen ? 'rotate-180' : ''
               }`}
             />
@@ -1980,7 +1980,7 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
           <div className="overflow-x-auto">
             <table className="w-full text-xs text-left">
               <thead>
-                <tr className="border-b border-[#D4621A]/15 text-[10px] font-bold uppercase tracking-wider text-black/60 bg-[#D4621A]/5 font-mono">
+                <tr className="border-b border-[#0A0A0A]/15 text-[10px] font-bold uppercase tracking-wider text-black/60 bg-[#0A0A0A]/5 font-mono">
                   <th className="py-3 px-4">Name</th>
                   <th className="py-3 px-3">Role</th>
                   <th className="py-3 px-3">Phone</th>
@@ -1988,7 +1988,7 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
                   <th className="py-3 px-4">Joined Date</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#D4621A]/10 text-black">
+              <tbody className="divide-y divide-[#0A0A0A]/10 text-black">
                 {salonStaff.length === 0 ? (
                   <tr>
                     <td colSpan={5} className="py-8 text-center text-xs text-black/50">
@@ -1998,7 +1998,7 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
                 ) : (
                   <>
                     {salonStaff.filter((s) => s.role === 'Owner').map((s) => (
-                      <tr key={s.id} className="hover:bg-[#D4621A]/5 transition-colors">
+                      <tr key={s.id} className="hover:bg-[#0A0A0A]/5 transition-colors">
                       <td className="py-3 px-4 font-bold text-black">{s.name}</td>
                       <td className="py-3 px-3">
                         <span className="font-mono text-xs font-semibold text-black/80">{s.role || 'Staff'}</span>
@@ -2008,7 +2008,7 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
                         <span
                           className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold font-mono ${
                             s.is_active
-                              ? 'bg-[#D4621A] text-white border border-[#D4621A]'
+                              ? 'bg-[#0A0A0A] text-white border border-[#0A0A0A]'
                               : 'bg-black/10 text-black/60'
                           }`}
                         >
@@ -2020,14 +2020,14 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
                     ))}
                     {salonStaff.some((s) => s.role !== 'Owner') && (
                       <tr>
-                        <td colSpan={5} className="pl-10 pr-4 py-2 bg-[#D4621A]/5">
+                        <td colSpan={5} className="pl-10 pr-4 py-2 bg-[#0A0A0A]/5">
                           <div className="text-[10px] font-bold uppercase tracking-wider text-black/50 font-mono mb-1">Staff under owner</div>
                           {salonStaff.filter((s) => s.role !== 'Owner').map((s) => (
-                            <div key={s.id} className="flex items-center justify-between py-1.5 border-t border-[#D4621A]/10 first:border-t-0">
+                            <div key={s.id} className="flex items-center justify-between py-1.5 border-t border-[#0A0A0A]/10 first:border-t-0">
                               <span className="font-semibold text-black">{s.name}</span>
                               <span className="font-mono text-black/70">{s.role || 'Staff'}</span>
                               <span className="font-mono text-black/70">{s.phone || '—'}</span>
-                              <span className={`text-[10px] font-bold font-mono ${s.is_active ? 'text-[#D4621A]' : 'text-black/50'}`}>
+                              <span className={`text-[10px] font-bold font-mono ${s.is_active ? 'text-[#0A0A0A]' : 'text-black/50'}`}>
                                 {s.is_active ? 'ACTIVE' : 'INACTIVE'}
                               </span>
                             </div>
@@ -2044,18 +2044,18 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
       </div>
 
       {/* SECTION 4: PRODUCTS CATALOG */}
-      <div className="bg-[#F8F3F0] rounded-2xl border border-[#D4621A]/20 overflow-hidden shadow-2xs">
+      <div className="bg-[#FAFAFA] rounded-2xl border border-[#0A0A0A]/20 overflow-hidden shadow-2xs">
         <div
           onClick={() => setIsProductsOpen((prev) => !prev)}
-          className="p-4 border-b border-[#D4621A]/15 bg-[#F8F3F0] flex items-center justify-between cursor-pointer select-none hover:bg-[#D4621A]/5 transition-colors"
+          className="p-4 border-b border-[#0A0A0A]/15 bg-[#FAFAFA] flex items-center justify-between cursor-pointer select-none hover:bg-[#0A0A0A]/5 transition-colors"
         >
           <div className="flex items-center gap-2">
-            <Package className="w-4 h-4 text-[#D4621A]" />
-            <h3 className="text-xs font-bold text-[#D4621A] uppercase font-mono tracking-wider">
+            <Package className="w-4 h-4 text-[#0A0A0A]" />
+            <h3 className="text-xs font-bold text-[#0A0A0A] uppercase font-mono tracking-wider">
               Products Catalog ({products.length})
             </h3>
             <ChevronDown
-              className={`w-4 h-4 text-[#D4621A] transition-transform duration-200 ${
+              className={`w-4 h-4 text-[#0A0A0A] transition-transform duration-200 ${
                 isProductsOpen ? 'rotate-180' : ''
               }`}
             />
@@ -2067,14 +2067,14 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
           <div className="overflow-x-auto">
             <table className="w-full text-xs text-left">
               <thead>
-                <tr className="border-b border-[#D4621A]/15 text-[10px] font-bold uppercase tracking-wider text-black/60 bg-[#D4621A]/5 font-mono">
+                <tr className="border-b border-[#0A0A0A]/15 text-[10px] font-bold uppercase tracking-wider text-black/60 bg-[#0A0A0A]/5 font-mono">
                   <SortableTh label="Product Name" sortKey="name" sort={productsSort} onSort={(k, d) => setProductsSort((prev) => nextSortState(prev, k, d))} className="py-3 px-4" />
                   <SortableTh label="Price" sortKey="price" sort={productsSort} onSort={(k, d) => setProductsSort((prev) => nextSortState(prev, k, d))} defaultDir="desc" align="right" className="py-3 px-3" />
                   <SortableTh label="Contents / Category" sortKey="category" sort={productsSort} onSort={(k, d) => setProductsSort((prev) => nextSortState(prev, k, d))} align="center" className="py-3 px-3" />
                   <SortableTh label="Catalog Status" sortKey="status" sort={productsSort} onSort={(k, d) => setProductsSort((prev) => nextSortState(prev, k, d))} defaultDir="desc" align="center" className="py-3 px-3" />
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#D4621A]/10 text-black">
+              <tbody className="divide-y divide-[#0A0A0A]/10 text-black">
                 {productsLoading ? (
                   <tr>
                     <td colSpan={4} className="py-8 text-center text-xs text-black/50">
@@ -2094,7 +2094,7 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
                     category: (srv) => srv.category || '',
                     status: (srv) => (srv.is_active ? 1 : 0),
                   }).map((srv) => (
-                    <tr key={srv.id} className="hover:bg-[#D4621A]/5 transition-colors">
+                    <tr key={srv.id} className="hover:bg-[#0A0A0A]/5 transition-colors">
                       <td className="py-3 px-4 font-bold text-black">{srv.name}</td>
                       <td className="py-3 px-3 text-right font-mono font-bold text-black">
                         ₹{(srv.price_minor / 100).toLocaleString('en-IN')}
@@ -2104,7 +2104,7 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
                         <span
                           className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold font-mono ${
                             srv.is_active
-                              ? 'bg-[#D4621A] text-white border border-[#D4621A]'
+                              ? 'bg-[#0A0A0A] text-white border border-[#0A0A0A]'
                               : 'bg-black/10 text-black/60'
                           }`}
                         >
@@ -2121,18 +2121,18 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
       </div>
 
       {/* SECTION 5: BILLS AND ORDERS */}
-      <div className="bg-[#F8F3F0] rounded-2xl border border-[#D4621A]/20 overflow-hidden shadow-2xs">
+      <div className="bg-[#FAFAFA] rounded-2xl border border-[#0A0A0A]/20 overflow-hidden shadow-2xs">
         <div
           onClick={() => setIsBillsOpen((prev) => !prev)}
-          className="p-4 border-b border-[#D4621A]/15 bg-[#F8F3F0] flex items-center justify-between cursor-pointer select-none hover:bg-[#D4621A]/5 transition-colors"
+          className="p-4 border-b border-[#0A0A0A]/15 bg-[#FAFAFA] flex items-center justify-between cursor-pointer select-none hover:bg-[#0A0A0A]/5 transition-colors"
         >
           <div className="flex items-center gap-2">
-            <Receipt className="w-4 h-4 text-[#D4621A]" />
-            <h3 className="text-xs font-bold text-[#D4621A] uppercase font-mono tracking-wider">
+            <Receipt className="w-4 h-4 text-[#0A0A0A]" />
+            <h3 className="text-xs font-bold text-[#0A0A0A] uppercase font-mono tracking-wider">
               Bills and Orders History ({salonBills.length})
             </h3>
             <ChevronDown
-              className={`w-4 h-4 text-[#D4621A] transition-transform duration-200 ${
+              className={`w-4 h-4 text-[#0A0A0A] transition-transform duration-200 ${
                 isBillsOpen ? 'rotate-180' : ''
               }`}
             />
@@ -2146,7 +2146,7 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
           <div className="overflow-x-auto">
             <table className="w-full text-xs text-left">
               <thead>
-                <tr className="border-b border-[#D4621A]/15 text-[10px] font-bold uppercase tracking-wider text-black/60 bg-[#D4621A]/5 font-mono">
+                <tr className="border-b border-[#0A0A0A]/15 text-[10px] font-bold uppercase tracking-wider text-black/60 bg-[#0A0A0A]/5 font-mono">
                   <SortableTh label="Invoice #" sortKey="invoice" sort={billsSort} onSort={(k, d) => setBillsSort((prev) => nextSortState(prev, k, d))} className="py-3 px-4" />
                   <SortableTh label="Date" sortKey="date" sort={billsSort} onSort={(k, d) => setBillsSort((prev) => nextSortState(prev, k, d))} defaultDir="desc" className="py-3 px-3" />
                   <SortableTh label="Customer" sortKey="customer" sort={billsSort} onSort={(k, d) => setBillsSort((prev) => nextSortState(prev, k, d))} className="py-3 px-3" />
@@ -2154,7 +2154,7 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
                   <SortableTh label="Status" sortKey="status" sort={billsSort} onSort={(k, d) => setBillsSort((prev) => nextSortState(prev, k, d))} align="center" className="py-3 px-3" />
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#D4621A]/10 text-black">
+              <tbody className="divide-y divide-[#0A0A0A]/10 text-black">
                 {salonBills.length === 0 ? (
                   <tr>
                     <td colSpan={5} className="py-8 text-center text-xs text-black/50">
@@ -2169,8 +2169,8 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
                     amount: (b) => Number(b.total_amount ?? (b.total_minor ? b.total_minor / 100 : 0)),
                     status: (b) => b.status || '',
                   }).map((b) => (
-                    <tr key={b.id} className="hover:bg-[#D4621A]/5 transition-colors">
-                      <td className="py-3 px-4 font-mono font-bold text-[#D4621A]">{b.invoice_number}</td>
+                    <tr key={b.id} className="hover:bg-[#0A0A0A]/5 transition-colors">
+                      <td className="py-3 px-4 font-mono font-bold text-[#0A0A0A]">{b.invoice_number}</td>
                       <td className="py-3 px-3 font-mono text-black/70 text-[11px]">
                         {formatDate(b.issued_at || b.created_at)}
                       </td>
@@ -2179,7 +2179,7 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
                         ₹{(((b.total_minor ?? 0)) / 100).toLocaleString('en-IN')}
                       </td>
                       <td className="py-3 px-3 text-center">
-                        <span className="font-mono text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-[#D4621A]/10 text-black border border-[#D4621A]/20">
+                        <span className="font-mono text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-[#0A0A0A]/10 text-black border border-[#0A0A0A]/20">
                           {b.status}
                         </span>
                       </td>

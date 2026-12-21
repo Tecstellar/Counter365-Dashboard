@@ -300,11 +300,11 @@ export const AuditTrailView: React.FC<AuditTrailViewProps> = ({
       key: 'type',
       header: 'Operation Type',
       render: (item) => {
-        let colorClass = 'bg-[#D4621A]/10 text-black border-[#D4621A]/20';
-        if (item.type === 'Payment') colorClass = 'bg-[#D4621A] text-white border-[#D4621A]';
-        if (item.type === 'Deletion') colorClass = 'bg-[#D4621A]/20 text-black border-[#D4621A]/40';
-        if (item.type === 'Booking') colorClass = 'bg-[#D4621A] text-white border-[#D4621A]';
-        if (item.type === 'Invoice') colorClass = 'bg-[#D4621A] text-white border-[#D4621A]';
+        let colorClass = 'bg-[#0A0A0A]/10 text-black border-[#0A0A0A]/20';
+        if (item.type === 'Payment') colorClass = 'bg-[#0A0A0A] text-white border-[#0A0A0A]';
+        if (item.type === 'Deletion') colorClass = 'bg-[#0A0A0A]/20 text-black border-[#0A0A0A]/40';
+        if (item.type === 'Booking') colorClass = 'bg-[#0A0A0A] text-white border-[#0A0A0A]';
+        if (item.type === 'Invoice') colorClass = 'bg-[#0A0A0A] text-white border-[#0A0A0A]';
 
         return (
           <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono border font-semibold ${colorClass}`}>
@@ -364,7 +364,7 @@ export const AuditTrailView: React.FC<AuditTrailViewProps> = ({
       {/* Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="p-2.5 rounded-2xl bg-[#EA580C] text-white shadow-xs">
+          <div className="p-2.5 rounded-2xl bg-[#0A0A0A] text-white shadow-xs">
             <History className="w-5 h-5" />
           </div>
           <div>
@@ -435,7 +435,7 @@ export const AuditTrailView: React.FC<AuditTrailViewProps> = ({
       <div className="p-4 rounded-2xl border border-neutral-200 bg-white shadow-xs space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-neutral-100">
           <div className="flex items-center gap-2 text-xs font-bold text-neutral-900">
-            <Sparkles className="w-4 h-4 text-[#EA580C]" />
+            <Sparkles className="w-4 h-4 text-[#0A0A0A]" />
             <span>Multi-Attribute Activity Filters (Single Shop &amp; City Targeting)</span>
           </div>
 
@@ -448,7 +448,7 @@ export const AuditTrailView: React.FC<AuditTrailViewProps> = ({
                 onClick={() => handlePreset(p)}
                 className={`px-2.5 py-1 text-xs font-semibold rounded-lg transition-colors capitalize ${
                   datePreset === p && !exactDate
-                    ? 'bg-[#EA580C] text-white shadow-xs font-bold'
+                    ? 'bg-[#0A0A0A] text-white shadow-xs font-bold'
                     : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200'
                 }`}
               >
@@ -469,7 +469,7 @@ export const AuditTrailView: React.FC<AuditTrailViewProps> = ({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Entity, keyword, ref..."
-              className="w-full px-3 py-1.5 text-xs rounded-xl border border-neutral-200 bg-neutral-50 text-neutral-900 placeholder-neutral-400 focus:outline-none focus:border-[#EA580C] focus:bg-white transition-all"
+              className="w-full px-3 py-1.5 text-xs rounded-xl border border-neutral-200 bg-neutral-50 text-neutral-900 placeholder-neutral-400 focus:outline-none focus:border-[#0A0A0A] focus:bg-white transition-all"
             />
           </div>
 
@@ -488,7 +488,7 @@ export const AuditTrailView: React.FC<AuditTrailViewProps> = ({
                   setShopFilter('all');
                 }
               }}
-              className="w-full px-3 py-1.5 text-xs rounded-xl border border-neutral-200 bg-neutral-50 text-neutral-900 focus:outline-none focus:border-[#EA580C] transition-all"
+              className="w-full px-3 py-1.5 text-xs rounded-xl border border-neutral-200 bg-neutral-50 text-neutral-900 focus:outline-none focus:border-[#0A0A0A] transition-all"
             >
               <option value="all">All Cities ({uniqueCities.length})</option>
               {uniqueCities.map((c) => (
@@ -508,7 +508,7 @@ export const AuditTrailView: React.FC<AuditTrailViewProps> = ({
             <select
               value={shopFilter}
               onChange={(e) => setShopFilter(e.target.value)}
-              className="w-full px-3 py-1.5 text-xs rounded-xl border border-neutral-200 bg-neutral-50 text-neutral-900 focus:outline-none focus:border-[#EA580C] transition-all"
+              className="w-full px-3 py-1.5 text-xs rounded-xl border border-neutral-200 bg-neutral-50 text-neutral-900 focus:outline-none focus:border-[#0A0A0A] transition-all"
             >
               <option value="all">All Shops ({deduplicatedShops.length})</option>
               {deduplicatedShops
@@ -529,7 +529,7 @@ export const AuditTrailView: React.FC<AuditTrailViewProps> = ({
             <select
               value={typeFilter}
               onChange={(e) => setTypeFilter(e.target.value)}
-              className="w-full px-3 py-1.5 text-xs rounded-xl border border-neutral-200 bg-neutral-50 text-neutral-900 focus:outline-none focus:border-[#EA580C] transition-all"
+              className="w-full px-3 py-1.5 text-xs rounded-xl border border-neutral-200 bg-neutral-50 text-neutral-900 focus:outline-none focus:border-[#0A0A0A] transition-all"
             >
               <option value="all">All Operations</option>
               <option value="Payment">Payments Only</option>
@@ -553,7 +553,7 @@ export const AuditTrailView: React.FC<AuditTrailViewProps> = ({
                 setExactDate(e.target.value);
                 setDatePreset('all');
               }}
-              className="w-full px-3 py-1.5 text-xs rounded-xl border border-neutral-200 bg-neutral-50 text-neutral-900 focus:outline-none focus:border-[#EA580C] transition-all"
+              className="w-full px-3 py-1.5 text-xs rounded-xl border border-neutral-200 bg-neutral-50 text-neutral-900 focus:outline-none focus:border-[#0A0A0A] transition-all"
             />
           </div>
         </div>
@@ -562,7 +562,7 @@ export const AuditTrailView: React.FC<AuditTrailViewProps> = ({
         {isAnyFilterActive && (
           <div className="flex items-center justify-between pt-2 text-xs border-t border-neutral-100">
             <span className="text-neutral-500 font-medium">
-              Showing <span className="font-bold text-[#EA580C]">{filteredItems.length}</span> activity events
+              Showing <span className="font-bold text-[#0A0A0A]">{filteredItems.length}</span> activity events
               {cityFilter !== 'all' && ` in ${cityFilter}`}
               {shopFilter !== 'all' && ` for ${shopMap.get(shopFilter)?.name}`}
             </span>

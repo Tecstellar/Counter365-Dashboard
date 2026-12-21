@@ -297,19 +297,19 @@ export const SystemHealthView: React.FC<SystemHealthViewProps> = ({
       header: 'Shop Business & City',
       render: (item) => (
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-xl bg-[#EA580C] text-white font-black text-xs flex items-center justify-center shrink-0 shadow-2xs border border-[#C2410C]/20">
+          <div className="w-8 h-8 rounded-xl bg-[#0A0A0A] text-white font-black text-xs flex items-center justify-center shrink-0 shadow-2xs border border-[#262626]/20">
             {item.name.charAt(0).toUpperCase()}
           </div>
           <div>
-            <div className="font-bold text-slate-900 flex items-center gap-1.5">
+            <div className="font-bold text-neutral-900 flex items-center gap-1.5">
               <span>{item.name}</span>
               <SubscriptionStatusIcon
                 state={getShopSubscriptionState(item.id, subscriptions, item.shop)}
                 size="sm"
               />
             </div>
-            <div className="text-[11px] text-slate-500 flex items-center gap-1">
-              <MapPin className="w-3 h-3 text-[#EA580C]" />
+            <div className="text-[11px] text-neutral-500 flex items-center gap-1">
+              <MapPin className="w-3 h-3 text-[#0A0A0A]" />
               <span>{item.city}</span>
             </div>
           </div>
@@ -320,17 +320,17 @@ export const SystemHealthView: React.FC<SystemHealthViewProps> = ({
       key: 'healthScore',
       header: 'Health Score & Vitality',
       render: (item) => {
-        let barColor = 'bg-emerald-500';
-        let badgeClass = 'bg-emerald-50 text-emerald-800 border-emerald-300 font-bold';
+        let barColor = '-900';
+        let badgeClass = 'bg-neutral-100 text-neutral-950 border-neutral-300 font-bold';
         if (item.status === 'thriving') {
-          barColor = 'bg-emerald-500';
-          badgeClass = 'bg-emerald-100 text-emerald-900 border-emerald-300 font-bold';
+          barColor = '-900';
+          badgeClass = 'bg-neutral-100 text-neutral-950 border-neutral-300 font-bold';
         } else if (item.status === 'attention') {
-          barColor = 'bg-amber-500';
-          badgeClass = 'bg-amber-100 text-amber-900 border-amber-300 font-bold';
+          barColor = '-900';
+          badgeClass = 'bg-neutral-100 text-neutral-950 border-neutral-300 font-bold';
         } else {
-          barColor = 'bg-rose-500';
-          badgeClass = 'bg-rose-100 text-rose-900 border-rose-300 font-bold';
+          barColor = '-900';
+          badgeClass = 'bg-neutral-100 text-neutral-950 border-neutral-300 font-bold';
         }
 
         return (
@@ -339,15 +339,15 @@ export const SystemHealthView: React.FC<SystemHealthViewProps> = ({
               <span className={`px-2 py-0.5 rounded-full text-[10px] border ${badgeClass}`}>
                 {item.healthLabel}
               </span>
-              <span className="font-mono font-black text-slate-900">{item.healthScore}%</span>
+              <span className="font-mono font-black text-neutral-900">{item.healthScore}%</span>
             </div>
-            <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden border border-slate-200/80">
+            <div className="w-full bg-neutral-100 h-2 rounded-full overflow-hidden border border-neutral-200/80">
               <div
                 className={`h-full ${barColor} transition-all duration-500`}
                 style={{ width: `${item.healthScore}%` }}
               />
             </div>
-            <p className="text-[10px] text-slate-500 truncate">{item.insights}</p>
+            <p className="text-[10px] text-neutral-500 truncate">{item.insights}</p>
           </div>
         );
       },
@@ -357,21 +357,21 @@ export const SystemHealthView: React.FC<SystemHealthViewProps> = ({
       header: 'Operational Metrics & Idle',
       render: (item) => (
         <div className="grid grid-cols-4 gap-1.5 text-center font-mono text-xs">
-          <div className="p-1.5 rounded-lg bg-orange-50/70 border border-orange-200/60 shadow-2xs">
-            <span className="text-[10px] text-slate-600 block font-sans font-semibold">Staff</span>
-            <span className="font-black text-[#C2410C] text-xs">{item.staffCount}</span>
+          <div className="p-1.5 rounded-lg bg-neutral-100/70 border border-neutral-200/60 shadow-2xs">
+            <span className="text-[10px] text-neutral-600 block font-sans font-semibold">Staff</span>
+            <span className="font-black text-[#262626] text-xs">{item.staffCount}</span>
           </div>
-          <div className="p-1.5 rounded-lg bg-orange-50/70 border border-orange-200/60 shadow-2xs">
-            <span className="text-[10px] text-slate-600 block font-sans font-semibold">Bills</span>
-            <span className="font-black text-[#C2410C] text-xs">{item.billCount}</span>
+          <div className="p-1.5 rounded-lg bg-neutral-100/70 border border-neutral-200/60 shadow-2xs">
+            <span className="text-[10px] text-neutral-600 block font-sans font-semibold">Bills</span>
+            <span className="font-black text-[#262626] text-xs">{item.billCount}</span>
           </div>
-          <div className="p-1.5 rounded-lg bg-orange-50/70 border border-orange-200/60 shadow-2xs">
-            <span className="text-[10px] text-slate-600 block font-sans font-semibold">Clients</span>
-            <span className="font-black text-[#C2410C] text-xs">{item.customerCount}</span>
+          <div className="p-1.5 rounded-lg bg-neutral-100/70 border border-neutral-200/60 shadow-2xs">
+            <span className="text-[10px] text-neutral-600 block font-sans font-semibold">Clients</span>
+            <span className="font-black text-[#262626] text-xs">{item.customerCount}</span>
           </div>
-          <div className="p-1.5 rounded-lg bg-slate-50 border border-slate-200 shadow-2xs">
-            <span className="text-[10px] text-slate-600 block font-sans font-semibold">Days idle</span>
-            <span className="font-black text-slate-900 text-xs">{item.daysIdle}d</span>
+          <div className="p-1.5 rounded-lg bg-neutral-50 border border-neutral-200 shadow-2xs">
+            <span className="text-[10px] text-neutral-600 block font-sans font-semibold">Days idle</span>
+            <span className="font-black text-neutral-900 text-xs">{item.daysIdle}d</span>
           </div>
         </div>
       ),
@@ -394,7 +394,7 @@ export const SystemHealthView: React.FC<SystemHealthViewProps> = ({
                 href={`https://wa.me/${waNumber}?text=${encodeURIComponent(waMessage)}`}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#EA580C] text-white text-[11px] font-bold hover:bg-[#C2410C] transition-colors shadow-xs"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#0A0A0A] text-white text-[11px] font-bold hover:bg-[#262626] transition-colors shadow-xs"
                 title="Send WhatsApp Health & Support Message"
               >
                 <MessageCircle className="w-3 h-3" />
@@ -404,7 +404,7 @@ export const SystemHealthView: React.FC<SystemHealthViewProps> = ({
             {cleanPhone.length >= 10 && (
               <a
                 href={`tel:${cleanPhone}`}
-                className="p-1 rounded-md bg-[#FFEDD5] hover:bg-[#EA580C] hover:text-white text-black transition-colors"
+                className="p-1 rounded-md bg-[#F4F4F5] hover:bg-[#0A0A0A] hover:text-white text-black transition-colors"
                 title="Call Shop"
               >
                 <Phone className="w-3.5 h-3.5" />
@@ -420,7 +420,7 @@ export const SystemHealthView: React.FC<SystemHealthViewProps> = ({
       render: (item) => (
         <button
           onClick={() => onSelectShop && onSelectShop(item.shop)}
-          className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold rounded-lg bg-[#FFEDD5] text-black hover:bg-[#EA580C] hover:text-white transition-colors"
+          className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold rounded-lg bg-[#F4F4F5] text-black hover:bg-[#0A0A0A] hover:text-white transition-colors"
         >
           <span>Inspect</span>
           <ArrowRight className="w-3 h-3" />
@@ -469,7 +469,7 @@ export const SystemHealthView: React.FC<SystemHealthViewProps> = ({
           >
             <span
               className={`w-1.5 h-1.5 rounded-full ${
-                isOp ? 'bg-[#D4621A]' : isDegraded ? 'bg-black/50' : 'bg-black'
+                isOp ? 'bg-[#0A0A0A]' : isDegraded ? 'bg-black/50' : 'bg-black'
               }`}
             />
             <span>{r.status || 'unknown'}</span>
@@ -520,14 +520,14 @@ export const SystemHealthView: React.FC<SystemHealthViewProps> = ({
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="p-2 rounded-xl bg-[#D4621A] text-white shadow-xs">
+          <div className="p-2 rounded-xl bg-[#0A0A0A] text-white shadow-xs">
             <Activity className="w-5 h-5" />
           </div>
           <div>
-            <h1 className="text-xl font-bold tracking-tight text-slate-900">
+            <h1 className="text-xl font-bold tracking-tight text-neutral-900">
               Shop Health &amp; Diagnostics
             </h1>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-xs text-neutral-500 mt-0.5">
               Live tracking matrix measuring performance across {totalShops} registered shop locations.
             </p>
           </div>
@@ -558,7 +558,7 @@ export const SystemHealthView: React.FC<SystemHealthViewProps> = ({
               onRefresh?.();
             }}
             disabled={isChecking}
-            className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:text-slate-900 hover:border-slate-300 transition-colors disabled:opacity-50 shadow-xs cursor-pointer"
+            className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-neutral-200 bg-white text-xs font-semibold text-neutral-700 hover:text-neutral-900 hover:border-neutral-300 transition-colors disabled:opacity-50 shadow-xs cursor-pointer"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isChecking ? 'animate-spin' : ''}`} />
             <span>Re-evaluate</span>
@@ -603,13 +603,13 @@ export const SystemHealthView: React.FC<SystemHealthViewProps> = ({
       </div>
 
       {/* Navigation Tabs */}
-      <div className="flex items-center gap-1.5 border-b border-slate-200 pb-2 overflow-x-auto text-xs">
+      <div className="flex items-center gap-1.5 border-b border-neutral-200 pb-2 overflow-x-auto text-xs">
         <button
           onClick={() => setActiveTab('shop_health')}
           className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap cursor-pointer ${
             activeTab === 'shop_health'
-              ? 'bg-[#EA580C] text-white shadow-xs font-bold'
-              : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+              ? 'bg-[#0A0A0A] text-white shadow-xs font-bold'
+              : 'text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100'
           }`}
         >
           <Building2 className="w-3.5 h-3.5" />
@@ -620,8 +620,8 @@ export const SystemHealthView: React.FC<SystemHealthViewProps> = ({
           onClick={() => setActiveTab('components')}
           className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap cursor-pointer ${
             activeTab === 'components'
-              ? 'bg-[#EA580C] text-white shadow-xs font-bold'
-              : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+              ? 'bg-[#0A0A0A] text-white shadow-xs font-bold'
+              : 'text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100'
           }`}
         >
           <Server className="w-3.5 h-3.5" />
@@ -632,8 +632,8 @@ export const SystemHealthView: React.FC<SystemHealthViewProps> = ({
           onClick={() => setActiveTab('logs')}
           className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap cursor-pointer ${
             activeTab === 'logs'
-              ? 'bg-[#EA580C] text-white shadow-xs font-bold'
-              : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+              ? 'bg-[#0A0A0A] text-white shadow-xs font-bold'
+              : 'text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100'
           }`}
         >
           <Terminal className="w-3.5 h-3.5" />
@@ -646,9 +646,9 @@ export const SystemHealthView: React.FC<SystemHealthViewProps> = ({
         <div className="space-y-4">
           {/* Filter Toolbar: City, Health Level, Exact Date, Presets */}
           <div className="panel space-y-3.5">
-            <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
-              <div className="flex items-center gap-2 text-xs font-semibold text-slate-800">
-                <Filter className="w-3.5 h-3.5 text-[#EA580C]" />
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-neutral-100">
+              <div className="flex items-center gap-2 text-xs font-semibold text-neutral-800">
+                <Filter className="w-3.5 h-3.5 text-[#0A0A0A]" />
                 <span>Filter Shops by Region &amp; Performance</span>
               </div>
 
@@ -669,31 +669,31 @@ export const SystemHealthView: React.FC<SystemHealthViewProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
               {/* 1. Search */}
               <div>
-                <label className="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1">
+                <label className="block text-[11px] font-semibold text-neutral-500 uppercase tracking-wider mb-1">
                   Search Shop
                 </label>
                 <div className="relative">
-                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+                  <Search className="w-3.5 h-3.5 text-neutral-400 absolute left-3 top-2.5" />
                   <input
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Name, city, phone..."
-                    className="w-full pl-9 pr-3 py-1.5 text-xs rounded-lg border border-slate-200 bg-slate-50/70 text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#D4621A] focus:bg-white transition-all"
+                    className="w-full pl-9 pr-3 py-1.5 text-xs rounded-lg border border-neutral-200 bg-neutral-50/70 text-neutral-900 placeholder-slate-400 focus:outline-none focus:border-[#0A0A0A] focus:bg-white transition-all"
                   />
                 </div>
               </div>
 
               {/* 2. City Filter (e.g. Coimbatore) */}
               <div>
-                <label className="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1 flex items-center gap-1">
-                  <MapPin className="w-3 h-3 text-[#D4621A]" />
+                <label className="block text-[11px] font-semibold text-neutral-500 uppercase tracking-wider mb-1 flex items-center gap-1">
+                  <MapPin className="w-3 h-3 text-[#0A0A0A]" />
                   <span>City / Region (e.g. Coimbatore)</span>
                 </label>
                 <select
                   value={cityFilter}
                   onChange={(e) => setCityFilter(e.target.value)}
-                  className="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-200 bg-slate-50/70 text-slate-900 focus:outline-none focus:border-[#D4621A] transition-all"
+                  className="w-full px-3 py-1.5 text-xs rounded-lg border border-neutral-200 bg-neutral-50/70 text-neutral-900 focus:outline-none focus:border-[#0A0A0A] transition-all"
                 >
                   <option value="all">All Cities ({uniqueCities.length})</option>
                   {uniqueCities.map((c) => (
@@ -706,14 +706,14 @@ export const SystemHealthView: React.FC<SystemHealthViewProps> = ({
 
               {/* 3. Health Level Filter */}
               <div>
-                <label className="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1 flex items-center gap-1">
-                  <Activity className="w-3 h-3 text-[#D4621A]" />
+                <label className="block text-[11px] font-semibold text-neutral-500 uppercase tracking-wider mb-1 flex items-center gap-1">
+                  <Activity className="w-3 h-3 text-[#0A0A0A]" />
                   <span>Health Classification</span>
                 </label>
                 <select
                   value={healthStatusFilter}
                   onChange={(e) => setHealthStatusFilter(e.target.value as any)}
-                  className="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-200 bg-slate-50/70 text-slate-900 focus:outline-none focus:border-[#D4621A] transition-all"
+                  className="w-full px-3 py-1.5 text-xs rounded-lg border border-neutral-200 bg-neutral-50/70 text-neutral-900 focus:outline-none focus:border-[#0A0A0A] transition-all"
                 >
                   <option value="all">All Health Tiers</option>
                   <option value="thriving">Thriving &amp; Active (&gt;65%)</option>
@@ -724,8 +724,8 @@ export const SystemHealthView: React.FC<SystemHealthViewProps> = ({
 
               {/* 4. Exact Registration Date */}
               <div>
-                <label className="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1 flex items-center gap-1">
-                  <Calendar className="w-3 h-3 text-[#D4621A]" />
+                <label className="block text-[11px] font-semibold text-neutral-500 uppercase tracking-wider mb-1 flex items-center gap-1">
+                  <Calendar className="w-3 h-3 text-[#0A0A0A]" />
                   <span>Exact Registration Date</span>
                 </label>
                 <input
@@ -735,20 +735,20 @@ export const SystemHealthView: React.FC<SystemHealthViewProps> = ({
                     setExactDate(e.target.value);
                     setDatePreset('all');
                   }}
-                  className="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-200 bg-slate-50/70 text-slate-900 focus:outline-none focus:border-[#D4621A] transition-all"
+                  className="w-full px-3 py-1.5 text-xs rounded-lg border border-neutral-200 bg-neutral-50/70 text-neutral-900 focus:outline-none focus:border-[#0A0A0A] transition-all"
                 />
               </div>
             </div>
 
             {/* Clear Filters */}
             {isAnyFilterActive && (
-              <div className="flex items-center justify-between pt-2 text-xs border-t border-slate-100">
-                <span className="text-slate-500 font-medium">
-                  Showing <span className="font-semibold text-slate-900">{filteredShopHealth.length}</span> matching shop health entries
+              <div className="flex items-center justify-between pt-2 text-xs border-t border-neutral-100">
+                <span className="text-neutral-500 font-medium">
+                  Showing <span className="font-semibold text-neutral-900">{filteredShopHealth.length}</span> matching shop health entries
                 </span>
                 <button
                   onClick={resetFilters}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 text-xs rounded-md bg-slate-100 text-slate-700 hover:bg-slate-200 font-medium transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 text-xs rounded-md bg-neutral-100 text-neutral-700 hover:bg-neutral-200 font-medium transition-colors cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" />
                   <span>Clear All Filters</span>
@@ -778,7 +778,7 @@ export const SystemHealthView: React.FC<SystemHealthViewProps> = ({
           {/* Infrastructure Banner */}
           <div className="p-4 rounded-2xl border border-neutral-200 bg-white shadow-xs flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <div className="p-2 rounded-xl bg-[#EA580C] text-white shadow-xs">
+              <div className="p-2 rounded-xl bg-[#0A0A0A] text-white shadow-xs">
                 <Wifi className="w-4 h-4" />
               </div>
               <div>
@@ -838,10 +838,10 @@ export const SystemHealthView: React.FC<SystemHealthViewProps> = ({
                     <span
                       className={`px-1.5 py-0.5 rounded text-[10px] font-bold uppercase ${
                         log.level === 'error'
-                          ? 'bg-[#D4621A] text-white border border-[#D4621A]'
+                          ? 'bg-[#0A0A0A] text-white border border-[#0A0A0A]'
                           : log.level === 'warn'
-                          ? 'bg-[#D4621A]/15 text-[#D4621A] border border-[#D4621A]/30'
-                          : 'bg-[#D4621A]/10 text-black'
+                          ? 'bg-[#0A0A0A]/15 text-[#0A0A0A] border border-[#0A0A0A]/30'
+                          : 'bg-[#0A0A0A]/10 text-black'
                       }`}
                     >
                       {log.level}

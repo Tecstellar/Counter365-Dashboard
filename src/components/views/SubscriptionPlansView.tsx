@@ -333,15 +333,15 @@ export function SubscriptionPlansView({
     switch (salon.status) {
       case 'pro_required':
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-red-100 text-red-800 border border-red-200">
-            <AlertTriangle className="w-3.5 h-3.5 text-red-600" />
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-neutral-100 text-neutral-950 border border-neutral-200">
+            <AlertTriangle className="w-3.5 h-3.5 text-neutral-800" />
             PRO REQUIRED (100+)
           </span>
         );
       case 'nearing_limit':
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-amber-100 text-amber-800 border border-amber-200">
-            <Clock className="w-3.5 h-3.5 text-amber-700" />
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-neutral-100 text-neutral-950 border border-neutral-200">
+            <Clock className="w-3.5 h-3.5 text-neutral-950" />
             NEARING 100 LIMIT
           </span>
         );
@@ -353,7 +353,7 @@ export function SubscriptionPlansView({
             ? (salon.daysActive < 30 ? 'PRO 6M (₹2,999)' : 'PRO 6M (₹5,499)')
             : (salon.daysActive < 30 ? 'PRO 1Y (₹4,999)' : 'PRO 1Y (₹9,999)');
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-[#D4621A] text-white border border-teal-700 shadow-xs">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-[#0A0A0A] text-white border border-neutral-900 shadow-xs">
             <Crown className="w-3.5 h-3.5 text-white fill-white" />
             {planName}
           </span>
@@ -361,8 +361,8 @@ export function SubscriptionPlansView({
       case 'free_active':
       default:
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-slate-100 text-slate-800 border border-slate-200">
-            <CheckCircle2 className="w-3.5 h-3.5 text-[#D4621A]" />
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-neutral-100 text-neutral-800 border border-neutral-200">
+            <CheckCircle2 className="w-3.5 h-3.5 text-[#0A0A0A]" />
             FREE TIER ACTIVE
           </span>
         );
@@ -374,13 +374,13 @@ export function SubscriptionPlansView({
       {/* Header & Controls */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-1">
         <div>
-          <span className="text-[10px] font-bold uppercase tracking-wider text-[#D4621A] block font-mono">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-[#0A0A0A] block font-mono">
             SHOP BILLING LIMITS
           </span>
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 mt-0.5">
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-neutral-900 mt-0.5">
             Subscription &amp; Free Sales Quota
           </h1>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="text-xs text-neutral-500 mt-0.5">
             Track shop sales quota usage (100 free sales limit) and verified subscription status
           </p>
         </div>
@@ -446,22 +446,22 @@ export function SubscriptionPlansView({
       </div>
 
       {/* Filter and Control Bar */}
-      <div className="bg-white rounded-xl border border-slate-200/90 p-4 space-y-3 shadow-2xs">
+      <div className="bg-white rounded-xl border border-neutral-200/90 p-4 space-y-3 shadow-2xs">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
           {/* Search Box */}
           <div className="relative flex-1 max-w-md">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-neutral-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search by shop name, city, or phone..."
-              className="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-900 focus:outline-none focus:border-[#D4621A] transition-all"
+              className="w-full pl-9 pr-4 py-2 bg-neutral-50 border border-neutral-200 rounded-xl text-xs font-medium text-neutral-900 focus:outline-none focus:border-[#0A0A0A] transition-all"
             />
             {searchQuery && (
               <button
                 onClick={() => setSearchQuery('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-900"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-900"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -471,12 +471,12 @@ export function SubscriptionPlansView({
           {/* Filter Dropdowns */}
           <div className="flex flex-wrap items-center gap-2">
             {/* Status Filter */}
-            <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs">
-              <Filter className="w-3.5 h-3.5 text-slate-400" />
+            <div className="flex items-center gap-1.5 bg-neutral-50 border border-neutral-200 rounded-xl px-2.5 py-1.5 text-xs">
+              <Filter className="w-3.5 h-3.5 text-neutral-400" />
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="bg-transparent text-xs font-bold text-slate-800 focus:outline-none cursor-pointer"
+                className="bg-transparent text-xs font-bold text-neutral-800 focus:outline-none cursor-pointer"
               >
                 <option value="all">All Quota Statuses ({quotaSummaries.length})</option>
                 <option value="free_active">Free Tier Active (&lt; 50) ({freeActiveCount})</option>
@@ -487,12 +487,12 @@ export function SubscriptionPlansView({
             </div>
 
             {/* City Filter */}
-            <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs">
-              <Building2 className="w-3.5 h-3.5 text-slate-400" />
+            <div className="flex items-center gap-1.5 bg-neutral-50 border border-neutral-200 rounded-xl px-2.5 py-1.5 text-xs">
+              <Building2 className="w-3.5 h-3.5 text-neutral-400" />
               <select
                 value={cityFilter}
                 onChange={(e) => setCityFilter(e.target.value)}
-                className="bg-transparent text-xs font-bold text-slate-800 focus:outline-none cursor-pointer"
+                className="bg-transparent text-xs font-bold text-neutral-800 focus:outline-none cursor-pointer"
               >
                 <option value="all">All Cities</option>
                 {uniqueCities.map((city) => (
@@ -504,12 +504,12 @@ export function SubscriptionPlansView({
             </div>
 
             {/* Sort Options */}
-            <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs">
-              <span className="text-slate-400 font-medium">Sort:</span>
+            <div className="flex items-center gap-1.5 bg-neutral-50 border border-neutral-200 rounded-xl px-2.5 py-1.5 text-xs">
+              <span className="text-neutral-400 font-medium">Sort:</span>
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as any)}
-                className="bg-transparent text-xs font-bold text-slate-800 focus:outline-none cursor-pointer"
+                className="bg-transparent text-xs font-bold text-neutral-800 focus:outline-none cursor-pointer"
               >
                 <option value="sales_desc">Most Sales Completed</option>
                 <option value="remaining_asc">Fewest Sales Left (Closest to 100)</option>
@@ -522,14 +522,14 @@ export function SubscriptionPlansView({
         </div>
 
         {/* Status Pills Quick Filter */}
-        <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100 text-xs">
-          <span className="text-[11px] font-semibold uppercase text-slate-400 mr-1 font-mono">Quick View:</span>
+        <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-neutral-100 text-xs">
+          <span className="text-[11px] font-semibold uppercase text-neutral-400 mr-1 font-mono">Quick View:</span>
           <button
             onClick={() => setStatusFilter('all')}
             className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
               statusFilter === 'all'
-                ? 'bg-[#EA580C] text-white shadow-xs border border-[#C2410C]'
-                : 'bg-white text-black border border-[#EA580C]/30 hover:bg-[#FFEDD5] hover:border-[#EA580C]'
+                ? 'bg-[#0A0A0A] text-white shadow-xs border border-[#262626]'
+                : 'bg-white text-black border border-[#0A0A0A]/30 hover:bg-[#F4F4F5] hover:border-[#0A0A0A]'
             }`}
           >
             All Shops ({quotaSummaries.length})
@@ -538,8 +538,8 @@ export function SubscriptionPlansView({
             onClick={() => setStatusFilter('nearing_limit')}
             className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
               statusFilter === 'nearing_limit'
-                ? 'bg-[#EA580C] text-white shadow-xs border border-[#C2410C]'
-                : 'bg-white text-black border border-[#EA580C]/30 hover:bg-[#FFEDD5] hover:border-[#EA580C]'
+                ? 'bg-[#0A0A0A] text-white shadow-xs border border-[#262626]'
+                : 'bg-white text-black border border-[#0A0A0A]/30 hover:bg-[#F4F4F5] hover:border-[#0A0A0A]'
             }`}
           >
             <Clock className="w-3.5 h-3.5" />
@@ -549,8 +549,8 @@ export function SubscriptionPlansView({
             onClick={() => setStatusFilter('free_active')}
             className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
               statusFilter === 'free_active'
-                ? 'bg-[#EA580C] text-white shadow-xs border border-[#C2410C]'
-                : 'bg-white text-black border border-[#EA580C]/30 hover:bg-[#FFEDD5] hover:border-[#EA580C]'
+                ? 'bg-[#0A0A0A] text-white shadow-xs border border-[#262626]'
+                : 'bg-white text-black border border-[#0A0A0A]/30 hover:bg-[#F4F4F5] hover:border-[#0A0A0A]'
             }`}
           >
             <CheckCircle2 className="w-3.5 h-3.5" />
@@ -560,8 +560,8 @@ export function SubscriptionPlansView({
             onClick={() => setStatusFilter('pro_required')}
             className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
               statusFilter === 'pro_required'
-                ? 'bg-[#EA580C] text-white shadow-xs border border-[#C2410C]'
-                : 'bg-white text-black border border-[#EA580C]/30 hover:bg-[#FFEDD5] hover:border-[#EA580C]'
+                ? 'bg-[#0A0A0A] text-white shadow-xs border border-[#262626]'
+                : 'bg-white text-black border border-[#0A0A0A]/30 hover:bg-[#F4F4F5] hover:border-[#0A0A0A]'
             }`}
           >
             <AlertTriangle className="w-3.5 h-3.5" />
@@ -572,8 +572,8 @@ export function SubscriptionPlansView({
               onClick={() => setStatusFilter('upgraded')}
               className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
                 statusFilter === 'upgraded'
-                  ? 'bg-[#D4621A] text-white shadow-xs'
-                  : 'bg-[#F8F3F0] text-[#D4621A] hover:bg-[#D4621A]/10'
+                  ? 'bg-[#0A0A0A] text-white shadow-xs'
+                  : 'bg-[#FAFAFA] text-[#0A0A0A] hover:bg-[#0A0A0A]/10'
               }`}
             >
               <Crown className="w-3.5 h-3.5" />
@@ -584,19 +584,19 @@ export function SubscriptionPlansView({
       </div>
 
       {/* Main Quota Table */}
-      <div className="bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden">
-        <div className="p-4 sm:p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/50">
+      <div className="bg-white rounded-xl border border-neutral-200/90 shadow-2xs overflow-hidden">
+        <div className="p-4 sm:p-5 border-b border-neutral-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-neutral-50/50">
           <div>
-            <h2 className="text-base font-extrabold text-slate-900">
+            <h2 className="text-base font-extrabold text-neutral-900">
               Shop 100 Free Sales Quota Ledger
             </h2>
-            <p className="text-slate-500 text-xs">
+            <p className="text-neutral-500 text-xs">
               Showing {filteredSummaries.length} of {quotaSummaries.length} registered shops with live sales counts.
             </p>
           </div>
           <div className="flex items-center gap-2.5 flex-wrap">
             <SubscriptionBadgeLegend />
-            <div className="text-xs text-slate-600 font-mono bg-white px-3 py-1.5 rounded-lg border border-slate-200">
+            <div className="text-xs text-neutral-600 font-mono bg-white px-3 py-1.5 rounded-lg border border-neutral-200">
               Rule: <strong>100 Free Invoices</strong> since Registration Date
             </div>
           </div>
@@ -604,7 +604,7 @@ export function SubscriptionPlansView({
 
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-slate-100/70 border-b border-slate-200 text-slate-600 uppercase text-[10px] font-extrabold tracking-wider font-mono">
+            <thead className="bg-neutral-100/70 border-b border-neutral-200 text-neutral-600 uppercase text-[10px] font-extrabold tracking-wider font-mono">
               <tr>
                 <SortableTh label="Shop & Location" sortKey="shop" sort={summarySort} onSort={(k, d) => setSummarySort((prev) => nextSortState(prev, k, d))} className="py-3 px-4" />
                 <SortableTh label="Registration Date" sortKey="registered" sort={summarySort} onSort={(k, d) => setSummarySort((prev) => nextSortState(prev, k, d))} defaultDir="desc" className="py-3 px-4" />
@@ -615,10 +615,10 @@ export function SubscriptionPlansView({
                 <th className="py-3 px-4 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 font-medium">
+            <tbody className="divide-y divide-neutral-100 font-medium">
               {sortedSummaries.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-slate-400">
+                  <td colSpan={7} className="py-12 text-center text-neutral-400">
                     No shops found matching your filter criteria.
                   </td>
                 </tr>
@@ -628,15 +628,15 @@ export function SubscriptionPlansView({
                   return (
                     <tr
                       key={salon.name}
-                      className="hover:bg-slate-50/80 transition-colors group"
+                      className="hover:bg-neutral-50/80 transition-colors group"
                     >
                       {/* Shop & Location */}
                       <td className="py-3.5 px-4">
-                        <div className="font-extrabold text-slate-900 text-sm flex items-center gap-1.5">
+                        <div className="font-extrabold text-neutral-900 text-sm flex items-center gap-1.5">
                           <span>{salon.name}</span>
                           <SubscriptionStatusIcon state={salon.subState} size="sm" />
                         </div>
-                        <div className="flex items-center gap-2 text-slate-500 text-[11px] mt-0.5">
+                        <div className="flex items-center gap-2 text-neutral-500 text-[11px] mt-0.5">
                           <span>{salon.city}</span>
                           <span>•</span>
                           <span className="font-mono">{salon.phone}</span>
@@ -645,47 +645,47 @@ export function SubscriptionPlansView({
 
                       {/* Registration Date */}
                       <td className="py-3.5 px-4">
-                        <div className="font-bold text-slate-900">{salon.registeredDateFormatted}</div>
-                        <div className="text-[11px] text-slate-500 flex items-center gap-1 mt-0.5">
-                          <Calendar className="w-3 h-3 text-slate-400" />
+                        <div className="font-bold text-neutral-900">{salon.registeredDateFormatted}</div>
+                        <div className="text-[11px] text-neutral-500 flex items-center gap-1 mt-0.5">
+                          <Calendar className="w-3 h-3 text-neutral-400" />
                           <span>{salon.daysActive} days active</span>
                         </div>
                       </td>
 
                       {/* Sales Done */}
                       <td className="py-3.5 px-4 text-center">
-                        <span className="font-mono text-base font-black text-slate-900">
+                        <span className="font-mono text-base font-black text-neutral-900">
                           {salon.salesDone}
                         </span>
-                        <div className="text-[10px] text-slate-400 uppercase font-bold">invoices</div>
+                        <div className="text-[10px] text-neutral-400 uppercase font-bold">invoices</div>
                       </td>
 
                       {/* Quota Progress Bar */}
                       <td className="py-3.5 px-4">
                         <div className="flex items-center justify-between text-[11px] font-mono mb-1">
-                          <span className="font-bold text-slate-700">{salon.salesDone} / 100</span>
+                          <span className="font-bold text-neutral-700">{salon.salesDone} / 100</span>
                           <span
                             className={`font-black ${
                               salon.quotaPercentage >= 100
-                                ? 'text-red-600'
+                                ? 'text-neutral-800'
                                 : salon.quotaPercentage >= 50
-                                ? 'text-amber-600'
-                                : 'text-[#D4621A]'
+                                ? 'text-neutral-800'
+                                : 'text-[#0A0A0A]'
                             }`}
                           >
                             {salon.quotaPercentage}%
                           </span>
                         </div>
-                        <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+                        <div className="w-full h-2 rounded-full bg-neutral-100 overflow-hidden">
                           <div
                             className={`h-full rounded-full transition-all duration-300 ${
                               salon.status === 'upgraded'
-                                ? 'bg-[#D4621A]'
+                                ? 'bg-[#0A0A0A]'
                                 : salon.quotaPercentage >= 100
-                                ? 'bg-red-600'
+                                ? 'bg-neutral-950'
                                 : salon.quotaPercentage >= 50
-                                ? 'bg-amber-500'
-                                : 'bg-[#D4621A]'
+                                ? '-900'
+                                : 'bg-[#0A0A0A]'
                             }`}
                             style={{ width: `${Math.min(100, salon.quotaPercentage)}%` }}
                           />
@@ -696,7 +696,7 @@ export function SubscriptionPlansView({
                       <td className="py-3.5 px-4 text-center">
                         <span
                           className={`font-mono text-sm font-bold ${
-                            salon.salesRemaining === 0 ? 'text-red-600' : 'text-slate-700'
+                            salon.salesRemaining === 0 ? 'text-neutral-800' : 'text-neutral-700'
                           }`}
                         >
                           {salon.status === 'upgraded' ? 'Unlimited' : salon.salesRemaining}
@@ -714,14 +714,14 @@ export function SubscriptionPlansView({
                           <button
                             onClick={() => handleCopyReminder(salon)}
                             title="Copy Pro upgrade reminder text for WhatsApp / SMS"
-                            className="p-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 transition-colors cursor-pointer"
+                            className="p-1.5 rounded-lg border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 transition-colors cursor-pointer"
                           >
                             <Copy className="w-3.5 h-3.5" />
                           </button>
 
                           <button
                             onClick={() => setSelectedSalonBills(salon)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white text-[11px] font-bold shadow-2xs transition-colors cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#0A0A0A] hover:bg-[#262626] text-white text-[11px] font-bold shadow-2xs transition-colors cursor-pointer"
                           >
                             <span>Bills ({salon.salesDone})</span>
                             <ChevronRight className="w-3 h-3" />
@@ -740,21 +740,21 @@ export function SubscriptionPlansView({
       {/* Drilldown Modal: Bills for Selected Shop */}
       {selectedSalonBills && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in duration-150">
-          <div className="bg-[#F8F3F0] rounded-2xl max-w-4xl w-full max-h-[85vh] shadow-2xl border border-slate-300 p-6 flex flex-col">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-200">
+          <div className="bg-[#FAFAFA] rounded-2xl max-w-4xl w-full max-h-[85vh] shadow-2xl border border-neutral-300 p-6 flex flex-col">
+            <div className="flex items-center justify-between pb-3 border-b border-neutral-200">
               <div>
-                <h3 className="text-base font-bold text-slate-900 flex items-center gap-1.5">
+                <h3 className="text-base font-bold text-neutral-900 flex items-center gap-1.5">
                   <span>Bills for {selectedSalonBills.name}</span>
                   <SubscriptionStatusIcon state={selectedSalonBills.subState} size="sm" />
                   <span>({currentModalBills.length})</span>
                 </h3>
-                <p className="text-xs text-slate-500 mt-0.5">
+                <p className="text-xs text-neutral-500 mt-0.5">
                   Verified invoices contributing to the 100 free sales limit
                 </p>
               </div>
               <button
                 onClick={() => setSelectedSalonBills(null)}
-                className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-200 transition-colors cursor-pointer"
+                className="p-1.5 rounded-lg text-neutral-500 hover:text-neutral-900 hover:bg-neutral-200 transition-colors cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -763,7 +763,7 @@ export function SubscriptionPlansView({
             <div className="overflow-x-auto flex-1 mt-4">
               <table className="w-full text-xs text-left">
                 <thead>
-                  <tr className="border-b border-slate-200 text-[10px] font-bold uppercase tracking-wider text-slate-700 bg-slate-100/70 font-mono">
+                  <tr className="border-b border-neutral-200 text-[10px] font-bold uppercase tracking-wider text-neutral-700 bg-neutral-100/70 font-mono">
                     <SortableTh label="INVOICE #" sortKey="invoice" sort={modalBillsSort} onSort={(k, d) => setModalBillsSort((prev) => nextSortState(prev, k, d))} className="py-2.5 px-3" />
                     <SortableTh label="DATE" sortKey="date" sort={modalBillsSort} onSort={(k, d) => setModalBillsSort((prev) => nextSortState(prev, k, d))} defaultDir="desc" className="py-2.5 px-3" />
                     <SortableTh label="CUSTOMER" sortKey="customer" sort={modalBillsSort} onSort={(k, d) => setModalBillsSort((prev) => nextSortState(prev, k, d))} className="py-2.5 px-3" />
@@ -771,23 +771,23 @@ export function SubscriptionPlansView({
                     <SortableTh label="STATUS" sortKey="status" sort={modalBillsSort} onSort={(k, d) => setModalBillsSort((prev) => nextSortState(prev, k, d))} align="center" className="py-2.5 px-3" />
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-neutral-100">
                   {sortedModalBills.map((b) => (
-                    <tr key={b.id} className="hover:bg-[#F8F3F0]/20">
-                      <td className="py-2 px-3 font-mono font-bold text-slate-900">
+                    <tr key={b.id} className="hover:bg-[#FAFAFA]/20">
+                      <td className="py-2 px-3 font-mono font-bold text-neutral-900">
                         {b.bill_number || b.id.slice(0, 8)}
                       </td>
-                      <td className="py-2 px-3 font-mono text-slate-600">
+                      <td className="py-2 px-3 font-mono text-neutral-600">
                         {formatDate(b.created_at || b.completed_at)}
                       </td>
-                      <td className="py-2 px-3 text-slate-800">
+                      <td className="py-2 px-3 text-neutral-800">
                         {b.customer_name || 'Walk-in'}
                       </td>
-                      <td className="py-2 px-3 text-right font-mono font-bold text-slate-900">
+                      <td className="py-2 px-3 text-right font-mono font-bold text-neutral-900">
                         ₹{Number(b.total_amount || 0).toLocaleString()}
                       </td>
                       <td className="py-2 px-3 text-center font-mono">
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-slate-100 text-slate-700">
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-neutral-100 text-neutral-700">
                           {b.status || 'completed'}
                         </span>
                       </td>
@@ -797,10 +797,10 @@ export function SubscriptionPlansView({
               </table>
             </div>
 
-            <div className="pt-3 border-t border-slate-200 flex items-center justify-end">
+            <div className="pt-3 border-t border-neutral-200 flex items-center justify-end">
               <button
                 onClick={() => setSelectedSalonBills(null)}
-                className="px-4 py-1.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 rounded-lg text-xs font-semibold cursor-pointer"
+                className="px-4 py-1.5 bg-white hover:bg-neutral-100 text-neutral-700 border border-neutral-300 rounded-lg text-xs font-semibold cursor-pointer"
               >
                 Close
               </button>

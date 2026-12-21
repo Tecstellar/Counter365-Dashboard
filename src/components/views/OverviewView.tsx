@@ -674,10 +674,10 @@ export function OverviewView({
       {/* 1. Header Title */}
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div className="flex items-center gap-2.5">
-          <h2 className="text-[20px] sm:text-[22px] font-bold text-slate-900 m-0 tracking-tight">
+          <h2 className="text-[20px] sm:text-[22px] font-bold text-neutral-900 m-0 tracking-tight">
             Overview &amp; Shops Directory
           </h2>
-          <Tag color="orange" style={{ margin: 0, fontWeight: 700, fontSize: 12 }}>
+          <Tag style={{ margin: 0, fontWeight: 700, fontSize: 12 }}>
             {totalRegistered} Registered Shops
           </Tag>
         </div>
@@ -689,8 +689,8 @@ export function OverviewView({
           onClick={() => handlePillClick('all')}
           className={`px-3 py-1.5 rounded-full text-[12px] transition-all cursor-pointer border ${
             activeFilter === 'all'
-              ? 'bg-[#EA580C] text-white border-[#EA580C] shadow-xs font-bold'
-              : 'bg-white border-[#EA580C]/30 text-black hover:bg-[#FFEDD5] hover:border-[#EA580C] font-bold shadow-2xs'
+              ? 'bg-[#0A0A0A] text-white border-[#0A0A0A] shadow-xs font-bold'
+              : 'bg-white border-[#0A0A0A]/30 text-black hover:bg-[#F4F4F5] hover:border-[#0A0A0A] font-bold shadow-2xs'
           }`}
           title="Show all registered shops"
         >
@@ -701,8 +701,8 @@ export function OverviewView({
           onClick={() => handlePillClick('active')}
           className={`px-3 py-1.5 rounded-full text-[12px] transition-all cursor-pointer border inline-flex items-center gap-1.5 ${
             activeFilter === 'active'
-              ? 'bg-[#EA580C] text-white border-[#EA580C] shadow-xs font-bold'
-              : 'bg-white border-[#EA580C]/30 text-black hover:bg-[#FFEDD5] hover:border-[#EA580C] font-bold shadow-2xs'
+              ? 'bg-[#0A0A0A] text-white border-[#0A0A0A] shadow-xs font-bold'
+              : 'bg-white border-[#0A0A0A]/30 text-black hover:bg-[#F4F4F5] hover:border-[#0A0A0A] font-bold shadow-2xs'
           }`}
           title="Filter active shops"
         >
@@ -715,8 +715,8 @@ export function OverviewView({
           onClick={() => handlePillClick('inactive')}
           className={`px-3 py-1.5 rounded-full text-[12px] transition-all cursor-pointer border inline-flex items-center gap-1.5 ${
             activeFilter === 'inactive'
-              ? 'bg-[#EA580C] text-white border-[#EA580C] shadow-xs font-bold'
-              : 'bg-white border-[#EA580C]/30 text-black hover:bg-[#FFEDD5] hover:border-[#EA580C] font-bold shadow-2xs'
+              ? 'bg-[#0A0A0A] text-white border-[#0A0A0A] shadow-xs font-bold'
+              : 'bg-white border-[#0A0A0A]/30 text-black hover:bg-[#F4F4F5] hover:border-[#0A0A0A] font-bold shadow-2xs'
           }`}
           title="Filter inactive shops"
         >
@@ -729,8 +729,8 @@ export function OverviewView({
           onClick={() => handlePillClick('free_plan')}
           className={`px-3 py-1.5 rounded-full text-[12px] transition-all cursor-pointer border ${
             activeFilter === 'free_plan'
-              ? 'bg-[#EA580C] text-white border-[#EA580C] shadow-xs font-bold'
-              : 'bg-white border-[#EA580C]/30 text-black hover:bg-[#FFEDD5] hover:border-[#EA580C] font-bold shadow-2xs'
+              ? 'bg-[#0A0A0A] text-white border-[#0A0A0A] shadow-xs font-bold'
+              : 'bg-white border-[#0A0A0A]/30 text-black hover:bg-[#F4F4F5] hover:border-[#0A0A0A] font-bold shadow-2xs'
           }`}
           title="Filter free plan shops (100 free sales allowance)"
         >
@@ -741,8 +741,8 @@ export function OverviewView({
           onClick={() => handlePillClick('pro_plan')}
           className={`px-3 py-1.5 rounded-full text-[12px] transition-all cursor-pointer border ${
             activeFilter === 'pro_plan'
-              ? 'bg-[#EA580C] text-white border-[#EA580C] shadow-xs font-bold'
-              : 'bg-white border-[#EA580C]/30 text-black hover:bg-[#FFEDD5] hover:border-[#EA580C] font-bold shadow-2xs'
+              ? 'bg-[#0A0A0A] text-white border-[#0A0A0A] shadow-xs font-bold'
+              : 'bg-white border-[#0A0A0A]/30 text-black hover:bg-[#F4F4F5] hover:border-[#0A0A0A] font-bold shadow-2xs'
           }`}
           title="Filter Pro Plan subscribed shops"
         >
@@ -753,27 +753,27 @@ export function OverviewView({
           onClick={() => handlePillClick('positive')}
           className={`px-3 py-1.5 rounded-full text-[12px] transition-all cursor-pointer border ${
             activeFilter === 'positive'
-              ? 'bg-[#EA580C] text-white border-[#EA580C] shadow-xs font-bold'
-              : 'bg-white border-emerald-200 text-emerald-800 hover:bg-emerald-50 hover:border-emerald-400 font-bold shadow-2xs'
+              ? 'bg-[#0A0A0A] text-white border-[#0A0A0A] shadow-xs font-bold'
+              : 'bg-white border-neutral-200 text-neutral-950 hover:bg-neutral-100 hover:border-neutral-400 font-bold shadow-2xs'
           }`}
           title="Filter shops with positive response"
         >
-          Positive <strong className={`ml-1 font-mono tabular-nums ${activeFilter === 'positive' ? 'text-white' : 'text-emerald-700'}`}>{positivePct}%</strong>{' '}
-          <span className={`font-mono tabular-nums text-[11px] ${activeFilter === 'positive' ? 'text-white/90' : 'text-emerald-700/80'}`}>({totalPositive.toLocaleString()})</span>
+          Positive <strong className={`ml-1 font-mono tabular-nums ${activeFilter === 'positive' ? 'text-white' : 'text-neutral-950'}`}>{positivePct}%</strong>{' '}
+          <span className={`font-mono tabular-nums text-[11px] ${activeFilter === 'positive' ? 'text-white/90' : 'text-neutral-950/80'}`}>({totalPositive.toLocaleString()})</span>
         </button>
 
         <button
           onClick={() => handlePillClick('hot_deal')}
           className={`px-3 py-1.5 rounded-full text-[12px] transition-all cursor-pointer border inline-flex items-center gap-1 ${
             activeFilter === 'hot_deal'
-              ? 'bg-rose-600 text-white border-rose-600 shadow-xs font-bold'
-              : 'bg-white border-rose-300 text-rose-700 hover:bg-rose-50 hover:border-rose-500 font-bold shadow-2xs'
+              ? 'bg-neutral-950 text-white border-neutral-900 shadow-xs font-bold'
+              : 'bg-white border-neutral-300 text-neutral-950 hover:bg-neutral-100 hover:-800 font-bold shadow-2xs'
           }`}
           title="Filter persons marked under Hot Deal"
         >
           <Flame className="w-3.5 h-3.5" />
           <span>Hot Deal</span>
-          <strong className={`ml-0.5 font-mono tabular-nums ${activeFilter === 'hot_deal' ? 'text-white' : 'text-rose-700'}`}>
+          <strong className={`ml-0.5 font-mono tabular-nums ${activeFilter === 'hot_deal' ? 'text-white' : 'text-neutral-950'}`}>
             {totalHotDeal.toLocaleString()}
           </strong>
         </button>
@@ -782,21 +782,21 @@ export function OverviewView({
           onClick={() => handlePillClick('negative')}
           className={`px-3 py-1.5 rounded-full text-[12px] transition-all cursor-pointer border ${
             activeFilter === 'negative'
-              ? 'bg-rose-600 text-white border-rose-600 shadow-xs font-bold'
-              : 'bg-white border-rose-200 text-rose-800 hover:bg-rose-50 hover:border-rose-400 font-bold shadow-2xs'
+              ? 'bg-neutral-950 text-white border-neutral-900 shadow-xs font-bold'
+              : 'bg-white border-neutral-200 text-neutral-950 hover:bg-neutral-100 hover:border-neutral-400 font-bold shadow-2xs'
           }`}
           title="Filter shops with negative response"
         >
-          Negative <strong className={`ml-1 font-mono tabular-nums ${activeFilter === 'negative' ? 'text-white' : 'text-rose-700'}`}>{negativePct}%</strong>{' '}
-          <span className={`font-mono tabular-nums text-[11px] ${activeFilter === 'negative' ? 'text-white/90' : 'text-rose-700/80'}`}>({totalNegative.toLocaleString()})</span>
+          Negative <strong className={`ml-1 font-mono tabular-nums ${activeFilter === 'negative' ? 'text-white' : 'text-neutral-950'}`}>{negativePct}%</strong>{' '}
+          <span className={`font-mono tabular-nums text-[11px] ${activeFilter === 'negative' ? 'text-white/90' : 'text-neutral-950/80'}`}>({totalNegative.toLocaleString()})</span>
         </button>
 
         <button
           onClick={() => handlePillClick('responded')}
           className={`px-3 py-1.5 rounded-full text-[12px] transition-all cursor-pointer border ${
             activeFilter === 'responded'
-              ? 'bg-[#EA580C] text-white border-[#EA580C] shadow-xs font-bold'
-              : 'bg-white border-[#EA580C]/30 text-black hover:bg-[#FFEDD5] hover:border-[#EA580C] font-bold shadow-2xs'
+              ? 'bg-[#0A0A0A] text-white border-[#0A0A0A] shadow-xs font-bold'
+              : 'bg-white border-[#0A0A0A]/30 text-black hover:bg-[#F4F4F5] hover:border-[#0A0A0A] font-bold shadow-2xs'
           }`}
           title="Filter shops that responded (Positive or Negative)"
         >
@@ -807,8 +807,8 @@ export function OverviewView({
           onClick={() => handlePillClick('yet_to_call')}
           className={`px-3 py-1.5 rounded-full text-[12px] transition-all cursor-pointer border ${
             activeFilter === 'yet_to_call'
-              ? 'bg-[#EA580C] text-white border-[#EA580C] shadow-xs font-bold'
-              : 'bg-white border-[#EA580C]/30 text-black hover:bg-[#FFEDD5] hover:border-[#EA580C] font-bold shadow-2xs'
+              ? 'bg-[#0A0A0A] text-white border-[#0A0A0A] shadow-xs font-bold'
+              : 'bg-white border-[#0A0A0A]/30 text-black hover:bg-[#F4F4F5] hover:border-[#0A0A0A] font-bold shadow-2xs'
           }`}
           title="Filter shops yet to call"
         >
@@ -819,20 +819,20 @@ export function OverviewView({
           onClick={() => handlePillClick('no_response')}
           className={`px-3 py-1.5 rounded-full text-[12px] transition-all cursor-pointer border ${
             activeFilter === 'no_response'
-              ? 'bg-slate-800 text-white border-slate-800 shadow-xs font-bold'
-              : 'bg-white border-slate-300 text-slate-800 hover:bg-slate-100 hover:border-slate-500 font-bold shadow-2xs'
+              ? 'bg-neutral-800 text-white border-neutral-800 shadow-xs font-bold'
+              : 'bg-white border-neutral-300 text-neutral-800 hover:bg-neutral-100 hover:border-neutral-500 font-bold shadow-2xs'
           }`}
           title="Filter calls with no response / not answered / not reachable"
         >
-          No Response <strong className={`ml-1 font-mono tabular-nums ${activeFilter === 'no_response' ? 'text-white' : 'text-slate-900'}`}>{totalNoResponse.toLocaleString()}</strong>
+          No Response <strong className={`ml-1 font-mono tabular-nums ${activeFilter === 'no_response' ? 'text-white' : 'text-neutral-900'}`}>{totalNoResponse.toLocaleString()}</strong>
         </button>
 
         <button
           onClick={() => handlePillClick('follow_ups')}
           className={`px-3 py-1.5 rounded-full text-[12px] transition-all cursor-pointer border ${
             activeFilter === 'follow_ups'
-              ? 'bg-[#EA580C] text-white border-[#EA580C] shadow-xs font-bold'
-              : 'bg-white border-[#EA580C]/30 text-black hover:bg-[#FFEDD5] hover:border-[#EA580C] font-bold shadow-2xs'
+              ? 'bg-[#0A0A0A] text-white border-[#0A0A0A] shadow-xs font-bold'
+              : 'bg-white border-[#0A0A0A]/30 text-black hover:bg-[#F4F4F5] hover:border-[#0A0A0A] font-bold shadow-2xs'
           }`}
           title="Filter shops with scheduled follow-ups"
         >
@@ -843,8 +843,8 @@ export function OverviewView({
           onClick={() => handlePillClick('with_customers')}
           className={`px-3 py-1.5 rounded-full text-[12px] transition-all cursor-pointer border ${
             activeFilter === 'with_customers'
-              ? 'bg-[#EA580C] text-white border-[#EA580C] shadow-xs font-bold'
-              : 'bg-white border-[#EA580C]/30 text-black hover:bg-[#FFEDD5] hover:border-[#EA580C] font-bold shadow-2xs'
+              ? 'bg-[#0A0A0A] text-white border-[#0A0A0A] shadow-xs font-bold'
+              : 'bg-white border-[#0A0A0A]/30 text-black hover:bg-[#F4F4F5] hover:border-[#0A0A0A] font-bold shadow-2xs'
           }`}
           title="Filter shops with added customers"
         >
@@ -855,8 +855,8 @@ export function OverviewView({
           onClick={() => handlePillClick('with_bills')}
           className={`px-3 py-1.5 rounded-full text-[12px] transition-all cursor-pointer border ${
             activeFilter === 'with_bills'
-              ? 'bg-[#EA580C] text-white border-[#EA580C] shadow-xs font-bold'
-              : 'bg-white border-[#EA580C]/30 text-black hover:bg-[#FFEDD5] hover:border-[#EA580C] font-bold shadow-2xs'
+              ? 'bg-[#0A0A0A] text-white border-[#0A0A0A] shadow-xs font-bold'
+              : 'bg-white border-[#0A0A0A]/30 text-black hover:bg-[#F4F4F5] hover:border-[#0A0A0A] font-bold shadow-2xs'
           }`}
           title="Filter shops that have recorded bills"
         >
@@ -867,8 +867,8 @@ export function OverviewView({
           onClick={() => handlePillClick('zero_bills')}
           className={`px-3 py-1.5 rounded-full text-[12px] transition-all cursor-pointer border ${
             activeFilter === 'zero_bills'
-              ? 'bg-[#EA580C] text-white border-[#EA580C] shadow-xs font-bold'
-              : 'bg-white border-[#EA580C]/30 text-black hover:bg-[#FFEDD5] hover:border-[#EA580C] font-bold shadow-2xs'
+              ? 'bg-[#0A0A0A] text-white border-[#0A0A0A] shadow-xs font-bold'
+              : 'bg-white border-[#0A0A0A]/30 text-black hover:bg-[#F4F4F5] hover:border-[#0A0A0A] font-bold shadow-2xs'
           }`}
           title="Filter shops with zero transactions"
         >
@@ -879,8 +879,8 @@ export function OverviewView({
           onClick={() => handlePillClick('lt_10_bills')}
           className={`px-3 py-1.5 rounded-full text-[12px] transition-all cursor-pointer border ${
             activeFilter === 'lt_10_bills'
-              ? 'bg-[#EA580C] text-white border-[#EA580C] shadow-xs font-bold'
-              : 'bg-white border-[#EA580C]/30 text-black hover:bg-[#FFEDD5] hover:border-[#EA580C] font-bold shadow-2xs'
+              ? 'bg-[#0A0A0A] text-white border-[#0A0A0A] shadow-xs font-bold'
+              : 'bg-white border-[#0A0A0A]/30 text-black hover:bg-[#F4F4F5] hover:border-[#0A0A0A] font-bold shadow-2xs'
           }`}
           title="Filter shops with fewer than 10 bills"
         >
@@ -891,8 +891,8 @@ export function OverviewView({
           onClick={() => handlePillClick('near_limit')}
           className={`px-3 py-1.5 rounded-full text-[12px] transition-all cursor-pointer border ${
             activeFilter === 'near_limit'
-              ? 'bg-[#EA580C] text-white border-[#EA580C] shadow-xs font-bold'
-              : 'bg-white border-[#EA580C]/30 text-black hover:bg-[#FFEDD5] hover:border-[#EA580C] font-bold shadow-2xs'
+              ? 'bg-[#0A0A0A] text-white border-[#0A0A0A] shadow-xs font-bold'
+              : 'bg-white border-[#0A0A0A]/30 text-black hover:bg-[#F4F4F5] hover:border-[#0A0A0A] font-bold shadow-2xs'
           }`}
           title="Filter shops nearing 100 sales limit (>= 80 bills)"
         >
@@ -904,7 +904,7 @@ export function OverviewView({
       <Input
         allowClear
         size="middle"
-        prefix={<Search className="w-4 h-4 text-slate-400" />}
+        prefix={<Search className="w-4 h-4 text-neutral-400" />}
         placeholder="Search shop name, owner, phone, city, or ID..."
         value={searchQuery}
         onChange={(e) => setSearchQuery(e.target.value)}
@@ -960,7 +960,7 @@ export function OverviewView({
 
           <Button
             size="small"
-            icon={<Download className="w-3.5 h-3.5 text-[#EA580C]" />}
+            icon={<Download className="w-3.5 h-3.5 text-[#0A0A0A]" />}
             onClick={handleExportExcel}
           >
             Export Excel
@@ -984,8 +984,8 @@ export function OverviewView({
         </div>
 
         <div className="flex items-center gap-3 flex-wrap">
-          <div className="text-xs text-gray-500 font-medium">
-            Showing <strong className="text-gray-900 font-mono tabular-nums">{filteredShops.length}</strong> of <span className="font-mono tabular-nums">{totalRegistered}</span> shops
+          <div className="text-xs text-neutral-500 font-medium">
+            Showing <strong className="text-neutral-900 font-mono tabular-nums">{filteredShops.length}</strong> of <span className="font-mono tabular-nums">{totalRegistered}</span> shops
           </div>
         </div>
       </div>
@@ -995,128 +995,128 @@ export function OverviewView({
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="border-b border-slate-200/80 bg-slate-50/60 text-slate-500 text-[11.5px] font-medium">
+              <tr className="border-b border-neutral-200/80 bg-neutral-50/60 text-neutral-500 text-[11.5px] font-medium">
                 <th
                   onClick={() => handleSort('name')}
-                  className="py-2.5 px-3.5 cursor-pointer hover:text-slate-900 whitespace-nowrap font-medium"
+                  className="py-2.5 px-3.5 cursor-pointer hover:text-neutral-900 whitespace-nowrap font-medium"
                 >
                   <div className="flex items-center gap-1">
                     <span>Owner</span>
-                    {sortCol === 'name' ? (sortDirection === 'desc' ? <ArrowDown className="w-3 h-3 text-[#EA580C]" /> : <ArrowUp className="w-3 h-3 text-[#EA580C]" />) : null}
+                    {sortCol === 'name' ? (sortDirection === 'desc' ? <ArrowDown className="w-3 h-3 text-[#0A0A0A]" /> : <ArrowUp className="w-3 h-3 text-[#0A0A0A]" />) : null}
                   </div>
                 </th>
                 <th
                   onClick={() => handleSort('shop')}
-                  className="py-2.5 px-3.5 cursor-pointer hover:text-slate-900 whitespace-nowrap font-medium"
+                  className="py-2.5 px-3.5 cursor-pointer hover:text-neutral-900 whitespace-nowrap font-medium"
                 >
                   <div className="flex items-center gap-1">
                     <span>Shop name</span>
-                    {sortCol === 'shop' ? (sortDirection === 'desc' ? <ArrowDown className="w-3 h-3 text-[#EA580C]" /> : <ArrowUp className="w-3 h-3 text-[#EA580C]" />) : null}
+                    {sortCol === 'shop' ? (sortDirection === 'desc' ? <ArrowDown className="w-3 h-3 text-[#0A0A0A]" /> : <ArrowUp className="w-3 h-3 text-[#0A0A0A]" />) : null}
                   </div>
                 </th>
                 <th
                   onClick={() => handleSort('type')}
-                  className="py-2.5 px-3.5 cursor-pointer hover:text-slate-900 whitespace-nowrap font-medium"
+                  className="py-2.5 px-3.5 cursor-pointer hover:text-neutral-900 whitespace-nowrap font-medium"
                 >
                   <div className="flex items-center gap-1">
                     <span>Type</span>
-                    {sortCol === 'type' ? (sortDirection === 'desc' ? <ArrowDown className="w-3 h-3 text-[#EA580C]" /> : <ArrowUp className="w-3 h-3 text-[#EA580C]" />) : null}
+                    {sortCol === 'type' ? (sortDirection === 'desc' ? <ArrowDown className="w-3 h-3 text-[#0A0A0A]" /> : <ArrowUp className="w-3 h-3 text-[#0A0A0A]" />) : null}
                   </div>
                 </th>
                 <th
                   onClick={() => handleSort('phone')}
-                  className="py-2.5 px-3.5 cursor-pointer hover:text-slate-900 whitespace-nowrap font-medium"
+                  className="py-2.5 px-3.5 cursor-pointer hover:text-neutral-900 whitespace-nowrap font-medium"
                 >
                   <div className="flex items-center gap-1">
                     <span>Phone</span>
-                    {sortCol === 'phone' ? (sortDirection === 'desc' ? <ArrowDown className="w-3 h-3 text-[#EA580C]" /> : <ArrowUp className="w-3 h-3 text-[#EA580C]" />) : null}
+                    {sortCol === 'phone' ? (sortDirection === 'desc' ? <ArrowDown className="w-3 h-3 text-[#0A0A0A]" /> : <ArrowUp className="w-3 h-3 text-[#0A0A0A]" />) : null}
                   </div>
                 </th>
                 <th
                   onClick={() => handleSort('location')}
-                  className="py-2.5 px-3.5 cursor-pointer hover:text-slate-900 whitespace-nowrap font-medium"
+                  className="py-2.5 px-3.5 cursor-pointer hover:text-neutral-900 whitespace-nowrap font-medium"
                 >
                   <div className="flex items-center gap-1">
                     <span>Location</span>
-                    {sortCol === 'location' ? (sortDirection === 'desc' ? <ArrowDown className="w-3 h-3 text-[#EA580C]" /> : <ArrowUp className="w-3 h-3 text-[#EA580C]" />) : null}
+                    {sortCol === 'location' ? (sortDirection === 'desc' ? <ArrowDown className="w-3 h-3 text-[#0A0A0A]" /> : <ArrowUp className="w-3 h-3 text-[#0A0A0A]" />) : null}
                   </div>
                 </th>
                 <th
                   onClick={() => handleSort('registered')}
-                  className="py-2.5 px-3.5 cursor-pointer hover:text-slate-900 whitespace-nowrap font-medium"
+                  className="py-2.5 px-3.5 cursor-pointer hover:text-neutral-900 whitespace-nowrap font-medium"
                 >
                   <div className="flex items-center gap-1">
                     <span>Registered</span>
                     {sortCol === 'registered' ? (
                       sortDirection === 'desc' ? (
-                        <ArrowDown className="w-3 h-3 text-[#EA580C]" />
+                        <ArrowDown className="w-3 h-3 text-[#0A0A0A]" />
                       ) : (
-                        <ArrowUp className="w-3 h-3 text-[#EA580C]" />
+                        <ArrowUp className="w-3 h-3 text-[#0A0A0A]" />
                       )
                     ) : null}
                   </div>
                 </th>
                 <th
                   onClick={() => handleSort('platform')}
-                  className="py-2.5 px-3.5 cursor-pointer hover:text-slate-900 whitespace-nowrap font-medium"
+                  className="py-2.5 px-3.5 cursor-pointer hover:text-neutral-900 whitespace-nowrap font-medium"
                 >
                   <div className="flex items-center gap-1">
                     <span>Platform</span>
-                    {sortCol === 'platform' ? (sortDirection === 'desc' ? <ArrowDown className="w-3 h-3 text-[#EA580C]" /> : <ArrowUp className="w-3 h-3 text-[#EA580C]" />) : null}
+                    {sortCol === 'platform' ? (sortDirection === 'desc' ? <ArrowDown className="w-3 h-3 text-[#0A0A0A]" /> : <ArrowUp className="w-3 h-3 text-[#0A0A0A]" />) : null}
                   </div>
                 </th>
                 <th
                   onClick={() => handleSort('activity')}
-                  className="py-2.5 px-3.5 cursor-pointer hover:text-slate-900 whitespace-nowrap font-medium"
+                  className="py-2.5 px-3.5 cursor-pointer hover:text-neutral-900 whitespace-nowrap font-medium"
                 >
                   <div className="flex items-center gap-1">
                     <span>Activity</span>
-                    {sortCol === 'activity' ? (sortDirection === 'desc' ? <ArrowDown className="w-3 h-3 text-[#EA580C]" /> : <ArrowUp className="w-3 h-3 text-[#EA580C]" />) : null}
+                    {sortCol === 'activity' ? (sortDirection === 'desc' ? <ArrowDown className="w-3 h-3 text-[#0A0A0A]" /> : <ArrowUp className="w-3 h-3 text-[#0A0A0A]" />) : null}
                   </div>
                 </th>
                 <th
                   onClick={() => handleSort('response')}
-                  className="py-2.5 px-3.5 cursor-pointer hover:text-slate-900 whitespace-nowrap text-center font-medium"
+                  className="py-2.5 px-3.5 cursor-pointer hover:text-neutral-900 whitespace-nowrap text-center font-medium"
                 >
                   <div className="flex items-center justify-center gap-1">
                     <span>Response</span>
-                    {sortCol === 'response' ? (sortDirection === 'desc' ? <ArrowDown className="w-3 h-3 text-[#EA580C]" /> : <ArrowUp className="w-3 h-3 text-[#EA580C]" />) : null}
+                    {sortCol === 'response' ? (sortDirection === 'desc' ? <ArrowDown className="w-3 h-3 text-[#0A0A0A]" /> : <ArrowUp className="w-3 h-3 text-[#0A0A0A]" />) : null}
                   </div>
                 </th>
                 <th
                   onClick={() => handleSort('quota')}
-                  className="py-2.5 px-3.5 cursor-pointer hover:text-slate-900 whitespace-nowrap font-medium"
+                  className="py-2.5 px-3.5 cursor-pointer hover:text-neutral-900 whitespace-nowrap font-medium"
                 >
                   <div className="flex items-center gap-1">
                     <span>Quota (100)</span>
-                    {sortCol === 'quota' ? (sortDirection === 'desc' ? <ArrowDown className="w-3 h-3 text-[#EA580C]" /> : <ArrowUp className="w-3 h-3 text-[#EA580C]" />) : null}
+                    {sortCol === 'quota' ? (sortDirection === 'desc' ? <ArrowDown className="w-3 h-3 text-[#0A0A0A]" /> : <ArrowUp className="w-3 h-3 text-[#0A0A0A]" />) : null}
                   </div>
                 </th>
                 <th
                   onClick={() => handleSort('orders')}
-                  className="py-2.5 px-3.5 cursor-pointer hover:text-slate-900 whitespace-nowrap text-center font-medium"
+                  className="py-2.5 px-3.5 cursor-pointer hover:text-neutral-900 whitespace-nowrap text-center font-medium"
                 >
                   <div className="flex items-center justify-center gap-1">
                     <span>Bills</span>
-                    {sortCol === 'orders' ? (sortDirection === 'desc' ? <ArrowDown className="w-3 h-3 text-[#EA580C]" /> : <ArrowUp className="w-3 h-3 text-[#EA580C]" />) : null}
+                    {sortCol === 'orders' ? (sortDirection === 'desc' ? <ArrowDown className="w-3 h-3 text-[#0A0A0A]" /> : <ArrowUp className="w-3 h-3 text-[#0A0A0A]" />) : null}
                   </div>
                 </th>
                 <th
                   onClick={() => handleSort('revenue')}
-                  className="py-2.5 px-3.5 cursor-pointer hover:text-slate-900 whitespace-nowrap text-right font-medium"
+                  className="py-2.5 px-3.5 cursor-pointer hover:text-neutral-900 whitespace-nowrap text-right font-medium"
                 >
                   <div className="flex items-center justify-end gap-1">
                     <span>Total revenue (₹)</span>
-                    {sortCol === 'revenue' ? (sortDirection === 'desc' ? <ArrowDown className="w-3 h-3 text-[#EA580C]" /> : <ArrowUp className="w-3 h-3 text-[#EA580C]" />) : null}
+                    {sortCol === 'revenue' ? (sortDirection === 'desc' ? <ArrowDown className="w-3 h-3 text-[#0A0A0A]" /> : <ArrowUp className="w-3 h-3 text-[#0A0A0A]" />) : null}
                   </div>
                 </th>
                 <th
                   onClick={() => handleSort('customers')}
-                  className="py-2.5 px-3.5 cursor-pointer hover:text-slate-900 whitespace-nowrap text-center font-medium"
+                  className="py-2.5 px-3.5 cursor-pointer hover:text-neutral-900 whitespace-nowrap text-center font-medium"
                 >
                   <div className="flex items-center justify-center gap-1">
                     <span>Customers</span>
-                    {sortCol === 'customers' ? (sortDirection === 'desc' ? <ArrowDown className="w-3 h-3 text-[#EA580C]" /> : <ArrowUp className="w-3 h-3 text-[#EA580C]" />) : null}
+                    {sortCol === 'customers' ? (sortDirection === 'desc' ? <ArrowDown className="w-3 h-3 text-[#0A0A0A]" /> : <ArrowUp className="w-3 h-3 text-[#0A0A0A]" />) : null}
                   </div>
                 </th>
                 <th className="py-2.5 px-3.5 whitespace-nowrap text-center font-medium">
@@ -1125,13 +1125,13 @@ export function OverviewView({
               </tr>
             </thead>
 
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-neutral-100">
               {filteredShops.length === 0 ? (
                 <tr>
-                  <td colSpan={14} className="py-12 text-center text-slate-400 text-xs">
+                  <td colSpan={14} className="py-12 text-center text-neutral-400 text-xs">
                     <div className="flex flex-col items-center justify-center gap-1.5">
-                      <span className="font-medium text-slate-600">No shops match the selected criteria.</span>
-                      <span className="text-[11px] text-slate-400">
+                      <span className="font-medium text-neutral-600">No shops match the selected criteria.</span>
+                      <span className="text-[11px] text-neutral-400">
                         {shops.length === 0
                           ? 'No merchant stores registered in Supabase database yet.'
                           : 'Try clicking "Registered" or "Reset filters" above.'}
@@ -1147,12 +1147,12 @@ export function OverviewView({
                   <tr
                     key={item.shop.id}
                     onClick={() => onOpenShopDrawer(item.shop)}
-                    className="hover:bg-slate-50/70 cursor-pointer transition-colors"
+                    className="hover:bg-neutral-50/70 cursor-pointer transition-colors"
                   >
                     {/* 1. NAME */}
-                    <td className="py-2.5 px-3.5 font-medium text-slate-900 whitespace-nowrap group">
+                    <td className="py-2.5 px-3.5 font-medium text-neutral-900 whitespace-nowrap group">
                       <span className="inline-flex items-center gap-1.5">
-                        <span className="underline decoration-slate-300 underline-offset-2 group-hover:text-[#EA580C] group-hover:decoration-[#EA580C] transition-colors">
+                        <span className="underline decoration-neutral-300 underline-offset-2 group-hover:text-[#0A0A0A] group-hover:decoration-[#0A0A0A] transition-colors">
                           {item.ownerName && item.ownerName.toLowerCase() !== 'shop owner' ? item.ownerName : '-'}
                         </span>
                         <SubscriptionStatusIcon state={item.subState} size="sm" />
@@ -1161,11 +1161,11 @@ export function OverviewView({
 
                     {/* 2. SHOP */}
                     <td
-                      className="py-2.5 px-3.5 font-normal text-slate-800 whitespace-nowrap max-w-[200px] group"
+                      className="py-2.5 px-3.5 font-normal text-neutral-800 whitespace-nowrap max-w-[200px] group"
                       title={item.shopName}
                     >
                       <div className="flex items-center gap-1.5">
-                        <span className="truncate underline decoration-slate-300 underline-offset-2 group-hover:text-[#EA580C] group-hover:decoration-[#EA580C] transition-colors">
+                        <span className="truncate underline decoration-neutral-300 underline-offset-2 group-hover:text-[#0A0A0A] group-hover:decoration-[#0A0A0A] transition-colors">
                           {item.shopName && item.shopName.trim() ? item.shopName : '-'}
                         </span>
                         <SubscriptionStatusIcon state={item.subState} size="xs" />
@@ -1174,7 +1174,7 @@ export function OverviewView({
 
                     {/* 2b. SHOP TYPE */}
                     <td className="py-2.5 px-3.5 whitespace-nowrap">
-                      <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-slate-100 text-slate-700">
+                      <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-neutral-100 text-neutral-700">
                         {item.shopType}
                       </span>
                     </td>
@@ -1187,44 +1187,44 @@ export function OverviewView({
                           target="_blank"
                           rel="noreferrer"
                           onClick={(e) => e.stopPropagation()}
-                          className="inline-flex items-center gap-1 text-slate-600 hover:text-slate-900 transition-colors font-mono tabular-nums text-xs"
+                          className="inline-flex items-center gap-1 text-neutral-600 hover:text-neutral-900 transition-colors font-mono tabular-nums text-xs"
                         >
                           <span>{item.phone}</span>
                         </a>
                       ) : (
-                        <span className="text-slate-400 font-mono">-</span>
+                        <span className="text-neutral-400 font-mono">-</span>
                       )}
                     </td>
 
                     {/* 4. LOCATION */}
                     <td className="py-2.5 px-3.5 whitespace-nowrap">
-                      <div className="font-normal text-slate-800">{item.city}</div>
-                      <div className="text-[10.5px] text-slate-400">{item.state}</div>
+                      <div className="font-normal text-neutral-800">{item.city}</div>
+                      <div className="text-[10.5px] text-neutral-400">{item.state}</div>
                     </td>
 
                     {/* 5. REGISTERED */}
-                    <td className="py-2.5 px-3.5 text-slate-600 whitespace-nowrap font-normal">
+                    <td className="py-2.5 px-3.5 text-neutral-600 whitespace-nowrap font-normal">
                       {item.registeredFormatted}
                     </td>
 
                     {/* 6. PLATFORM */}
-                    <td className="py-2.5 px-3.5 whitespace-nowrap text-slate-600">
+                    <td className="py-2.5 px-3.5 whitespace-nowrap text-neutral-600">
                       <span>{item.platform}</span>
                     </td>
 
                     {/* 7. ACTIVITY */}
                     <td className="py-2.5 px-3.5 whitespace-nowrap">
                       {item.isLive ? (
-                        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-medium bg-[#dcfae5] text-[#04250e]">
-                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse" />
+                        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-semibold bg-neutral-950 text-white">
+                          <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
                           <span>Live</span>
                         </span>
                       ) : item.activityLabel === 'Today' ? (
-                        <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-[#fffbeb] text-[#92400e]">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-neutral-200 text-neutral-950">
                           Today
                         </span>
                       ) : (
-                        <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-normal bg-slate-100 text-slate-600">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-normal bg-neutral-100 text-neutral-600">
                           {item.activityLabel}
                         </span>
                       )}
@@ -1243,16 +1243,16 @@ export function OverviewView({
                               responses: item.shopResponses,
                             });
                           }}
-                          className="inline-flex items-center justify-center gap-1 hover:bg-slate-100/80 px-2 py-1 rounded-lg transition-colors cursor-pointer"
+                          className="inline-flex items-center justify-center gap-1 hover:bg-neutral-100 px-2 py-1 rounded-lg transition-colors cursor-pointer"
                           title="View latest call response & admin notes"
                         >
                           <span
-                            className={`px-2 py-0.5 rounded text-[10px] font-medium ${
+                            className={`px-2 py-0.5 rounded text-[10px] font-semibold border ${
                               item.responseCategory === 'Positive'
-                                ? 'bg-[#dcfae5] text-[#04250e]'
+                                ? 'bg-neutral-950 text-white border-neutral-950'
                                 : item.responseCategory === 'No Response'
-                                ? 'bg-slate-200 text-slate-800'
-                                : 'bg-[#ffedea] text-[#831c1e]'
+                                ? 'bg-neutral-100 text-neutral-700 border-neutral-300'
+                                : 'bg-white text-neutral-700 border-neutral-400 border-dashed'
                             }`}
                           >
                             {item.responseCategory || item.latestResponse.outcome}
@@ -1261,10 +1261,10 @@ export function OverviewView({
                             <span
                               className={`px-1.5 py-0.5 rounded text-[9.5px] font-bold ${
                                 item.dealTier === 'Hot Deal'
-                                  ? 'bg-rose-600 text-white'
+                                  ? 'bg-neutral-950 text-white'
                                   : item.dealTier === 'Average'
-                                  ? 'bg-amber-100 text-amber-900'
-                                  : 'bg-slate-200 text-slate-700'
+                                  ? 'bg-neutral-200 text-neutral-950'
+                                  : 'bg-neutral-100 text-neutral-700 border border-neutral-300'
                               }`}
                             >
                               {item.dealTier}
@@ -1272,43 +1272,43 @@ export function OverviewView({
                           )}
                         </button>
                       ) : (
-                        <span className="text-slate-300 font-mono text-xs">—</span>
+                        <span className="text-neutral-300 font-mono text-xs">—</span>
                       )}
                     </td>
 
                     {/* 9. FREE 100 SALES QUOTA PROGRESS */}
                     <td className="py-2.5 px-3.5 whitespace-nowrap min-w-[150px]">
                       {item.isPro ? (
-                        <span className="inline-flex items-center gap-1 text-[11px] text-slate-500 font-normal">
-                          <Sparkles className="w-3 h-3 text-amber-500" />
+                        <span className="inline-flex items-center gap-1 text-[11px] text-neutral-500 font-normal">
+                          <Sparkles className="w-3 h-3 -800" />
                           <span>Unlimited Pro</span>
                         </span>
                       ) : (
                         <div className="space-y-1">
                           <div className="flex items-center justify-between text-[11px]">
-                            <span className="font-mono tabular-nums text-slate-700">
+                            <span className="font-mono tabular-nums text-neutral-700">
                               {item.freeBillsUsed} / 100
                             </span>
                             <span
                               className={`font-mono text-[10.5px] tabular-nums ${
                                 item.isLimitReached
-                                  ? 'text-rose-600 font-medium'
+                                  ? 'text-neutral-800 font-medium'
                                   : item.isNearLimit
-                                  ? 'text-amber-600 font-medium'
-                                  : 'text-slate-500'
+                                  ? 'text-neutral-800 font-medium'
+                                  : 'text-neutral-500'
                               }`}
                             >
                               {item.freeQuotaPct}%
                             </span>
                           </div>
-                          <div className="w-full bg-slate-100 rounded-full h-1 overflow-hidden">
+                          <div className="w-full bg-neutral-100 rounded-full h-1 overflow-hidden">
                             <div
                               className={`h-full rounded-full transition-all ${
                                 item.isLimitReached
-                                  ? 'bg-rose-500'
+                                  ? '-900'
                                   : item.isNearLimit
-                                  ? 'bg-amber-500'
-                                  : 'bg-slate-700'
+                                  ? '-900'
+                                  : 'bg-neutral-700'
                               }`}
                               style={{ width: `${item.freeQuotaPct}%` }}
                             />
@@ -1319,19 +1319,19 @@ export function OverviewView({
 
                     {/* 10. BILLS / ORDERS */}
                     <td className="py-2.5 px-3.5 whitespace-nowrap text-center">
-                      <span className="font-mono tabular-nums text-xs text-slate-800">
+                      <span className="font-mono tabular-nums text-xs text-neutral-800">
                         {item.orderCount}
                       </span>
                     </td>
 
                     {/* 11. TOTAL REVENUE */}
-                    <td className="py-2.5 px-3.5 whitespace-nowrap text-right font-mono tabular-nums font-medium text-slate-900">
+                    <td className="py-2.5 px-3.5 whitespace-nowrap text-right font-mono tabular-nums font-medium text-neutral-900">
                       {formatINR(item.totalRevenue)}
                     </td>
 
                     {/* 12. CUSTOMERS */}
                     <td className="py-2.5 px-3.5 whitespace-nowrap text-center">
-                      <span className="font-mono tabular-nums text-xs text-slate-700">
+                      <span className="font-mono tabular-nums text-xs text-neutral-700">
                         {item.customerCount}
                       </span>
                     </td>
@@ -1351,14 +1351,14 @@ export function OverviewView({
                           }
                           aria-label={`Actions for ${item.shopName}`}
                           title="Edit or Delete"
-                          className="p-1.5 rounded-lg border border-slate-200 bg-white hover:border-[#EA580C]/50 hover:bg-[#FFEDD5]/40 text-slate-600 hover:text-slate-900 transition-colors cursor-pointer shadow-2xs"
+                          className="p-1.5 rounded-lg border border-neutral-200 bg-white hover:border-[#0A0A0A]/50 hover:bg-[#F4F4F5]/40 text-neutral-600 hover:text-neutral-900 transition-colors cursor-pointer shadow-2xs"
                         >
                           <MoreVertical className="w-4 h-4" />
                         </button>
 
                         {isMenuOpen && (
                           <div
-                            className={`absolute right-0 w-36 bg-white rounded-xl border border-slate-200 shadow-lg z-40 py-1 ${
+                            className={`absolute right-0 w-36 bg-white rounded-xl border border-neutral-200 shadow-lg z-40 py-1 ${
                               openUpward ? 'bottom-full mb-1.5' : 'top-full mt-1.5'
                             }`}
                           >
@@ -1368,9 +1368,9 @@ export function OverviewView({
                                 setOpenMenuShopId(null);
                                 openEditShopModal(item);
                               }}
-                              className="w-full px-3 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-[#FFEDD5]/50 hover:text-[#C2410C] flex items-center gap-2 cursor-pointer"
+                              className="w-full px-3 py-2 text-left text-xs font-semibold text-neutral-700 hover:bg-[#F4F4F5]/50 hover:text-[#262626] flex items-center gap-2 cursor-pointer"
                             >
-                              <Pencil className="w-3.5 h-3.5 text-[#EA580C]" />
+                              <Pencil className="w-3.5 h-3.5 text-[#0A0A0A]" />
                               <span>Edit</span>
                             </button>
 
@@ -1381,7 +1381,7 @@ export function OverviewView({
                                 setDeleteError(null);
                                 setDeleteModalShop(item.shop);
                               }}
-                              className="w-full px-3 py-2 text-left text-xs font-semibold text-rose-600 hover:bg-rose-50 flex items-center gap-2 cursor-pointer"
+                              className="w-full px-3 py-2 text-left text-xs font-semibold text-neutral-800 hover:bg-neutral-100 flex items-center gap-2 cursor-pointer"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                               <span>Delete</span>
@@ -1399,12 +1399,12 @@ export function OverviewView({
         </div>
 
         {/* Footer Pagination Bar */}
-        <div className="px-4 py-2.5 bg-slate-50/50 border-t border-slate-200/80 flex items-center justify-between text-xs text-slate-500">
+        <div className="px-4 py-2.5 bg-neutral-50/50 border-t border-neutral-200/80 flex items-center justify-between text-xs text-neutral-500">
           <div>
             Showing <span className="font-mono tabular-nums">1 - {filteredShops.length}</span> of <span className="font-mono tabular-nums">{filteredShops.length}</span> shops
           </div>
           <div className="flex items-center gap-1 font-mono text-xs">
-            <span className="px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-900 font-medium">1</span>
+            <span className="px-2 py-0.5 rounded bg-white border border-neutral-200 text-neutral-900 font-medium">1</span>
           </div>
         </div>
       </div>
@@ -1416,15 +1416,15 @@ export function OverviewView({
           onClick={() => setResponseModalShop(null)}
         >
           <div
-            className="w-full max-w-2xl bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[85vh]"
+            className="w-full max-w-2xl bg-white rounded-2xl border border-neutral-200 shadow-2xl overflow-hidden flex flex-col max-h-[85vh]"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-5 py-3.5 bg-[#181311] text-white flex items-center justify-between">
+            <div className="px-5 py-3.5 bg-[#0A0A0A] text-white flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-bold m-0">
                   Call Responses — {responseModalShop.shop.name}
                 </h3>
-                <p className="text-[11px] text-stone-300 m-0">
+                <p className="text-[11px] text-neutral-300 m-0">
                   Owner: {responseModalShop.ownerName} • {responseModalShop.shop.phone || 'No phone'}
                 </p>
               </div>
@@ -1437,7 +1437,7 @@ export function OverviewView({
               </button>
             </div>
 
-            <div className="p-4 overflow-y-auto space-y-2.5 flex-1 bg-[#F8F3F0]">
+            <div className="p-4 overflow-y-auto space-y-2.5 flex-1 bg-[#FAFAFA]">
               {responseModalShop.responses.map((resp) => {
                 const cat = normalizeResponseCategory(resp);
                 const tier = extractDealTier(resp);
@@ -1445,17 +1445,17 @@ export function OverviewView({
                 return (
                   <div
                     key={resp.id}
-                    className="bg-white rounded-xl border border-slate-200 p-3.5 space-y-1.5 shadow-2xs"
+                    className="bg-white rounded-xl border border-neutral-200 p-3.5 space-y-1.5 shadow-2xs"
                   >
                     <div className="flex items-center justify-between gap-2 flex-wrap">
                       <div className="flex items-center gap-1.5 flex-wrap">
                         <span
                           className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase font-mono ${
                             cat === 'Positive'
-                              ? 'bg-[#D4621A] text-white'
+                              ? 'bg-[#0A0A0A] text-white'
                               : cat === 'No Response'
-                              ? 'bg-slate-700 text-white'
-                              : 'bg-rose-100 text-rose-800'
+                              ? 'bg-neutral-700 text-white'
+                              : 'bg-neutral-100 text-neutral-950'
                           }`}
                         >
                           {cat || resp.outcome}
@@ -1464,21 +1464,21 @@ export function OverviewView({
                           <span
                             className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase font-mono ${
                               tier === 'Hot Deal'
-                                ? 'bg-rose-600 text-white'
+                                ? 'bg-neutral-950 text-white'
                                 : tier === 'Average'
-                                ? 'bg-amber-100 text-amber-900'
-                                : 'bg-slate-200 text-slate-800'
+                                ? 'bg-neutral-100 text-neutral-950'
+                                : 'bg-neutral-200 text-neutral-800'
                             }`}
                           >
                             {tier}
                           </span>
                         )}
-                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
-                          <User className="w-3 h-3 text-[#EA580C]" />
+                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-neutral-700 bg-neutral-100 px-2 py-0.5 rounded border border-neutral-200">
+                          <User className="w-3 h-3 text-[#0A0A0A]" />
                           <span>{resp.employee_name || 'Admin'}</span>
                         </span>
                       </div>
-                      <span className="text-[10.5px] font-mono text-slate-500">
+                      <span className="text-[10.5px] font-mono text-neutral-500">
                         {new Date(resp.created_at).toLocaleString('en-IN', {
                           day: '2-digit',
                           month: 'short',
@@ -1490,18 +1490,18 @@ export function OverviewView({
                       </span>
                     </div>
                     {resp.demo_status && resp.demo_status !== 'No Demo' && (
-                      <div className="text-[11px] font-semibold text-emerald-700">
+                      <div className="text-[11px] font-semibold text-neutral-950">
                         Demo: {resp.demo_status}
                         {waSched ? ` (${waSched})` : ''}
                       </div>
                     )}
-                    <p className="text-xs text-slate-800 leading-relaxed m-0">{resp.notes || '—'}</p>
+                    <p className="text-xs text-neutral-800 leading-relaxed m-0">{resp.notes || '—'}</p>
                   </div>
                 );
               })}
             </div>
 
-            <div className="px-5 py-3 bg-white border-t border-slate-200 flex items-center justify-end gap-2">
+            <div className="px-5 py-3 bg-white border-t border-neutral-200 flex items-center justify-end gap-2">
               <button
                 type="button"
                 onClick={() => {
@@ -1509,14 +1509,14 @@ export function OverviewView({
                   setResponseModalShop(null);
                   onOpenShopDrawer(targetShop);
                 }}
-                className="px-3.5 py-1.5 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white text-xs font-bold cursor-pointer"
+                className="px-3.5 py-1.5 rounded-lg bg-[#0A0A0A] hover:bg-[#262626] text-white text-xs font-bold cursor-pointer"
               >
                 Open Shop Detail &amp; Add Response
               </button>
               <button
                 type="button"
                 onClick={() => setResponseModalShop(null)}
-                className="px-3.5 py-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100 text-xs font-semibold cursor-pointer"
+                className="px-3.5 py-1.5 rounded-lg border border-neutral-200 text-neutral-700 hover:bg-neutral-100 text-xs font-semibold cursor-pointer"
               >
                 Close
               </button>
@@ -1532,13 +1532,13 @@ export function OverviewView({
           onClick={() => !savingEdit && setEditModalShop(null)}
         >
           <div
-            className="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden"
+            className="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-neutral-200 overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-5 py-3.5 bg-[#181311] text-white flex items-center justify-between">
+            <div className="px-5 py-3.5 bg-[#0A0A0A] text-white flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-bold m-0">Edit Shop Details</h3>
-                <p className="text-[11px] text-stone-300 m-0">{editModalShop.name}</p>
+                <p className="text-[11px] text-neutral-300 m-0">{editModalShop.name}</p>
               </div>
               <button
                 type="button"
@@ -1552,71 +1552,71 @@ export function OverviewView({
 
             <form onSubmit={handleSaveShopEdit} className="p-5 space-y-3.5 text-xs">
               {editError && (
-                <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 font-semibold">
+                <div className="p-2.5 rounded-lg bg-neutral-100 border border-neutral-200 text-neutral-950 font-semibold">
                   {editError}
                 </div>
               )}
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="font-bold text-slate-700 block">Shop Name *</label>
+                  <label className="font-bold text-neutral-700 block">Shop Name *</label>
                   <input
                     type="text"
                     required
                     value={editShopName}
                     onChange={(e) => setEditShopName(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:border-[#EA580C]"
+                    className="w-full px-3 py-2 rounded-lg border border-neutral-200 focus:outline-none focus:border-[#0A0A0A]"
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="font-bold text-slate-700 block">Owner Name</label>
+                  <label className="font-bold text-neutral-700 block">Owner Name</label>
                   <input
                     type="text"
                     value={editOwnerName}
                     onChange={(e) => setEditOwnerName(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:border-[#EA580C]"
+                    className="w-full px-3 py-2 rounded-lg border border-neutral-200 focus:outline-none focus:border-[#0A0A0A]"
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="font-bold text-slate-700 block">Phone</label>
+                  <label className="font-bold text-neutral-700 block">Phone</label>
                   <input
                     type="text"
                     value={editPhone}
                     onChange={(e) => setEditPhone(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:border-[#EA580C]"
+                    className="w-full px-3 py-2 rounded-lg border border-neutral-200 focus:outline-none focus:border-[#0A0A0A]"
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="font-bold text-slate-700 block">Business Type</label>
+                  <label className="font-bold text-neutral-700 block">Business Type</label>
                   <input
                     type="text"
                     value={editBusinessType}
                     onChange={(e) => setEditBusinessType(e.target.value)}
                     placeholder="e.g. Tea Shop, Cafe"
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:border-[#EA580C]"
+                    className="w-full px-3 py-2 rounded-lg border border-neutral-200 focus:outline-none focus:border-[#0A0A0A]"
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="font-bold text-slate-700 block">City</label>
+                  <label className="font-bold text-neutral-700 block">City</label>
                   <input
                     type="text"
                     value={editCity}
                     onChange={(e) => setEditCity(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:border-[#EA580C]"
+                    className="w-full px-3 py-2 rounded-lg border border-neutral-200 focus:outline-none focus:border-[#0A0A0A]"
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="font-bold text-slate-700 block">State</label>
+                  <label className="font-bold text-neutral-700 block">State</label>
                   <input
                     type="text"
                     value={editState}
                     onChange={(e) => setEditState(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:border-[#EA580C]"
+                    className="w-full px-3 py-2 rounded-lg border border-neutral-200 focus:outline-none focus:border-[#0A0A0A]"
                   />
                 </div>
               </div>
 
-              <div className="pt-2 flex items-center justify-between gap-2 border-t border-slate-100">
+              <div className="pt-2 flex items-center justify-between gap-2 border-t border-neutral-100">
                 <button
                   type="button"
                   onClick={() => {
@@ -1624,7 +1624,7 @@ export function OverviewView({
                     setEditModalShop(null);
                     onOpenShopDrawer(target);
                   }}
-                  className="text-xs font-semibold text-[#EA580C] hover:underline cursor-pointer"
+                  className="text-xs font-semibold text-[#0A0A0A] hover:underline cursor-pointer"
                 >
                   Open Full Shop Profile →
                 </button>
@@ -1634,14 +1634,14 @@ export function OverviewView({
                     type="button"
                     disabled={savingEdit}
                     onClick={() => setEditModalShop(null)}
-                    className="px-4 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 font-semibold cursor-pointer disabled:opacity-50"
+                    className="px-4 py-1.5 rounded-lg border border-neutral-200 bg-white text-neutral-700 font-semibold cursor-pointer disabled:opacity-50"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={savingEdit}
-                    className="px-4 py-1.5 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white font-bold cursor-pointer disabled:opacity-50"
+                    className="px-4 py-1.5 rounded-lg bg-[#0A0A0A] hover:bg-[#262626] text-white font-bold cursor-pointer disabled:opacity-50"
                   >
                     {savingEdit ? 'Saving...' : 'Save Changes'}
                   </button>
@@ -1664,11 +1664,11 @@ export function OverviewView({
           }}
         >
           <div
-            className="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 p-6 space-y-4"
+            className="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-neutral-200 p-6 space-y-4"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <div className="flex items-center gap-2 text-rose-600 font-bold text-sm">
+            <div className="flex items-center justify-between pb-3 border-b border-neutral-100">
+              <div className="flex items-center gap-2 text-neutral-800 font-bold text-sm">
                 <AlertTriangle className="w-4 h-4" />
                 <span>Delete Shop &amp; Account from Supabase</span>
               </div>
@@ -1679,21 +1679,21 @@ export function OverviewView({
                   setDeleteModalShop(null);
                   setDeleteError(null);
                 }}
-                className="p-1 rounded-md text-slate-400 hover:text-slate-600 cursor-pointer"
+                className="p-1 rounded-md text-neutral-400 hover:text-neutral-600 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <p className="text-xs text-slate-600 leading-relaxed m-0">
+            <p className="text-xs text-neutral-600 leading-relaxed m-0">
               Are you sure you want to delete{' '}
-              <strong className="text-slate-900">{deleteModalShop.name}</strong>? This will
+              <strong className="text-neutral-900">{deleteModalShop.name}</strong>? This will
               permanently remove the shop, bills, customers, payments, subscriptions, and orphaned
               owner profile from Supabase. This cannot be undone.
             </p>
 
             {deleteError && (
-              <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">
+              <div className="p-2.5 rounded-lg bg-neutral-100 border border-neutral-200 text-neutral-950 text-xs font-medium">
                 {deleteError}
               </div>
             )}
@@ -1706,7 +1706,7 @@ export function OverviewView({
                   setDeleteModalShop(null);
                   setDeleteError(null);
                 }}
-                className="px-4 py-2 rounded-lg border border-slate-200 bg-white text-slate-700 text-xs font-semibold cursor-pointer disabled:opacity-50"
+                className="px-4 py-2 rounded-lg border border-neutral-200 bg-white text-neutral-700 text-xs font-semibold cursor-pointer disabled:opacity-50"
               >
                 Cancel
               </button>
@@ -1714,7 +1714,7 @@ export function OverviewView({
                 type="button"
                 disabled={isDeletingShop}
                 onClick={handleConfirmDeleteShop}
-                className="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+                className="px-4 py-2 rounded-lg bg-neutral-950 hover:bg-neutral-950 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
               >
                 {isDeletingShop ? 'Deleting...' : 'Confirm Delete'}
               </button>

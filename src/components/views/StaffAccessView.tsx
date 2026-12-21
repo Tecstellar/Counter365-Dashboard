@@ -143,36 +143,36 @@ export function StaffAccessView({
   return (
     <div className="flex flex-col gap-[20px]">
       {/* Hero Banner */}
-      <div className="bg-white rounded-xl shadow-xs p-5 border border-gray-200/80 flex items-center justify-between gap-4 flex-wrap">
+      <div className="bg-white rounded-xl shadow-xs p-5 border border-neutral-200/80 flex items-center justify-between gap-4 flex-wrap">
         <div>
           <div className="flex items-center gap-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#D4621A] animate-pulse" />
-            <h2 className="text-[17px] font-bold text-[#101318] m-0">
+            <span className="w-2.5 h-2.5 rounded-full bg-[#0A0A0A] animate-pulse" />
+            <h2 className="text-[17px] font-bold text-[#0A0A0A] m-0">
               Staff Access Governance & RBAC
             </h2>
-            <span className="text-xs px-2.5 py-0.5 rounded-full bg-orange-50 text-[#D4621A] border border-orange-200 font-semibold">
+            <span className="text-xs px-2.5 py-0.5 rounded-full bg-neutral-100 text-[#0A0A0A] border border-neutral-200 font-semibold">
               Owner Restrictions
             </span>
           </div>
-          <p className="text-xs text-gray-500 m-0 mt-1">
+          <p className="text-xs text-neutral-500 m-0 mt-1">
             Free tier stores operate under a 1-Owner policy with a 100 bill limit. Multi-staff roles require CounterPro Pro.
           </p>
         </div>
 
         <button
           onClick={handleExportCSV}
-          className="btn btn-secondary text-xs min-h-[34px] px-3 gap-1.5 border-gray-300 hover:border-[#D4621A]"
+          className="btn btn-secondary text-xs min-h-[34px] px-3 gap-1.5 border-neutral-300 hover:border-[#0A0A0A]"
         >
-          <Download className="w-3.5 h-3.5 text-gray-500" />
+          <Download className="w-3.5 h-3.5 text-neutral-500" />
           <span>Export CSV</span>
         </button>
       </div>
 
       {/* Subscription Architecture Alert Card */}
-      <div className="bg-orange-50/70 border border-orange-200 rounded-xl p-4 flex items-start gap-3 shadow-xs">
-        <Lock className="w-5 h-5 text-[#D4621A] shrink-0 mt-0.5" />
-        <div className="text-xs text-[#9A3412] leading-relaxed">
-          <div className="font-bold text-[13px] text-[#C2410C] mb-0.5">
+      <div className="bg-neutral-100/70 border border-neutral-200 rounded-xl p-4 flex items-start gap-3 shadow-xs">
+        <Lock className="w-5 h-5 text-[#0A0A0A] shrink-0 mt-0.5" />
+        <div className="text-xs text-[#262626] leading-relaxed">
+          <div className="font-bold text-[13px] text-[#262626] mb-0.5">
             Role-Based Access Control: Multi-User Access Tied to CounterPro Pro
           </div>
           <div>
@@ -183,72 +183,72 @@ export function StaffAccessView({
 
       {/* 4 KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white rounded-xl p-4 border border-gray-200/80 shadow-xs flex flex-col justify-between">
+        <div className="bg-white rounded-xl p-4 border border-neutral-200/80 shadow-xs flex flex-col justify-between">
           <div>
-            <div className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">REGISTERED OWNERS</div>
-            <div className="mt-2 text-2xl font-bold font-heading text-[#101318]">
+            <div className="text-[11px] font-bold text-neutral-400 uppercase tracking-wider">REGISTERED OWNERS</div>
+            <div className="mt-2 text-2xl font-bold font-heading text-[#0A0A0A]">
               {shops.length}
             </div>
           </div>
-          <div className="mt-2 text-[11px] text-gray-500">1 registered owner per store</div>
+          <div className="mt-2 text-[11px] text-neutral-500">1 registered owner per store</div>
         </div>
 
-        <div className="bg-white rounded-xl p-4 border border-gray-200/80 shadow-xs flex flex-col justify-between">
+        <div className="bg-white rounded-xl p-4 border border-neutral-200/80 shadow-xs flex flex-col justify-between">
           <div>
-            <div className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">FREE PLAN ACCOUNTS</div>
-            <div className="mt-2 text-2xl font-bold font-heading text-[#D4621A]">
+            <div className="text-[11px] font-bold text-neutral-400 uppercase tracking-wider">FREE PLAN ACCOUNTS</div>
+            <div className="mt-2 text-2xl font-bold font-heading text-[#0A0A0A]">
               {freeShopsCount}
             </div>
           </div>
-          <div className="mt-2 text-[11px] text-amber-700 font-medium">100 sales limit applied</div>
+          <div className="mt-2 text-[11px] text-neutral-950 font-medium">100 sales limit applied</div>
         </div>
 
-        <div className="bg-white rounded-xl p-4 border border-gray-200/80 shadow-xs flex flex-col justify-between">
+        <div className="bg-white rounded-xl p-4 border border-neutral-200/80 shadow-xs flex flex-col justify-between">
           <div>
-            <div className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">UNLOCKED PRO STAFF</div>
-            <div className="mt-2 text-2xl font-bold font-heading text-gray-400">
+            <div className="text-[11px] font-bold text-neutral-400 uppercase tracking-wider">UNLOCKED PRO STAFF</div>
+            <div className="mt-2 text-2xl font-bold font-heading text-neutral-400">
               0
             </div>
           </div>
-          <div className="mt-2 text-[11px] text-gray-400">Locked until shops upgrade to Pro</div>
+          <div className="mt-2 text-[11px] text-neutral-400">Locked until shops upgrade to Pro</div>
         </div>
 
-        <div className="bg-white rounded-xl p-4 border border-gray-200/80 shadow-xs flex flex-col justify-between">
+        <div className="bg-white rounded-xl p-4 border border-neutral-200/80 shadow-xs flex flex-col justify-between">
           <div>
-            <div className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">TOTAL BILLS RECORDED</div>
-            <div className="mt-2 text-2xl font-bold font-heading text-[#D4621A]">
+            <div className="text-[11px] font-bold text-neutral-400 uppercase tracking-wider">TOTAL BILLS RECORDED</div>
+            <div className="mt-2 text-2xl font-bold font-heading text-[#0A0A0A]">
               {totalCompletedSales}
             </div>
           </div>
-          <div className="mt-2 text-[11px] text-[#D4621A] font-medium">Across all free quotas</div>
+          <div className="mt-2 text-[11px] text-[#0A0A0A] font-medium">Across all free quotas</div>
         </div>
       </div>
 
       {/* Main Quota & Staff Directory Table Card */}
-      <div className="bg-white rounded-xl shadow-xs p-5 border border-gray-200/80">
+      <div className="bg-white rounded-xl shadow-xs p-5 border border-neutral-200/80">
         {/* Filter Bar */}
-        <div className="flex items-center gap-3 flex-wrap pb-4 border-b border-gray-100">
+        <div className="flex items-center gap-3 flex-wrap pb-4 border-b border-neutral-100">
           <div className="relative min-w-[240px]">
-            <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+            <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" />
             <input
               type="text"
               placeholder="Search store, owner, phone..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full text-xs pl-8 pr-3 py-1.5 rounded-lg border border-gray-200 bg-[#FAFAFB] focus:bg-white focus:border-[#D4621A] outline-none shadow-xs"
+              className="w-full text-xs pl-8 pr-3 py-1.5 rounded-lg border border-neutral-200 bg-[#FAFAFA] focus:bg-white focus:border-[#0A0A0A] outline-none shadow-xs"
             />
           </div>
 
           <div className="flex items-center gap-1.5">
-            <span className="text-xs font-semibold text-gray-500">Plan:</span>
+            <span className="text-xs font-semibold text-neutral-500">Plan:</span>
             {(['All', 'Free', 'Pro'] as const).map((plan) => (
               <button
                 key={plan}
                 onClick={() => setSelectedPlanFilter(plan)}
                 className={`text-xs px-3 py-1 rounded-lg font-semibold border transition-all ${
                   selectedPlanFilter === plan
-                    ? 'bg-[#D4621A] text-white border-[#D4621A] shadow-xs'
-                    : 'bg-white text-gray-700 border-gray-200 hover:bg-orange-50 hover:border-orange-200'
+                    ? 'bg-[#0A0A0A] text-white border-[#0A0A0A] shadow-xs'
+                    : 'bg-white text-neutral-700 border-neutral-200 hover:bg-neutral-100 hover:border-neutral-200'
                 }`}
               >
                 {plan === 'All' ? 'All Stores' : plan === 'Free' ? 'Free (100 Cap)' : 'Pro (Unlimited)'}
@@ -256,7 +256,7 @@ export function StaffAccessView({
             ))}
           </div>
 
-          <span className="text-xs text-gray-400 ml-auto font-medium">
+          <span className="text-xs text-neutral-400 ml-auto font-medium">
             Showing {filteredShops.length} of {shops.length} merchant accounts
           </span>
         </div>
@@ -265,7 +265,7 @@ export function StaffAccessView({
         <div className="overflow-x-auto mt-3">
           <table className="table w-full">
             <thead>
-              <tr className="border-b border-gray-100 text-[11px] text-gray-400 uppercase tracking-wider">
+              <tr className="border-b border-neutral-100 text-[11px] text-neutral-400 uppercase tracking-wider">
                 <th className="py-3 text-left">Store & City</th>
                 <th className="py-3 text-left">Registered Owner</th>
                 <th className="py-3 text-left">Subscription Tier</th>
@@ -274,24 +274,24 @@ export function StaffAccessView({
                 <th className="text-right py-3">Pro Upgrade Outreach</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-50">
+            <tbody className="divide-y divide-neutral-50">
               {filteredShops.map((item) => (
-                <tr key={item.shop.id} className="hover:bg-orange-50/30 transition-colors">
+                <tr key={item.shop.id} className="hover:bg-neutral-100/30 transition-colors">
                   <td className="py-3.5">
-                    <div className="font-bold text-xs text-gray-900">{item.shop.name}</div>
-                    <div className="text-[11px] text-gray-400">{item.shop.city || 'India'} &bull; {item.shop.shop_type || 'Retail'}</div>
+                    <div className="font-bold text-xs text-neutral-900">{item.shop.name}</div>
+                    <div className="text-[11px] text-neutral-400">{item.shop.city || 'India'} &bull; {item.shop.shop_type || 'Retail'}</div>
                   </td>
                   <td className="py-3.5">
-                    <div className="font-medium text-xs text-gray-900">{item.ownerName}</div>
-                    <div className="text-[11px] text-gray-400 font-mono">+91 {item.ownerPhone}</div>
+                    <div className="font-medium text-xs text-neutral-900">{item.ownerName}</div>
+                    <div className="text-[11px] text-neutral-400 font-mono">+91 {item.ownerPhone}</div>
                   </td>
                   <td className="py-3.5">
                     {item.isPro ? (
-                      <span className="text-[10px] px-2 py-0.5 rounded font-bold uppercase bg-[#F8F3F0] text-[#D4621A] border border-[#D4621A]/25">
+                      <span className="text-[10px] px-2 py-0.5 rounded font-bold uppercase bg-[#FAFAFA] text-[#0A0A0A] border border-[#0A0A0A]/25">
                         PRO (UNLIMITED)
                       </span>
                     ) : (
-                      <span className="text-[10px] px-2 py-0.5 rounded font-bold uppercase bg-orange-50 text-[#D4621A] border border-orange-200">
+                      <span className="text-[10px] px-2 py-0.5 rounded font-bold uppercase bg-neutral-100 text-[#0A0A0A] border border-neutral-200">
                         FREE (100 LIMIT)
                       </span>
                     )}
@@ -299,21 +299,21 @@ export function StaffAccessView({
                   <td className="py-3.5">
                     <div>
                       <div className="flex items-center justify-between text-[11px] font-medium mb-1">
-                        <span className="text-gray-900 font-bold">
+                        <span className="text-neutral-900 font-bold">
                           {item.completedSales} / {FREE_SALES_LIMIT} bills
                         </span>
-                        <span className="text-[#D4621A] font-mono text-[11px] font-semibold">
+                        <span className="text-[#0A0A0A] font-mono text-[11px] font-semibold">
                           {item.remainingSales} remaining
                         </span>
                       </div>
-                      <div className="w-full h-1.5 rounded-full bg-gray-100 overflow-hidden">
+                      <div className="w-full h-1.5 rounded-full bg-neutral-100 overflow-hidden">
                         <div
                           className={`h-full rounded-full transition-all ${
                             item.quotaUsedPercent > 80
-                              ? 'bg-red-500'
+                              ? '-900'
                               : item.quotaUsedPercent > 50
-                              ? 'bg-amber-500'
-                              : 'bg-[#D4621A]'
+                              ? '-900'
+                              : 'bg-[#0A0A0A]'
                           }`}
                           style={{ width: `${item.quotaUsedPercent}%` }}
                         />
@@ -322,12 +322,12 @@ export function StaffAccessView({
                   </td>
                   <td className="py-3.5">
                     {item.canAddMembers ? (
-                      <span className="text-xs text-[#D4621A] font-medium flex items-center gap-1">
+                      <span className="text-xs text-[#0A0A0A] font-medium flex items-center gap-1">
                         <CheckCircle2 className="w-3.5 h-3.5" /> Unlocked ({item.additionalStaffCount})
                       </span>
                     ) : (
-                      <span className="text-xs text-gray-400 flex items-center gap-1">
-                        <Lock className="w-3 h-3 text-gray-400" /> Locked to Owner
+                      <span className="text-xs text-neutral-400 flex items-center gap-1">
+                        <Lock className="w-3 h-3 text-neutral-400" /> Locked to Owner
                       </span>
                     )}
                   </td>
@@ -342,7 +342,7 @@ export function StaffAccessView({
                             item.completedSales
                           )
                         }
-                        className="px-2.5 py-1 text-[11px] font-bold text-[#D4621A] bg-[#F8F3F0] hover:bg-[#D4621A]/10 border border-[#D4621A]/25 rounded-md transition-colors flex items-center gap-1"
+                        className="px-2.5 py-1 text-[11px] font-bold text-[#0A0A0A] bg-[#FAFAFA] hover:bg-[#0A0A0A]/10 border border-[#0A0A0A]/25 rounded-md transition-colors flex items-center gap-1"
                       >
                         <MessageSquare className="w-3 h-3" />
                         <span>WhatsApp</span>
@@ -350,7 +350,7 @@ export function StaffAccessView({
 
                       <button
                         onClick={() => handleCall(item.ownerPhone || '')}
-                        className="px-2.5 py-1 text-[11px] font-bold text-gray-700 bg-gray-50 hover:bg-gray-100 border border-gray-200 rounded-md transition-colors flex items-center gap-1"
+                        className="px-2.5 py-1 text-[11px] font-bold text-neutral-700 bg-neutral-50 hover:bg-neutral-100 border border-neutral-200 rounded-md transition-colors flex items-center gap-1"
                       >
                         <Phone className="w-3 h-3" />
                         <span>Call</span>

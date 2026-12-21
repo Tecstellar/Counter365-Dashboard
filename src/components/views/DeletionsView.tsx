@@ -136,10 +136,10 @@ export function DeletionsView({
       {/* 1. Header with Refresh Button */}
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#101318] m-0">
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#0A0A0A] m-0">
             Deleted users
           </h1>
-          <p className="text-xs text-gray-500 m-0 mt-1">
+          <p className="text-xs text-neutral-500 m-0 mt-1">
             Shops that deleted their account from the app or were removed by an admin. Live Overview only shows remaining users.
           </p>
         </div>
@@ -147,69 +147,69 @@ export function DeletionsView({
         {onRefresh && (
           <button
             onClick={onRefresh}
-            className="px-3.5 py-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700 transition-colors shadow-2xs flex items-center gap-1.5 cursor-pointer"
+            className="px-3.5 py-1.5 rounded-lg border border-neutral-200 bg-white hover:bg-neutral-50 text-xs font-semibold text-neutral-700 transition-colors shadow-2xs flex items-center gap-1.5 cursor-pointer"
           >
-            <RotateCw className="w-3.5 h-3.5 text-gray-500" />
+            <RotateCw className="w-3.5 h-3.5 text-neutral-500" />
             <span>Refresh</span>
           </button>
         )}
       </div>
 
       {/* 2. DELETION SUMMARY Container (Matching IronDrobe Layout) */}
-      <div className="bg-[#FAF5F5]/60 rounded-2xl p-5 border border-rose-100/70 shadow-2xs">
-        <div className="text-[11px] font-bold tracking-wider uppercase text-rose-500/90 mb-3.5 font-mono">
+      <div className="bg-[#FAFAFA] rounded-2xl p-5 border border-neutral-200 shadow-2xs">
+        <div className="text-[11px] font-bold tracking-wider uppercase text-neutral-600 mb-3.5 font-mono">
           DELETION SUMMARY
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {/* Card 1: DELETED */}
-          <div className="bg-white rounded-xl p-4 border border-rose-200 border-l-4 border-l-rose-500 shadow-2xs">
-            <div className="text-[10.5px] font-bold tracking-wide uppercase text-rose-600">
+          <div className="bg-white rounded-xl p-4 border border-neutral-200 shadow-2xs">
+            <div className="text-[10.5px] font-bold tracking-wide uppercase text-neutral-600">
               DELETED
             </div>
-            <div className="mt-1.5 text-2xl font-extrabold tracking-tight text-[#101318]">
+            <div className="mt-1.5 text-2xl font-extrabold tracking-tight text-[#0A0A0A]">
               {totalDeleted}
             </div>
-            <div className="mt-1 text-[11px] text-gray-400">
+            <div className="mt-1 text-[11px] text-neutral-400">
               In selected period
             </div>
           </div>
 
           {/* Card 2: SELF-DELETED */}
-          <div className="bg-white rounded-xl p-4 border border-amber-200 border-l-4 border-l-amber-500 shadow-2xs">
-            <div className="text-[10.5px] font-bold tracking-wide uppercase text-amber-600">
+          <div className="bg-white rounded-xl p-4 border border-neutral-200 shadow-2xs">
+            <div className="text-[10.5px] font-bold tracking-wide uppercase text-neutral-600">
               SELF-DELETED
             </div>
-            <div className="mt-1.5 text-2xl font-extrabold tracking-tight text-[#101318]">
+            <div className="mt-1.5 text-2xl font-extrabold tracking-tight text-[#0A0A0A]">
               {selfDeleted}
             </div>
-            <div className="mt-1 text-[11px] text-gray-400">
+            <div className="mt-1 text-[11px] text-neutral-400">
               From the app
             </div>
           </div>
 
           {/* Card 3: ADMIN-DELETED */}
-          <div className="bg-white rounded-xl p-4 border border-red-200 border-l-4 border-l-red-500 shadow-2xs">
-            <div className="text-[10.5px] font-bold tracking-wide uppercase text-red-600">
+          <div className="bg-white rounded-xl p-4 border border-neutral-200 shadow-2xs">
+            <div className="text-[10.5px] font-bold tracking-wide uppercase text-neutral-600">
               ADMIN-DELETED
             </div>
-            <div className="mt-1.5 text-2xl font-extrabold tracking-tight text-[#101318]">
+            <div className="mt-1.5 text-2xl font-extrabold tracking-tight text-[#0A0A0A]">
               {adminDeleted}
             </div>
-            <div className="mt-1 text-[11px] text-gray-400">
+            <div className="mt-1 text-[11px] text-neutral-400">
               From CRM
             </div>
           </div>
 
           {/* Card 4: WERE PREMIUM */}
-          <div className="bg-white rounded-xl p-4 border border-[#D4621A]/25 border-l-4 border-l-teal-500 shadow-2xs">
-            <div className="text-[10.5px] font-bold tracking-wide uppercase text-[#D4621A]">
+          <div className="bg-white rounded-xl p-4 border border-neutral-900/20 shadow-2xs">
+            <div className="text-[10.5px] font-bold tracking-wide uppercase text-[#0A0A0A]">
               WERE PREMIUM
             </div>
-            <div className="mt-1.5 text-2xl font-extrabold tracking-tight text-[#101318]">
+            <div className="mt-1.5 text-2xl font-extrabold tracking-tight text-[#0A0A0A]">
               {werePremium}
             </div>
-            <div className="mt-1 text-[11px] text-gray-400">
+            <div className="mt-1 text-[11px] text-neutral-400">
               Had active subscription
             </div>
           </div>
@@ -220,13 +220,13 @@ export function DeletionsView({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-1">
         <div className="flex items-center gap-2 flex-wrap">
           {/* Tabs */}
-          <div className="inline-flex p-0.5 bg-gray-100 rounded-lg border border-gray-200/60">
+          <div className="inline-flex p-0.5 bg-neutral-100 rounded-lg border border-neutral-200/60">
             <button
               onClick={() => setActiveTab('7days')}
               className={`px-3 py-1 rounded-md text-xs transition-all cursor-pointer ${
                 activeTab === '7days'
-                  ? 'bg-[#D4621A] text-white font-bold shadow-2xs'
-                  : 'text-gray-600 hover:text-black font-medium'
+                  ? 'bg-[#0A0A0A] text-white font-bold shadow-2xs'
+                  : 'text-neutral-600 hover:text-black font-medium'
               }`}
             >
               7 days
@@ -235,8 +235,8 @@ export function DeletionsView({
               onClick={() => setActiveTab('30days')}
               className={`px-3 py-1 rounded-md text-xs transition-all cursor-pointer ${
                 activeTab === '30days'
-                  ? 'bg-[#D4621A] text-white font-bold shadow-2xs'
-                  : 'text-gray-600 hover:text-black font-medium'
+                  ? 'bg-[#0A0A0A] text-white font-bold shadow-2xs'
+                  : 'text-neutral-600 hover:text-black font-medium'
               }`}
             >
               30 days
@@ -245,8 +245,8 @@ export function DeletionsView({
               onClick={() => setActiveTab('90days')}
               className={`px-3 py-1 rounded-md text-xs transition-all cursor-pointer ${
                 activeTab === '90days'
-                  ? 'bg-[#D4621A] text-white font-bold shadow-2xs'
-                  : 'text-gray-600 hover:text-black font-medium'
+                  ? 'bg-[#0A0A0A] text-white font-bold shadow-2xs'
+                  : 'text-neutral-600 hover:text-black font-medium'
               }`}
             >
               90 days
@@ -255,8 +255,8 @@ export function DeletionsView({
               onClick={() => setActiveTab('all')}
               className={`px-3 py-1 rounded-md text-xs transition-all cursor-pointer ${
                 activeTab === 'all'
-                  ? 'bg-[#D4621A] text-white font-bold shadow-2xs'
-                  : 'text-gray-600 hover:text-black font-medium'
+                  ? 'bg-[#0A0A0A] text-white font-bold shadow-2xs'
+                  : 'text-neutral-600 hover:text-black font-medium'
               }`}
             >
               All loaded
@@ -267,7 +267,7 @@ export function DeletionsView({
           <select
             value={sourceFilter}
             onChange={(e) => setSourceFilter(e.target.value as any)}
-            className="text-xs py-1.5 px-3 rounded-lg border border-gray-200 bg-white text-gray-700 font-medium focus:border-[#D4621A] focus:outline-hidden cursor-pointer"
+            className="text-xs py-1.5 px-3 rounded-lg border border-neutral-200 bg-white text-neutral-700 font-medium focus:border-[#0A0A0A] focus:outline-hidden cursor-pointer"
           >
             <option value="all">All sources</option>
             <option value="self">Self (app)</option>
@@ -277,24 +277,24 @@ export function DeletionsView({
           {/* Export CSV */}
           <button
             onClick={handleExportCSV}
-            className="px-3.5 py-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700 transition-colors shadow-2xs cursor-pointer"
+            className="px-3.5 py-1.5 rounded-lg border border-neutral-200 bg-white hover:bg-neutral-50 text-xs font-semibold text-neutral-700 transition-colors shadow-2xs cursor-pointer"
           >
             Export CSV
           </button>
         </div>
 
         {/* Right Info Label */}
-        <div className="text-[11px] text-gray-400 font-mono">
+        <div className="text-[11px] text-neutral-400 font-mono">
           {displayedDeletions.length} shops &bull; scanned {deletions.length} archives
         </div>
       </div>
 
       {/* 4. Deleted Users Table (Matching IronDrobe Columns) */}
-      <div className="bg-white rounded-xl border border-gray-200/80 shadow-2xs overflow-hidden">
+      <div className="bg-white rounded-xl border border-neutral-200/80 shadow-2xs overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="border-b border-gray-100 text-[11px] font-bold tracking-wider uppercase text-gray-500 bg-white">
+              <tr className="border-b border-neutral-100 text-[11px] font-bold tracking-wider uppercase text-neutral-500 bg-white">
                 <th className="py-3.5 px-4">SHOP</th>
                 <th className="py-3.5 px-4">PHONE</th>
                 <th className="py-3.5 px-4">CITY</th>
@@ -304,10 +304,10 @@ export function DeletionsView({
                 <th className="py-3.5 px-4">DELETED BY</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="divide-y divide-neutral-100">
               {displayedDeletions.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-gray-400 text-xs">
+                  <td colSpan={7} className="py-12 text-center text-neutral-400 text-xs">
                     No deleted users found in selected period.
                   </td>
                 </tr>
@@ -325,16 +325,16 @@ export function DeletionsView({
                     : '-';
 
                   return (
-                    <tr key={d.id} className="hover:bg-gray-50/70 transition-colors">
+                    <tr key={d.id} className="hover:bg-neutral-50/70 transition-colors">
                       {/* SHOP (Name + ID) */}
                       <td className="py-3.5 px-4 whitespace-nowrap">
-                        <div className="font-semibold text-gray-900 leading-tight">
+                        <div className="font-semibold text-neutral-900 leading-tight">
                           {d.shop_name || 'CounterPro Shop'}
                         </div>
                         <div
                           onClick={() => handleCopyId(displayId)}
                           title={`Click to copy ID: ${displayId}`}
-                          className="font-mono text-[10.5px] text-gray-400 hover:text-[#D4621A] cursor-pointer mt-0.5 flex items-center gap-1 group"
+                          className="font-mono text-[10.5px] text-neutral-400 hover:text-[#0A0A0A] cursor-pointer mt-0.5 flex items-center gap-1 group"
                         >
                           <span>{displayId.length > 20 ? `${displayId.slice(0, 16)}...` : displayId}</span>
                           <Copy className="w-2.5 h-2.5 opacity-0 group-hover:opacity-100 transition-opacity" />
@@ -342,32 +342,32 @@ export function DeletionsView({
                       </td>
 
                       {/* PHONE */}
-                      <td className="py-3.5 px-4 font-mono text-gray-700 whitespace-nowrap">
+                      <td className="py-3.5 px-4 font-mono text-neutral-700 whitespace-nowrap">
                         {d.phone || '-'}
                       </td>
 
                       {/* CITY */}
-                      <td className="py-3.5 px-4 text-gray-700 whitespace-nowrap">
+                      <td className="py-3.5 px-4 text-neutral-700 whitespace-nowrap">
                         {getShopCity(d)}
                       </td>
 
                       {/* SIGNED UP */}
-                      <td className="py-3.5 px-4 text-gray-600 whitespace-nowrap font-mono text-[11px]">
+                      <td className="py-3.5 px-4 text-neutral-600 whitespace-nowrap font-mono text-[11px]">
                         {formattedSignedUp}
                       </td>
 
                       {/* DELETED */}
-                      <td className="py-3.5 px-4 text-gray-600 whitespace-nowrap font-mono text-[11px]">
+                      <td className="py-3.5 px-4 text-neutral-600 whitespace-nowrap font-mono text-[11px]">
                         {formattedDeleted}
                       </td>
 
                       {/* PREMIUM */}
-                      <td className="py-3.5 px-4 text-gray-700 whitespace-nowrap">
+                      <td className="py-3.5 px-4 text-neutral-700 whitespace-nowrap">
                         No
                       </td>
 
                       {/* DELETED BY */}
-                      <td className="py-3.5 px-4 text-gray-700 whitespace-nowrap font-medium">
+                      <td className="py-3.5 px-4 text-neutral-700 whitespace-nowrap font-medium">
                         {label}
                       </td>
                     </tr>

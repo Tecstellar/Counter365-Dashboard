@@ -475,7 +475,7 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <div className="p-2 rounded-xl bg-[#D4621A] text-white shadow-xs">
+            <div className="p-2 rounded-xl bg-[#0A0A0A] text-white shadow-xs">
               <CreditCard className="w-5 h-5" />
             </div>
             <div>
@@ -483,7 +483,7 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
                 <h1 className="text-xl font-bold tracking-tight text-neutral-900">
                   Subscription Payment History
                 </h1>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#D4621A] text-white border border-[#D4621A]">
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#0A0A0A] text-white border border-[#0A0A0A]">
                   Company Revenue
                 </span>
               </div>
@@ -499,7 +499,7 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
           {isAdminOrSuperAdmin && (
             <button
               onClick={() => setIsRecordModalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#D4621A] hover:bg-[#bf5312] text-white text-xs font-semibold shadow-2xs transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#0A0A0A] hover:bg-[#262626] text-white text-xs font-semibold shadow-2xs transition-colors cursor-pointer"
             >
               <PlusCircle className="w-3.5 h-3.5" />
               <span>+ Record Pro Payment</span>
@@ -769,7 +769,7 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
 
                       {/* Plan Tier */}
                       <td className="py-3 px-3 whitespace-nowrap">
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold bg-[#D4621A] text-white border border-[#D4621A]">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold bg-[#0A0A0A] text-white border border-[#0A0A0A]">
                           <Crown className="w-3 h-3 text-white" />
                           {p.planName}
                         </span>
@@ -795,7 +795,7 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
 
                       {/* Status */}
                       <td className="py-3 px-3 whitespace-nowrap">
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#D4621A] text-white border border-[#D4621A]">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#0A0A0A] text-white border border-[#0A0A0A]">
                           <CheckCircle2 className="w-2.5 h-2.5" />
                           Completed
                         </span>
@@ -807,7 +807,7 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
                           <button
                             type="button"
                             onClick={() => setInvoiceRecord(p)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-semibold bg-[#FFEDD5] hover:bg-[#FED7AA] text-[#C2410C] transition-colors cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-semibold bg-[#F4F4F5] hover:bg-[#FED7AA] text-[#262626] transition-colors cursor-pointer"
                           >
                             <span>Invoice View</span>
                           </button>
@@ -841,9 +841,9 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
             className="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl border border-neutral-200"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-5 py-3.5 bg-[#181311] text-white flex items-center justify-between">
+            <div className="px-5 py-3.5 bg-[#0A0A0A] text-white flex items-center justify-between">
               <div>
-                <div className="text-[10px] font-bold uppercase tracking-wider text-[#EA580C]">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-[#0A0A0A]">
                   COUNTER365 SUBSCRIPTION INVOICE
                 </div>
                 <h3 className="text-sm font-bold m-0">{invoiceRecord.id.slice(0, 18)}</h3>
@@ -858,7 +858,7 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
             </div>
 
             <div className="p-5 space-y-3 text-xs">
-              <div className="p-3 rounded-xl bg-[#F8F3F0] border border-[#EA580C]/20 flex items-center justify-between">
+              <div className="p-3 rounded-xl bg-[#FAFAFA] border border-[#0A0A0A]/20 flex items-center justify-between">
                 <div>
                   <div className="text-[10px] uppercase font-bold text-neutral-500">Billed To</div>
                   <div className="font-bold text-neutral-900 text-sm">{invoiceRecord.shopName}</div>
@@ -866,7 +866,7 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
                 </div>
                 <div className="text-right">
                   <div className="text-[10px] uppercase font-bold text-neutral-500">Total Paid</div>
-                  <div className="text-lg font-extrabold text-[#EA580C]">
+                  <div className="text-lg font-extrabold text-[#0A0A0A]">
                     ₹{formatNumber(invoiceRecord.amountINR)}
                   </div>
                 </div>
@@ -887,7 +887,7 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
                 </div>
                 <div>
                   <span className="text-[10px] uppercase text-neutral-400 block font-bold">Status</span>
-                  <span className="font-bold text-emerald-700 uppercase">{invoiceRecord.status}</span>
+                  <span className="font-bold text-neutral-950 uppercase">{invoiceRecord.status}</span>
                 </div>
                 <div>
                   <span className="text-[10px] uppercase text-neutral-400 block font-bold">Activated Date</span>
@@ -903,7 +903,7 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
                 <button
                   type="button"
                   onClick={() => window.print()}
-                  className="px-4 py-1.5 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white font-bold cursor-pointer"
+                  className="px-4 py-1.5 rounded-lg bg-[#0A0A0A] hover:bg-[#262626] text-white font-bold cursor-pointer"
                 >
                   Print Invoice
                 </button>
@@ -923,8 +923,8 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
       {/* RECORD PRO SUBSCRIPTION MODAL (Super Admin & Admin only) */}
       {isAdminOrSuperAdmin && isRecordModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in duration-150">
-          <div className="bg-[#F8F3F0] rounded-2xl max-w-md w-full p-6 shadow-2xl border border-[#D4621A]/20">
-            <div className="flex items-center justify-between pb-3 border-b border-[#D4621A]/15 mb-4">
+          <div className="bg-[#FAFAFA] rounded-2xl max-w-md w-full p-6 shadow-2xl border border-[#0A0A0A]/20">
+            <div className="flex items-center justify-between pb-3 border-b border-[#0A0A0A]/15 mb-4">
               <div>
                 <h3 className="text-base font-bold text-neutral-900">
                   Record Pro Subscription Payment
@@ -956,7 +956,7 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
                     const price = isOffer ? PLAN_PRICING[modalTier].offerPrice : PLAN_PRICING[modalTier].price;
                     setModalCustomAmount(String(price));
                   }}
-                  className="w-full p-2 text-xs rounded-lg border border-[#D4621A]/30 bg-[#F8F3F0] text-black focus:outline-none focus:border-[#D4621A] focus:ring-1 focus:ring-[#D4621A] cursor-pointer"
+                  className="w-full p-2 text-xs rounded-lg border border-[#0A0A0A]/30 bg-[#FAFAFA] text-black focus:outline-none focus:border-[#0A0A0A] focus:ring-1 focus:ring-[#0A0A0A] cursor-pointer"
                 >
                   <option value="">-- Choose a shop --</option>
                   {deduplicatedShops.map((s) => (
@@ -982,7 +982,7 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
                         const price = isOffer ? PLAN_PRICING[t].offerPrice : PLAN_PRICING[t].price;
                         setModalCustomAmount(String(price));
                       }}
-                      className="w-full p-2 text-xs rounded-lg border border-[#D4621A]/30 bg-[#F8F3F0] text-black focus:outline-none focus:border-[#D4621A] focus:ring-1 focus:ring-[#D4621A] cursor-pointer"
+                      className="w-full p-2 text-xs rounded-lg border border-[#0A0A0A]/30 bg-[#FAFAFA] text-black focus:outline-none focus:border-[#0A0A0A] focus:ring-1 focus:ring-[#0A0A0A] cursor-pointer"
                     >
                       <option value="1m">1 Month Pro — ₹{isOffer ? '499 (50% Offer)' : '999'}</option>
                       <option value="3m">3 Months Pro — ₹{isOffer ? '1,499 (50% Offer)' : '2,999'}</option>
@@ -1002,7 +1002,7 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
                   required
                   value={modalCustomAmount}
                   onChange={(e) => setModalCustomAmount(e.target.value)}
-                  className="w-full p-2 text-xs rounded-lg border border-[#D4621A]/30 bg-[#F8F3F0] text-black focus:outline-none focus:border-[#D4621A] focus:ring-1 focus:ring-[#D4621A]"
+                  className="w-full p-2 text-xs rounded-lg border border-[#0A0A0A]/30 bg-[#FAFAFA] text-black focus:outline-none focus:border-[#0A0A0A] focus:ring-1 focus:ring-[#0A0A0A]"
                 />
               </div>
 
@@ -1012,7 +1012,7 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
                 <select
                   value={modalMethod}
                   onChange={(e) => setModalMethod(e.target.value)}
-                  className="w-full p-2 text-xs rounded-lg border border-[#D4621A]/30 bg-[#F8F3F0] text-black focus:outline-none focus:border-[#D4621A] focus:ring-1 focus:ring-[#D4621A] cursor-pointer"
+                  className="w-full p-2 text-xs rounded-lg border border-[#0A0A0A]/30 bg-[#FAFAFA] text-black focus:outline-none focus:border-[#0A0A0A] focus:ring-1 focus:ring-[#0A0A0A] cursor-pointer"
                 >
                   <option value="UPI">UPI / GPay / PhonePe</option>
                   <option value="Razorpay">Razorpay Gateway</option>
@@ -1030,7 +1030,7 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
                   placeholder="e.g. UPI-92817293 or Payment Receipt"
                   value={modalRef}
                   onChange={(e) => setModalRef(e.target.value)}
-                  className="w-full p-2 text-xs rounded-lg border border-[#D4621A]/30 bg-[#F8F3F0] text-black focus:outline-none focus:border-[#D4621A] focus:ring-1 focus:ring-[#D4621A]"
+                  className="w-full p-2 text-xs rounded-lg border border-[#0A0A0A]/30 bg-[#FAFAFA] text-black focus:outline-none focus:border-[#0A0A0A] focus:ring-1 focus:ring-[#0A0A0A]"
                 />
               </div>
 
@@ -1041,23 +1041,23 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
                   type="date"
                   value={modalDate}
                   onChange={(e) => setModalDate(e.target.value)}
-                  className="w-full p-2 text-xs rounded-lg border border-[#D4621A]/30 bg-[#F8F3F0] text-black focus:outline-none focus:border-[#D4621A] focus:ring-1 focus:ring-[#D4621A] cursor-pointer"
+                  className="w-full p-2 text-xs rounded-lg border border-[#0A0A0A]/30 bg-[#FAFAFA] text-black focus:outline-none focus:border-[#0A0A0A] focus:ring-1 focus:ring-[#0A0A0A] cursor-pointer"
                 />
               </div>
 
               {/* Action Buttons */}
-              <div className="pt-3 border-t border-[#D4621A]/15 flex items-center justify-end gap-2">
+              <div className="pt-3 border-t border-[#0A0A0A]/15 flex items-center justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setIsRecordModalOpen(false)}
-                  className="px-3.5 py-1.5 rounded-lg border border-[#D4621A]/30 hover:bg-[#D4621A]/10 text-black/70 font-medium transition-colors cursor-pointer"
+                  className="px-3.5 py-1.5 rounded-lg border border-[#0A0A0A]/30 hover:bg-[#0A0A0A]/10 text-black/70 font-medium transition-colors cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSaving}
-                  className="px-4 py-1.5 rounded-lg bg-[#D4621A] hover:bg-[#bf5312] text-white font-semibold transition-colors cursor-pointer disabled:opacity-50"
+                  className="px-4 py-1.5 rounded-lg bg-[#0A0A0A] hover:bg-[#262626] text-white font-semibold transition-colors cursor-pointer disabled:opacity-50"
                 >
                   {isSaving ? 'Recording...' : 'Save Payment'}
                 </button>

@@ -1193,14 +1193,14 @@ export function CustomerTrackingView({
       : callsWindow;
 
   return (
-    <div className="space-y-4 font-sans text-slate-900 pb-16">
+    <div className="space-y-4 font-sans text-neutral-900 pb-16">
       {/* 1. Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 m-0">
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-neutral-900 m-0">
             Customer Tracking
           </h1>
-          <p className="text-xs text-slate-500 mt-0.5 m-0">
+          <p className="text-xs text-neutral-500 mt-0.5 m-0">
             Shop rosters with call responses, follow-ups, and daily call tracking.
           </p>
         </div>
@@ -1210,7 +1210,7 @@ export function CustomerTrackingView({
             size="small"
             icon={
               <RefreshCw
-                className={`w-3.5 h-3.5 text-[#EA580C] ${
+                className={`w-3.5 h-3.5 text-[#0A0A0A] ${
                   isLoading || externalLoading ? 'animate-spin' : ''
                 }`}
               />
@@ -1225,7 +1225,7 @@ export function CustomerTrackingView({
 
           <Button
             size="small"
-            icon={<FileSpreadsheet className="w-3.5 h-3.5 text-[#EA580C]" />}
+            icon={<FileSpreadsheet className="w-3.5 h-3.5 text-[#0A0A0A]" />}
             onClick={handleExportCSV}
           >
             Export CSV
@@ -1234,94 +1234,94 @@ export function CustomerTrackingView({
       </div>
 
       {/* 2. Top 9 Summary KPI Strip (Unified Strip Matching IronDrobe) */}
-      <div className="crm-panel grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 xl:grid-cols-9 divide-y sm:divide-y-0 sm:divide-x divide-slate-100 overflow-hidden">
+      <div className="crm-panel grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 xl:grid-cols-9 divide-y sm:divide-y-0 sm:divide-x divide-neutral-100 overflow-hidden">
         <div className="px-3.5 py-2.5">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400 block">
             TOTAL SHOPS
           </span>
-          <div className="text-lg font-extrabold text-slate-900 mt-0.5 tabular-nums">
+          <div className="text-lg font-extrabold text-neutral-900 mt-0.5 tabular-nums">
             {summary.totalShops.toLocaleString('en-IN')}
           </div>
         </div>
 
         <div className="px-3.5 py-2.5">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400 block">
             FOLLOWUPS
           </span>
-          <div className="text-lg font-extrabold text-slate-900 mt-0.5 tabular-nums">
+          <div className="text-lg font-extrabold text-neutral-900 mt-0.5 tabular-nums">
             {summary.followups.toLocaleString('en-IN')}
           </div>
         </div>
 
         <div className="px-3.5 py-2.5">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400 block">
             ACTIVE
           </span>
-          <div className="text-lg font-extrabold text-slate-900 mt-0.5 tabular-nums">
+          <div className="text-lg font-extrabold text-neutral-900 mt-0.5 tabular-nums">
             {summary.active.toLocaleString('en-IN')}
           </div>
         </div>
 
         <div className="px-3.5 py-2.5">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400 block">
             DELETED
           </span>
-          <div className="text-lg font-extrabold text-slate-900 mt-0.5 tabular-nums">
+          <div className="text-lg font-extrabold text-neutral-900 mt-0.5 tabular-nums">
             {summary.deleted.toLocaleString('en-IN')}
           </div>
         </div>
 
         <div className="px-3.5 py-2.5">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400 block">
             RESPONDED
           </span>
-          <div className="text-lg font-extrabold text-slate-900 mt-0.5 tabular-nums">
+          <div className="text-lg font-extrabold text-neutral-900 mt-0.5 tabular-nums">
             {summary.responded.toLocaleString('en-IN')}
           </div>
         </div>
 
         <div className="px-3.5 py-2.5">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400 block">
             POSITIVE
           </span>
           <div className="flex items-baseline gap-1 mt-0.5 tabular-nums">
-            <span className="text-lg font-extrabold text-emerald-600">
+            <span className="text-lg font-extrabold text-neutral-800">
               {summary.positive.toLocaleString('en-IN')}
             </span>
-            <span className="text-[10.5px] font-semibold text-emerald-600/90">
+            <span className="text-[10.5px] font-semibold text-neutral-800/90">
               ({summary.positivePct}%)
             </span>
           </div>
         </div>
 
         <div className="px-3.5 py-2.5">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400 block">
             NEGATIVE
           </span>
           <div className="flex items-baseline gap-1 mt-0.5 tabular-nums">
-            <span className="text-lg font-extrabold text-rose-600">
+            <span className="text-lg font-extrabold text-neutral-800">
               {summary.negative.toLocaleString('en-IN')}
             </span>
-            <span className="text-[10.5px] font-semibold text-rose-600/90">
+            <span className="text-[10.5px] font-semibold text-neutral-800/90">
               ({summary.negativePct}%)
             </span>
           </div>
         </div>
 
         <div className="px-3.5 py-2.5">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400 block">
             NO RESPONSE
           </span>
-          <div className="text-lg font-extrabold text-slate-900 mt-0.5 tabular-nums">
+          <div className="text-lg font-extrabold text-neutral-900 mt-0.5 tabular-nums">
             {summary.noResponse.toLocaleString('en-IN')}
           </div>
         </div>
 
         <div className="px-3.5 py-2.5">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400 block">
             YET TO CALL
           </span>
-          <div className="text-lg font-extrabold text-slate-900 mt-0.5 tabular-nums">
+          <div className="text-lg font-extrabold text-neutral-900 mt-0.5 tabular-nums">
             {summary.yetToCall.toLocaleString('en-IN')}
           </div>
         </div>
@@ -1329,14 +1329,14 @@ export function CustomerTrackingView({
 
       {/* 3. Calls Made Date Pills */}
       <div className="flex items-center gap-2 flex-wrap pt-0.5">
-        <span className="text-xs font-medium text-slate-500 mr-1">Calls made:</span>
+        <span className="text-xs font-medium text-neutral-500 mr-1">Calls made:</span>
         <button
           type="button"
           onClick={() => setCallsWindow('all')}
           className={`px-3 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer ${
             callsWindow === 'all'
-              ? 'bg-[#EA580C] text-white shadow-2xs'
-              : 'bg-white border border-slate-200 text-slate-700 hover:border-[#EA580C]/40'
+              ? 'bg-[#0A0A0A] text-white shadow-2xs'
+              : 'bg-white border border-neutral-200 text-neutral-700 hover:border-[#0A0A0A]/40'
           }`}
         >
           All time
@@ -1346,8 +1346,8 @@ export function CustomerTrackingView({
           onClick={() => setCallsWindow('today')}
           className={`px-3 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer ${
             callsWindow === 'today'
-              ? 'bg-[#EA580C] text-white shadow-2xs'
-              : 'bg-white border border-slate-200 text-slate-700 hover:border-[#EA580C]/40'
+              ? 'bg-[#0A0A0A] text-white shadow-2xs'
+              : 'bg-white border border-neutral-200 text-neutral-700 hover:border-[#0A0A0A]/40'
           }`}
         >
           Today
@@ -1359,8 +1359,8 @@ export function CustomerTrackingView({
             onClick={() => setCallsWindow(mp.key)}
             className={`px-3 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer ${
               callsWindow === mp.key
-                ? 'bg-[#EA580C] text-white shadow-2xs'
-                : 'bg-white border border-slate-200 text-slate-700 hover:border-[#EA580C]/40'
+                ? 'bg-[#0A0A0A] text-white shadow-2xs'
+                : 'bg-white border border-neutral-200 text-neutral-700 hover:border-[#0A0A0A]/40'
             }`}
           >
             {mp.label}
@@ -1371,29 +1371,29 @@ export function CustomerTrackingView({
           onClick={() => setCallsWindow('custom')}
           className={`px-3 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer ${
             callsWindow === 'custom'
-              ? 'bg-[#EA580C] text-white shadow-2xs'
-              : 'bg-white border border-slate-200 text-slate-700 hover:border-[#EA580C]/40'
+              ? 'bg-[#0A0A0A] text-white shadow-2xs'
+              : 'bg-white border border-neutral-200 text-neutral-700 hover:border-[#0A0A0A]/40'
           }`}
         >
           Custom
         </button>
 
         {callsWindow === 'custom' && (
-          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs">
+          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-neutral-200 bg-white text-xs">
             <input
               type="date"
               aria-label="From date"
               value={customFromDate}
               onChange={(e) => setCustomFromDate(e.target.value)}
-              className="text-xs text-slate-800 bg-transparent focus:outline-none cursor-pointer"
+              className="text-xs text-neutral-800 bg-transparent focus:outline-none cursor-pointer"
             />
-            <span className="text-slate-400 text-[11px]">to</span>
+            <span className="text-neutral-400 text-[11px]">to</span>
             <input
               type="date"
               aria-label="To date"
               value={customToDate}
               onChange={(e) => setCustomToDate(e.target.value)}
-              className="text-xs text-slate-800 bg-transparent focus:outline-none cursor-pointer"
+              className="text-xs text-neutral-800 bg-transparent focus:outline-none cursor-pointer"
             />
           </div>
         )}
@@ -1427,8 +1427,8 @@ export function CustomerTrackingView({
               onClick={() => setActiveTab(tab.key)}
               className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
                 isSelected
-                  ? 'bg-[#EA580C] text-white shadow-xs'
-                  : 'bg-white border border-slate-200 text-slate-700 hover:border-[#EA580C]/40 hover:text-slate-900'
+                  ? 'bg-[#0A0A0A] text-white shadow-xs'
+                  : 'bg-white border border-neutral-200 text-neutral-700 hover:border-[#0A0A0A]/40 hover:text-neutral-900'
               }`}
             >
               {tab.label}
@@ -1444,11 +1444,11 @@ export function CustomerTrackingView({
           <div className="crm-panel flex flex-col lg:flex-row items-start lg:items-end justify-between gap-3 p-4">
             <div className="flex items-center gap-4 flex-wrap">
               <div className="space-y-1">
-                <label className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500 block">
+                <label className="text-[10.5px] font-bold uppercase tracking-wider text-neutral-500 block">
                   DATE
                 </label>
                 <div className="flex items-center gap-2">
-                  <Tag color="orange" style={{ margin: 0, fontWeight: 700 }}>
+                  <Tag style={{ margin: 0, fontWeight: 700 }}>
                     {callsWindowLabel}
                   </Tag>
                   <div className="flex items-center gap-1">
@@ -1456,7 +1456,7 @@ export function CustomerTrackingView({
                       type="date"
                       value={reportDateFilter}
                       onChange={(e) => setReportDateFilter(e.target.value)}
-                      className="w-40 h-[30px] px-2.5 text-xs bg-white text-slate-900 border border-slate-300 rounded-lg focus:outline-none focus:border-[#EA580C] cursor-pointer"
+                      className="w-40 h-[30px] px-2.5 text-xs bg-white text-neutral-900 border border-neutral-300 rounded-lg focus:outline-none focus:border-[#0A0A0A] cursor-pointer"
                     />
                     {reportDateFilter && (
                       <Button size="small" onClick={() => setReportDateFilter('')}>
@@ -1468,7 +1468,7 @@ export function CustomerTrackingView({
               </div>
 
               <div className="space-y-1">
-                <label className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500 block">
+                <label className="text-[10.5px] font-bold uppercase tracking-wider text-neutral-500 block">
                   EMPLOYEE
                 </label>
                 <Select
@@ -1487,21 +1487,21 @@ export function CustomerTrackingView({
             <div className="flex items-center gap-2 flex-wrap">
               <Button
                 size="small"
-                icon={<RefreshCw className={`w-3.5 h-3.5 text-[#EA580C] ${isLoading ? 'animate-spin' : ''}`} />}
+                icon={<RefreshCw className={`w-3.5 h-3.5 text-[#0A0A0A] ${isLoading ? 'animate-spin' : ''}`} />}
                 onClick={() => setRefreshKey((k) => k + 1)}
               >
                 View Report
               </Button>
               <Button
                 size="small"
-                icon={<FileSpreadsheet className="w-3.5 h-3.5 text-[#EA580C]" />}
+                icon={<FileSpreadsheet className="w-3.5 h-3.5 text-[#0A0A0A]" />}
                 onClick={handleExportCSV}
               >
                 Download Excel
               </Button>
               <Button
                 size="small"
-                icon={<Printer className="w-3.5 h-3.5 text-[#EA580C]" />}
+                icon={<Printer className="w-3.5 h-3.5 text-[#0A0A0A]" />}
                 onClick={() => window.print()}
               >
                 Download PDF
@@ -1512,16 +1512,16 @@ export function CustomerTrackingView({
           {/* 7 Daily Call Summary KPI Cards (IronDrobe Parity) */}
           <div className="ct-kpis-row">
             {[
-              { label: 'TOTAL CALLS', val: callMetrics.totalCalls, accent: 'text-slate-900' },
-              { label: 'POSITIVE', val: callMetrics.positive, accent: 'text-emerald-600' },
-              { label: 'NEGATIVE', val: callMetrics.negative, accent: 'text-rose-600' },
-              { label: 'ANSWERED', val: callMetrics.answered, accent: 'text-slate-900' },
-              { label: 'NO ANSWER', val: callMetrics.noAnswer, accent: 'text-slate-900' },
-              { label: 'NOT REACHABLE', val: callMetrics.notReachable, accent: 'text-slate-900' },
-              { label: 'TOTAL DURATION', val: callMetrics.totalDuration, accent: 'text-[#EA580C]' },
+              { label: 'TOTAL CALLS', val: callMetrics.totalCalls, accent: 'text-neutral-900' },
+              { label: 'POSITIVE', val: callMetrics.positive, accent: 'text-neutral-800' },
+              { label: 'NEGATIVE', val: callMetrics.negative, accent: 'text-neutral-800' },
+              { label: 'ANSWERED', val: callMetrics.answered, accent: 'text-neutral-900' },
+              { label: 'NO ANSWER', val: callMetrics.noAnswer, accent: 'text-neutral-900' },
+              { label: 'NOT REACHABLE', val: callMetrics.notReachable, accent: 'text-neutral-900' },
+              { label: 'TOTAL DURATION', val: callMetrics.totalDuration, accent: 'text-[#0A0A0A]' },
             ].map((m) => (
               <div key={m.label} className="ct-kpi-card">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-500 block">
                   {m.label}
                 </span>
                 <div className={`text-lg font-extrabold mt-1 tabular-nums ${m.accent}`}>{m.val}</div>
@@ -1531,11 +1531,11 @@ export function CustomerTrackingView({
 
           {/* Employee Performance Table (with TOTAL DURATION column + TOTAL footer) */}
           <div className="space-y-2">
-            <h2 className="text-sm font-bold text-slate-900 tracking-tight">Employee Performance</h2>
-            <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
+            <h2 className="text-sm font-bold text-neutral-900 tracking-tight">Employee Performance</h2>
+            <div className="bg-white rounded-xl border border-neutral-200 overflow-hidden shadow-2xs">
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50/80 border-b border-slate-200 text-slate-600 font-bold uppercase tracking-wider text-[10.5px]">
+                  <thead className="bg-neutral-50/80 border-b border-neutral-200 text-neutral-600 font-bold uppercase tracking-wider text-[10.5px]">
                     <tr>
                       <SortableTh label="EMPLOYEE" sortKey="name" sort={empSort} onSort={(k, d) => setEmpSort((s) => nextSortState(s, k, d))} defaultDir="asc" className="px-4 py-2.5" />
                       <SortableTh label="EMAIL" sortKey="email" sort={empSort} onSort={(k, d) => setEmpSort((s) => nextSortState(s, k, d))} defaultDir="asc" className="px-4 py-2.5" />
@@ -1549,29 +1549,29 @@ export function CustomerTrackingView({
                       <SortableTh label="TOTAL DURATION" sortKey="totalDuration" sort={empSort} onSort={(k, d) => setEmpSort((s) => nextSortState(s, k, d))} align="right" className="px-4 py-2.5" />
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-neutral-100">
                     {employeePerformance.length === 0 ? (
                       <tr>
-                        <td colSpan={10} className="px-4 py-6 text-center text-slate-400">
+                        <td colSpan={10} className="px-4 py-6 text-center text-neutral-400">
                           No employee performance records logged yet.
                         </td>
                       </tr>
                     ) : (
                       employeePerformance.map((emp) => (
-                        <tr key={emp.name} className="hover:bg-slate-50/50 transition-colors">
-                          <td className="px-4 py-2.5 font-semibold text-slate-900 whitespace-nowrap">
+                        <tr key={emp.name} className="hover:bg-neutral-50/50 transition-colors">
+                          <td className="px-4 py-2.5 font-semibold text-neutral-900 whitespace-nowrap">
                             {emp.name}
                           </td>
-                          <td className="px-4 py-2.5 text-slate-600 whitespace-nowrap">
+                          <td className="px-4 py-2.5 text-neutral-600 whitespace-nowrap">
                             {emp.email}
                           </td>
                           <td className="px-4 py-2.5 text-center font-medium tabular-nums">
                             {emp.totalCalls}
                           </td>
-                          <td className="px-4 py-2.5 text-center font-semibold text-emerald-700 tabular-nums">
+                          <td className="px-4 py-2.5 text-center font-semibold text-neutral-950 tabular-nums">
                             {emp.positive}
                           </td>
-                          <td className="px-4 py-2.5 text-center font-semibold text-rose-700 tabular-nums">
+                          <td className="px-4 py-2.5 text-center font-semibold text-neutral-950 tabular-nums">
                             {emp.negative}
                           </td>
                           <td className="px-4 py-2.5 text-center font-medium tabular-nums">
@@ -1586,7 +1586,7 @@ export function CustomerTrackingView({
                           <td className="px-4 py-2.5 text-right font-medium whitespace-nowrap tabular-nums">
                             {emp.avgDuration}
                           </td>
-                          <td className="px-4 py-2.5 text-right font-semibold text-[#EA580C] whitespace-nowrap tabular-nums">
+                          <td className="px-4 py-2.5 text-right font-semibold text-[#0A0A0A] whitespace-nowrap tabular-nums">
                             {emp.totalDurationFormatted}
                           </td>
                         </tr>
@@ -1594,10 +1594,10 @@ export function CustomerTrackingView({
                     )}
                   </tbody>
                   {employeePerformance.length > 0 && (
-                    <tfoot className="bg-slate-50/80 border-t border-slate-200 font-bold text-slate-900 text-xs">
+                    <tfoot className="bg-neutral-50/80 border-t border-neutral-200 font-bold text-neutral-900 text-xs">
                       <tr>
                         <td className="px-4 py-2.5">TOTAL</td>
-                        <td className="px-4 py-2.5 text-slate-400">—</td>
+                        <td className="px-4 py-2.5 text-neutral-400">—</td>
                         <td className="px-4 py-2.5 text-center tabular-nums">
                           {employeeTotals.totalCalls}
                         </td>
@@ -1619,7 +1619,7 @@ export function CustomerTrackingView({
                         <td className="px-4 py-2.5 text-right whitespace-nowrap tabular-nums">
                           {employeeTotals.avgDuration}
                         </td>
-                        <td className="px-4 py-2.5 text-right text-[#EA580C] whitespace-nowrap tabular-nums">
+                        <td className="px-4 py-2.5 text-right text-[#0A0A0A] whitespace-nowrap tabular-nums">
                           {employeeTotals.totalDurationFormatted}
                         </td>
                       </tr>
@@ -1633,7 +1633,7 @@ export function CustomerTrackingView({
           {/* Call Details Section with 9 Sub-Tabs + 15 Columns + 50/page Pagination */}
           <div className="space-y-2.5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <h2 className="text-sm font-bold text-slate-900 tracking-tight m-0">Call Details</h2>
+              <h2 className="text-sm font-bold text-neutral-900 tracking-tight m-0">Call Details</h2>
               <div className="flex items-center gap-1.5 flex-wrap">
                 {(
                   [
@@ -1657,8 +1657,8 @@ export function CustomerTrackingView({
                     onClick={() => setReportSubTab(st.key)}
                     className={`px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer transition-colors ${
                       reportSubTab === st.key
-                        ? 'bg-[#EA580C] text-white shadow-2xs'
-                        : 'bg-white border border-slate-200 text-slate-700 hover:border-[#EA580C]/40'
+                        ? 'bg-[#0A0A0A] text-white shadow-2xs'
+                        : 'bg-white border border-neutral-200 text-neutral-700 hover:border-[#0A0A0A]/40'
                     }`}
                   >
                     {st.label}
@@ -1667,10 +1667,10 @@ export function CustomerTrackingView({
               </div>
             </div>
 
-            <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
+            <div className="bg-white rounded-xl border border-neutral-200 overflow-hidden shadow-2xs">
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50/80 border-b border-slate-200 text-slate-600 font-bold uppercase tracking-wider text-[10.5px]">
+                  <thead className="bg-neutral-50/80 border-b border-neutral-200 text-neutral-600 font-bold uppercase tracking-wider text-[10.5px]">
                     <tr>
                       <SortableTh label="DATE" sortKey="date" sort={callSort} onSort={(k, d) => setCallSort((s) => nextSortState(s, k, d))} className="px-3 py-2.5 whitespace-nowrap" />
                       <SortableTh label="TIME" sortKey="time" sort={callSort} onSort={(k, d) => setCallSort((s) => nextSortState(s, k, d))} className="px-3 py-2.5 whitespace-nowrap" />
@@ -1689,10 +1689,10 @@ export function CustomerTrackingView({
                       <th className="px-3 py-2.5 whitespace-nowrap">ADD RESPONSE</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-neutral-100">
                     {paginatedCallDetails.length === 0 ? (
                       <tr>
-                        <td colSpan={15} className="px-4 py-8 text-center text-slate-400">
+                        <td colSpan={15} className="px-4 py-8 text-center text-neutral-400">
                           No call details matching filters.
                         </td>
                       </tr>
@@ -1701,14 +1701,14 @@ export function CustomerTrackingView({
                         const shop = c.shopId ? shopMap.get(c.shopId) : undefined;
                         const targetRow = c.shopId ? rosterByShopId.get(c.shopId) : undefined;
                         return (
-                          <tr key={c.id} className="hover:bg-[#F8F3F0]/40 transition-colors">
-                            <td className="px-3 py-2.5 whitespace-nowrap text-slate-800 tabular-nums">
+                          <tr key={c.id} className="hover:bg-[#FAFAFA]/40 transition-colors">
+                            <td className="px-3 py-2.5 whitespace-nowrap text-neutral-800 tabular-nums">
                               {c.dateDisplay}
                             </td>
-                            <td className="px-3 py-2.5 whitespace-nowrap text-slate-600 tabular-nums">
+                            <td className="px-3 py-2.5 whitespace-nowrap text-neutral-600 tabular-nums">
                               {c.timeDisplay}
                             </td>
-                            <td className="px-3 py-2.5 whitespace-nowrap font-medium text-slate-900">
+                            <td className="px-3 py-2.5 whitespace-nowrap font-medium text-neutral-900">
                               {c.employee}
                             </td>
                             <td className="px-3 py-2.5 whitespace-nowrap">
@@ -1716,7 +1716,7 @@ export function CustomerTrackingView({
                                 <button
                                   type="button"
                                   onClick={() => setDrawerShop(shop)}
-                                  className="text-left font-semibold text-[#EA580C] hover:text-[#C2410C] hover:underline cursor-pointer inline-flex items-center gap-1.5"
+                                  className="text-left font-semibold text-[#0A0A0A] hover:text-[#262626] hover:underline cursor-pointer inline-flex items-center gap-1.5"
                                 >
                                   <span>{c.customer}</span>
                                   <SubscriptionStatusIcon
@@ -1725,36 +1725,36 @@ export function CustomerTrackingView({
                                   />
                                 </button>
                               ) : (
-                                <span className="font-semibold text-slate-900">{c.customer}</span>
+                                <span className="font-semibold text-neutral-900">{c.customer}</span>
                               )}
                             </td>
                             <td className="px-3 py-2.5 whitespace-nowrap tabular-nums">
                               {c.phone ? (
                                 <a
                                   href={`tel:${c.phone}`}
-                                  className="inline-flex items-center gap-1 text-slate-900 font-semibold hover:text-[#EA580C]"
+                                  className="inline-flex items-center gap-1 text-neutral-900 font-semibold hover:text-[#0A0A0A]"
                                 >
-                                  <Phone className="w-3 h-3 text-[#EA580C]" />
+                                  <Phone className="w-3 h-3 text-[#0A0A0A]" />
                                   <span>{c.phone}</span>
                                 </a>
                               ) : (
-                                <span className="text-slate-400">—</span>
+                                <span className="text-neutral-400">—</span>
                               )}
                             </td>
-                            <td className="px-3 py-2.5 whitespace-nowrap text-slate-900 font-medium">
+                            <td className="px-3 py-2.5 whitespace-nowrap text-neutral-900 font-medium">
                               {c.callStatus}
                             </td>
                             <td className="px-3 py-2.5 whitespace-nowrap text-center">
                               {c.response === 'Positive' ? (
-                                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-neutral-950 text-white border border-neutral-950">
                                   Positive
                                 </span>
                               ) : c.response === 'Negative' ? (
-                                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-white text-neutral-700 border border-neutral-400 border-dashed">
                                   Negative
                                 </span>
                               ) : (
-                                <span className="text-slate-400">—</span>
+                                <span className="text-neutral-400">—</span>
                               )}
                             </td>
                             <td className="px-3 py-2.5 whitespace-nowrap text-center">
@@ -1762,45 +1762,45 @@ export function CustomerTrackingView({
                                 <span
                                   className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold ${
                                     c.positiveLevelBadge === 'Hot Lead'
-                                      ? 'bg-rose-600 text-white'
+                                      ? 'bg-neutral-950 text-white'
                                       : c.positiveLevelBadge === 'Avg'
-                                      ? 'bg-amber-100 text-amber-900'
-                                      : 'bg-slate-200 text-slate-800'
+                                      ? 'bg-neutral-100 text-neutral-950'
+                                      : 'bg-neutral-200 text-neutral-800'
                                   }`}
                                 >
                                   {c.positiveLevelBadge}
                                 </span>
                               ) : (
-                                <span className="text-slate-400">—</span>
+                                <span className="text-neutral-400">—</span>
                               )}
                             </td>
-                            <td className="px-3 py-2.5 whitespace-nowrap text-slate-700">
+                            <td className="px-3 py-2.5 whitespace-nowrap text-neutral-700">
                               <div>{c.demo}</div>
                               {c.whatsappDemoSchedule && (
-                                <div className="text-[10px] text-emerald-700 font-semibold">
+                                <div className="text-[10px] text-neutral-950 font-semibold">
                                   {c.whatsappDemoSchedule}
                                 </div>
                               )}
                             </td>
-                            <td className="px-3 py-2.5 whitespace-nowrap text-slate-700">
+                            <td className="px-3 py-2.5 whitespace-nowrap text-neutral-700">
                               {c.source}
                             </td>
-                            <td className="px-3 py-2.5 whitespace-nowrap font-medium text-slate-800 tabular-nums">
+                            <td className="px-3 py-2.5 whitespace-nowrap font-medium text-neutral-800 tabular-nums">
                               {c.duration}
                             </td>
                             <td
-                              className="px-3 py-2.5 max-w-[160px] truncate text-slate-700"
+                              className="px-3 py-2.5 max-w-[160px] truncate text-neutral-700"
                               title={c.feedback !== '—' ? c.feedback : undefined}
                             >
                               {c.feedback}
                             </td>
                             <td
-                              className="px-3 py-2.5 max-w-[180px] truncate text-slate-600"
+                              className="px-3 py-2.5 max-w-[180px] truncate text-neutral-600"
                               title={c.notes !== '—' ? c.notes : undefined}
                             >
                               {c.notes}
                             </td>
-                            <td className="px-3 py-2.5 whitespace-nowrap text-slate-700">
+                            <td className="px-3 py-2.5 whitespace-nowrap text-neutral-700">
                               {c.reporter}
                             </td>
                             <td className="px-3 py-2.5 whitespace-nowrap">
@@ -1809,7 +1809,7 @@ export function CustomerTrackingView({
                                   <button
                                     type="button"
                                     onClick={() => openAddResponseModal(targetRow)}
-                                    className="px-2 py-1 rounded border border-slate-300 bg-white hover:bg-[#FFEDD5] hover:border-[#EA580C]/50 text-slate-800 text-[10.5px] font-semibold cursor-pointer"
+                                    className="px-2 py-1 rounded border border-neutral-300 bg-white hover:bg-[#F4F4F5] hover:border-[#0A0A0A]/50 text-neutral-800 text-[10.5px] font-semibold cursor-pointer"
                                   >
                                     Add response
                                   </button>
@@ -1819,7 +1819,7 @@ export function CustomerTrackingView({
                                   value=""
                                   disabled={closingCallId === c.id || !c.shopId}
                                   onChange={(e) => handleQuickCloseCall(c, e.target.value)}
-                                  className="px-1.5 py-1 rounded border border-slate-200 bg-white text-[10.5px] text-slate-700 cursor-pointer focus:outline-none focus:border-[#EA580C]"
+                                  className="px-1.5 py-1 rounded border border-neutral-200 bg-white text-[10.5px] text-neutral-700 cursor-pointer focus:outline-none focus:border-[#0A0A0A]"
                                 >
                                   <option value="">
                                     {closingCallId === c.id ? 'Saving...' : c.quickCloseStatus || 'Close…'}
@@ -1841,33 +1841,33 @@ export function CustomerTrackingView({
               </div>
 
               {/* Call Details Pagination (50/page) */}
-              <div className="px-4 py-2.5 bg-slate-50/70 border-t border-slate-200/80 flex items-center justify-between text-xs text-slate-600 flex-wrap gap-2">
+              <div className="px-4 py-2.5 bg-neutral-50/70 border-t border-neutral-200/80 flex items-center justify-between text-xs text-neutral-600 flex-wrap gap-2">
                 <div>
                   Showing{' '}
-                  <strong className="text-slate-900">
+                  <strong className="text-neutral-900">
                     {filteredCallDetails.length === 0 ? 0 : (safeReportPage - 1) * ROWS_PER_PAGE + 1}–
                     {Math.min(safeReportPage * ROWS_PER_PAGE, filteredCallDetails.length)}
                   </strong>{' '}
-                  of <strong className="text-slate-900">{filteredCallDetails.length}</strong> calls
+                  of <strong className="text-neutral-900">{filteredCallDetails.length}</strong> calls
                 </div>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     disabled={safeReportPage <= 1}
                     onClick={() => setReportPage((p) => Math.max(1, p - 1))}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50 disabled:opacity-40 cursor-pointer"
                   >
                     <ChevronLeft className="w-3.5 h-3.5" />
                     <span>Previous</span>
                   </button>
-                  <span className="text-xs font-semibold text-slate-700">
+                  <span className="text-xs font-semibold text-neutral-700">
                     Page {safeReportPage} of {totalReportPages}
                   </span>
                   <button
                     type="button"
                     disabled={safeReportPage >= totalReportPages}
                     onClick={() => setReportPage((p) => Math.min(totalReportPages, p + 1))}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50 disabled:opacity-40 cursor-pointer"
                   >
                     <span>Next</span>
                     <ChevronRight className="w-3.5 h-3.5" />
@@ -1880,14 +1880,14 @@ export function CustomerTrackingView({
       ) : (
         <div className="crm-panel overflow-hidden">
           {/* Inline Filter Bar matching IronDrobe (Ant Design Controls) */}
-          <div className="px-4 py-3 border-b border-slate-200/80 flex items-center gap-2.5 flex-wrap bg-white">
+          <div className="px-4 py-3 border-b border-neutral-200/80 flex items-center gap-2.5 flex-wrap bg-white">
             {/* Search */}
             <div className="flex items-center gap-1.5">
-              <span className="text-[11px] font-medium text-slate-500">Search</span>
+              <span className="text-[11px] font-medium text-neutral-500">Search</span>
               <Input
                 size="small"
                 allowClear
-                prefix={<Search className="w-3 h-3 text-slate-400" />}
+                prefix={<Search className="w-3 h-3 text-neutral-400" />}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Name, phone, shop id"
@@ -1897,7 +1897,7 @@ export function CustomerTrackingView({
 
             {/* State */}
             <div className="flex items-center gap-1.5">
-              <span className="text-[11px] font-medium text-slate-500">State</span>
+              <span className="text-[11px] font-medium text-neutral-500">State</span>
               <Select
                 size="small"
                 value={stateFilter}
@@ -1915,7 +1915,7 @@ export function CustomerTrackingView({
 
             {/* City */}
             <div className="flex items-center gap-1.5">
-              <span className="text-[11px] font-medium text-slate-500">City</span>
+              <span className="text-[11px] font-medium text-neutral-500">City</span>
               <Select
                 size="small"
                 value={cityFilter}
@@ -1930,7 +1930,7 @@ export function CustomerTrackingView({
 
             {/* Active */}
             <div className="flex items-center gap-1.5">
-              <span className="text-[11px] font-medium text-slate-500">Active</span>
+              <span className="text-[11px] font-medium text-neutral-500">Active</span>
               <Select
                 size="small"
                 value={activeFilter}
@@ -1948,7 +1948,7 @@ export function CustomerTrackingView({
 
             {/* Premium */}
             <div className="flex items-center gap-1.5">
-              <span className="text-[11px] font-medium text-slate-500">Premium</span>
+              <span className="text-[11px] font-medium text-neutral-500">Premium</span>
               <Select
                 size="small"
                 value={premiumFilter}
@@ -1964,7 +1964,7 @@ export function CustomerTrackingView({
 
             {/* Profile setup */}
             <div className="flex items-center gap-1.5">
-              <span className="text-[11px] font-medium text-slate-500">Profile setup</span>
+              <span className="text-[11px] font-medium text-neutral-500">Profile setup</span>
               <Select
                 size="small"
                 value={profileSetupFilter}
@@ -1980,7 +1980,7 @@ export function CustomerTrackingView({
 
             {/* Deleted */}
             <div className="flex items-center gap-1.5">
-              <span className="text-[11px] font-medium text-slate-500">Deleted</span>
+              <span className="text-[11px] font-medium text-neutral-500">Deleted</span>
               <Select
                 size="small"
                 value={deletedFilter}
@@ -1996,7 +1996,7 @@ export function CustomerTrackingView({
 
             {/* Orders */}
             <div className="flex items-center gap-1.5">
-              <span className="text-[11px] font-medium text-slate-500">Orders</span>
+              <span className="text-[11px] font-medium text-neutral-500">Orders</span>
               <Select
                 size="small"
                 value={ordersFilter}
@@ -2008,7 +2008,7 @@ export function CustomerTrackingView({
 
             {/* Customers */}
             <div className="flex items-center gap-1.5">
-              <span className="text-[11px] font-medium text-slate-500">Customers</span>
+              <span className="text-[11px] font-medium text-neutral-500">Customers</span>
               <Select
                 size="small"
                 value={customersFilter}
@@ -2022,9 +2022,9 @@ export function CustomerTrackingView({
               <Button
                 size="small"
                 type="default"
-                icon={<RotateCcw className="w-3 h-3 text-[#EA580C]" />}
+                icon={<RotateCcw className="w-3 h-3 text-[#0A0A0A]" />}
                 onClick={resetAllFilters}
-                style={{ marginLeft: 'auto', borderColor: '#FDBA74', background: '#FFF7ED', color: '#C2410C' }}
+                style={{ marginLeft: 'auto', borderColor: '#A3A3A3', background: '#F5F5F5', color: '#262626' }}
               >
                 Reset
               </Button>
@@ -2035,7 +2035,7 @@ export function CustomerTrackingView({
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="border-b border-slate-200 bg-slate-50/70 text-[10.5px] font-bold uppercase tracking-wider text-slate-500">
+                <tr className="border-b border-neutral-200 bg-neutral-50/70 text-[10.5px] font-bold uppercase tracking-wider text-neutral-500">
                   <th className="py-3 px-3 text-center w-10">#</th>
                   <SortableTh label="CUSTOMER ID" sortKey="customerCode" sort={rosterSort} onSort={(k, d) => setRosterSort((s) => nextSortState(s, k, d))} defaultDir="asc" className="py-3 px-3 whitespace-nowrap" />
                   <SortableTh label="NAME" sortKey="name" sort={rosterSort} onSort={(k, d) => setRosterSort((s) => nextSortState(s, k, d))} defaultDir="asc" className="py-3 px-3 whitespace-nowrap" />
@@ -2051,10 +2051,10 @@ export function CustomerTrackingView({
                   <SortableTh label="DELETED" sortKey="deleted" sort={rosterSort} onSort={(k, d) => setRosterSort((s) => nextSortState(s, k, d))} align="center" className="py-3 px-3 whitespace-nowrap" />
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-neutral-100">
                 {paginatedRosterRows.length === 0 ? (
                   <tr>
-                    <td colSpan={13} className="py-12 text-center text-slate-400">
+                    <td colSpan={13} className="py-12 text-center text-neutral-400">
                       {isLoading && roster.length === 0
                         ? 'Loading customer tracking roster...'
                         : 'No shops match the selected filters.'}
@@ -2070,15 +2070,15 @@ export function CustomerTrackingView({
                     return (
                       <tr
                         key={row.shopId}
-                        className="hover:bg-[#F8F3F0]/40 transition-colors align-middle"
+                        className="hover:bg-[#FAFAFA]/40 transition-colors align-middle"
                       >
                         {/* # */}
-                        <td className="py-3 px-3 text-center text-slate-500 tabular-nums">
+                        <td className="py-3 px-3 text-center text-neutral-500 tabular-nums">
                           {rowIndex}
                         </td>
 
                         {/* CUSTOMER ID */}
-                        <td className="py-3 px-3 text-[11.5px] font-semibold text-slate-800 whitespace-nowrap tabular-nums">
+                        <td className="py-3 px-3 text-[11.5px] font-semibold text-neutral-800 whitespace-nowrap tabular-nums">
                           {row.customerCode}
                         </td>
 
@@ -2091,7 +2091,7 @@ export function CustomerTrackingView({
                                   <button
                                     type="button"
                                     onClick={() => setDrawerShop(row.shop)}
-                                    className="text-left font-bold text-[#EA580C] hover:text-[#C2410C] hover:underline cursor-pointer inline-flex items-center gap-1.5"
+                                    className="text-left font-bold text-[#0A0A0A] hover:text-[#262626] hover:underline cursor-pointer inline-flex items-center gap-1.5"
                                   >
                                     <span>{row.shopName}</span>
                                     <SubscriptionStatusIcon
@@ -2106,8 +2106,8 @@ export function CustomerTrackingView({
                                     onClick={() => setDrawerShop(row.shop)}
                                     className={`text-left truncate max-w-[200px] cursor-pointer ${
                                       row.shopName
-                                        ? 'text-[11px] text-slate-500 mt-0.5 hover:text-[#EA580C]'
-                                        : 'text-xs font-semibold text-slate-800 hover:text-[#EA580C] hover:underline'
+                                        ? 'text-[11px] text-neutral-500 mt-0.5 hover:text-[#0A0A0A]'
+                                        : 'text-xs font-semibold text-neutral-800 hover:text-[#0A0A0A] hover:underline'
                                     }`}
                                   >
                                     {row.ownerName}
@@ -2119,7 +2119,7 @@ export function CustomerTrackingView({
                                 type="button"
                                 onClick={() => setDrawerShop(row.shop)}
                                 title="View incomplete signup details"
-                                className="text-left font-bold text-[#EA580C] hover:text-[#C2410C] hover:underline cursor-pointer inline-flex items-center w-fit px-1"
+                                className="text-left font-bold text-[#0A0A0A] hover:text-[#262626] hover:underline cursor-pointer inline-flex items-center w-fit px-1"
                               >
                                 -
                               </button>
@@ -2128,7 +2128,7 @@ export function CustomerTrackingView({
                         </td>
 
                         {/* PHONE */}
-                        <td className="py-3 px-3 whitespace-nowrap text-slate-800 tabular-nums">
+                        <td className="py-3 px-3 whitespace-nowrap text-neutral-800 tabular-nums">
                           {row.phone ? (
                             <div className="inline-flex items-center gap-1.5">
                               <span>{row.phone}</span>
@@ -2136,18 +2136,18 @@ export function CustomerTrackingView({
                                 href={`tel:${row.phone}`}
                                 onClick={(e) => e.stopPropagation()}
                                 title={`Call ${row.phone}`}
-                                className="text-[#EA580C] hover:text-[#C2410C] p-0.5 rounded hover:bg-orange-50 transition-colors"
+                                className="text-[#0A0A0A] hover:text-[#262626] p-0.5 rounded hover:bg-neutral-100 transition-colors"
                               >
                                 <Phone className="w-3 h-3" />
                               </a>
                             </div>
                           ) : (
-                            <span className="text-slate-400">—</span>
+                            <span className="text-neutral-400">—</span>
                           )}
                         </td>
 
                         {/* DATE JOINED */}
-                        <td className="py-3 px-3 whitespace-nowrap text-slate-600 text-[11.5px]">
+                        <td className="py-3 px-3 whitespace-nowrap text-neutral-600 text-[11.5px]">
                           {row.dateJoinedFormatted}
                         </td>
 
@@ -2158,14 +2158,14 @@ export function CustomerTrackingView({
                               <span
                                 className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-bold border ${
                                   badge === 'Positive'
-                                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                    ? 'bg-neutral-950 text-white border-neutral-950'
                                     : badge === 'Negative'
-                                    ? 'bg-rose-50 text-rose-700 border-rose-200'
+                                    ? 'bg-white text-neutral-700 border-neutral-400 border-dashed'
                                     : badge === 'No answer' ||
                                       badge === 'Not reachable' ||
                                       badge === 'No response'
-                                    ? 'bg-amber-50 text-amber-800 border-amber-200'
-                                    : 'bg-slate-100 text-slate-600 border-slate-200'
+                                    ? 'bg-neutral-100 text-neutral-800 border-neutral-300'
+                                    : 'bg-neutral-50 text-neutral-500 border-neutral-200'
                                 }`}
                               >
                                 {badge}
@@ -2175,10 +2175,10 @@ export function CustomerTrackingView({
                                 <span
                                   className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold ${
                                     dealBadge === 'Hot Lead'
-                                      ? 'bg-rose-600 text-white'
+                                      ? 'bg-neutral-950 text-white'
                                       : dealBadge === 'Avg'
-                                      ? 'bg-amber-100 text-amber-900'
-                                      : 'bg-slate-200 text-slate-800'
+                                      ? 'bg-neutral-100 text-neutral-950'
+                                      : 'bg-neutral-200 text-neutral-800'
                                   }`}
                                 >
                                   {dealBadge}
@@ -2200,14 +2200,14 @@ export function CustomerTrackingView({
                         <td className="py-3 px-3 text-center">
                           {row.profileSetup ? (
                             <span
-                              className="inline-flex items-center justify-center text-emerald-600 font-bold"
+                              className="inline-flex items-center justify-center text-neutral-800 font-bold"
                               title="Profile setup complete"
                             >
                               <Check className="w-4 h-4 stroke-[2.5]" />
                             </span>
                           ) : (
                             <span
-                              className="inline-flex items-center justify-center text-rose-500 font-bold"
+                              className="inline-flex items-center justify-center -800 font-bold"
                               title="Profile incomplete"
                             >
                               <X className="w-4 h-4 stroke-[2.5]" />
@@ -2223,7 +2223,7 @@ export function CustomerTrackingView({
                               onClick={() =>
                                 setPreviewPhoto({ name: row.shopName, url: row.photoUrl! })
                               }
-                              className="inline-flex items-center justify-center w-8 h-8 rounded-lg overflow-hidden border border-slate-200 hover:border-[#EA580C] transition-colors cursor-pointer bg-slate-50"
+                              className="inline-flex items-center justify-center w-8 h-8 rounded-lg overflow-hidden border border-neutral-200 hover:border-[#0A0A0A] transition-colors cursor-pointer bg-neutral-50"
                               title="View shop photo"
                             >
                               <img
@@ -2233,28 +2233,28 @@ export function CustomerTrackingView({
                               />
                             </button>
                           ) : (
-                            <span className="text-[11px] text-slate-400">No photo</span>
+                            <span className="text-[11px] text-neutral-400">No photo</span>
                           )}
                         </td>
 
                         {/* ORDERS */}
-                        <td className="py-3 px-3 text-center font-bold text-slate-900 tabular-nums">
+                        <td className="py-3 px-3 text-center font-bold text-neutral-900 tabular-nums">
                           {row.ordersCount}
                         </td>
 
                         {/* CUSTOMERS */}
-                        <td className="py-3 px-3 text-center font-bold text-slate-900 tabular-nums">
+                        <td className="py-3 px-3 text-center font-bold text-neutral-900 tabular-nums">
                           {row.customersCount}
                         </td>
 
                         {/* ACTIVE */}
                         <td className="py-3 px-3 text-center">
                           {row.isActive ? (
-                            <span className="inline-flex items-center justify-center text-emerald-600">
+                            <span className="inline-flex items-center justify-center text-neutral-800">
                               <Check className="w-4 h-4 stroke-[2.5]" />
                             </span>
                           ) : (
-                            <span className="inline-flex items-center justify-center text-rose-500">
+                            <span className="inline-flex items-center justify-center -800">
                               <X className="w-4 h-4 stroke-[2.5]" />
                             </span>
                           )}
@@ -2263,11 +2263,11 @@ export function CustomerTrackingView({
                         {/* PREMIUM */}
                         <td className="py-3 px-3 text-center">
                           {row.isPremium ? (
-                            <span className="inline-flex items-center justify-center text-emerald-600">
+                            <span className="inline-flex items-center justify-center text-neutral-800">
                               <Check className="w-4 h-4 stroke-[2.5]" />
                             </span>
                           ) : (
-                            <span className="inline-flex items-center justify-center text-rose-500">
+                            <span className="inline-flex items-center justify-center -800">
                               <X className="w-4 h-4 stroke-[2.5]" />
                             </span>
                           )}
@@ -2276,11 +2276,11 @@ export function CustomerTrackingView({
                         {/* DELETED */}
                         <td className="py-3 px-3 text-center">
                           {row.isDeleted ? (
-                            <span className="inline-flex items-center justify-center text-emerald-600">
+                            <span className="inline-flex items-center justify-center text-neutral-800">
                               <Check className="w-4 h-4 stroke-[2.5]" />
                             </span>
                           ) : (
-                            <span className="inline-flex items-center justify-center text-rose-500">
+                            <span className="inline-flex items-center justify-center -800">
                               <X className="w-4 h-4 stroke-[2.5]" />
                             </span>
                           )}
@@ -2294,14 +2294,14 @@ export function CustomerTrackingView({
           </div>
 
           {/* 50 Rows/Page Pagination Bar Matching IronDrobe */}
-          <div className="px-4 py-2.5 bg-slate-50/70 border-t border-slate-200/80 flex items-center justify-between text-xs text-slate-600 flex-wrap gap-2">
+          <div className="px-4 py-2.5 bg-neutral-50/70 border-t border-neutral-200/80 flex items-center justify-between text-xs text-neutral-600 flex-wrap gap-2">
             <div>
               Showing{' '}
-              <strong className="text-slate-900 tabular-nums">
+              <strong className="text-neutral-900 tabular-nums">
                 {visibleRosterRows.length === 0 ? 0 : (safeRosterPage - 1) * ROWS_PER_PAGE + 1}–
                 {Math.min(safeRosterPage * ROWS_PER_PAGE, visibleRosterRows.length)}
               </strong>{' '}
-              of <strong className="text-slate-900 tabular-nums">{visibleRosterRows.length}</strong>{' '}
+              of <strong className="text-neutral-900 tabular-nums">{visibleRosterRows.length}</strong>{' '}
               shops
             </div>
             <div className="flex items-center gap-2">
@@ -2309,19 +2309,19 @@ export function CustomerTrackingView({
                 type="button"
                 disabled={safeRosterPage <= 1}
                 onClick={() => setRosterPage((p) => Math.max(1, p - 1))}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-40 cursor-pointer font-semibold"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50 disabled:opacity-40 cursor-pointer font-semibold"
               >
                 <ChevronLeft className="w-3.5 h-3.5" />
                 <span>Previous</span>
               </button>
-              <span className="text-xs font-semibold text-slate-700">
+              <span className="text-xs font-semibold text-neutral-700">
                 Page {safeRosterPage} of {totalRosterPages}
               </span>
               <button
                 type="button"
                 disabled={safeRosterPage >= totalRosterPages}
                 onClick={() => setRosterPage((p) => Math.min(totalRosterPages, p + 1))}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-40 cursor-pointer font-semibold"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50 disabled:opacity-40 cursor-pointer font-semibold"
               >
                 <span>Next</span>
                 <ChevronRight className="w-3.5 h-3.5" />
@@ -2388,14 +2388,14 @@ export function CustomerTrackingView({
         centered
         width={480}
         title={
-          <span className="flex items-center gap-2 text-xs font-bold text-slate-900">
-            <ImageIcon className="w-4 h-4 text-[#EA580C]" />
+          <span className="flex items-center gap-2 text-xs font-bold text-neutral-900">
+            <ImageIcon className="w-4 h-4 text-[#0A0A0A]" />
             <span>{previewPhoto?.name || 'Shop Photo'}</span>
           </span>
         }
       >
         {previewPhoto ? (
-          <div className="p-2 bg-slate-50 rounded-lg flex items-center justify-center">
+          <div className="p-2 bg-neutral-50 rounded-lg flex items-center justify-center">
             <img
               src={previewPhoto.url}
               alt={previewPhoto.name}

@@ -39,8 +39,8 @@ export const Modal: React.FC<ModalProps> = ({
       destroyOnHidden
       title={
         <div>
-          <div className="text-base font-bold text-slate-900 leading-snug">{title}</div>
-          {subtitle ? <div className="text-xs font-normal text-slate-500 mt-0.5">{subtitle}</div> : null}
+          <div className="text-base font-bold text-neutral-900 leading-snug">{title}</div>
+          {subtitle ? <div className="text-xs font-normal text-neutral-500 mt-0.5">{subtitle}</div> : null}
         </div>
       }
       styles={{

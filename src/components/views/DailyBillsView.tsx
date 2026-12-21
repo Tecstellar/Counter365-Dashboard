@@ -552,19 +552,19 @@ export function DailyBillsView({
       {/* 1. TOP PAGE HEADER */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+          <h1 className="text-xl sm:text-2xl font-black text-neutral-900 tracking-tight">
             Daily Order Metrics
           </h1>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="text-xs text-neutral-500 mt-0.5">
             Real order metrics across shops: Pending/Due &rarr; Completed &amp; Settled (Cash / UPI) with Contacts Added &amp; Revenue.
           </p>
           <div className="flex items-center gap-2.5 flex-wrap mt-2">
-            <span className="text-[11px] text-slate-500">
+            <span className="text-[11px] text-neutral-500">
               Updated {new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })},{' '}
               {new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }).toLowerCase()}
             </span>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-neutral-100 text-neutral-950 border border-neutral-200">
+              <span className="w-1.5 h-1.5 rounded-full -900" />
               <span>
                 Balanced &bull; {summary.partialCount.toLocaleString()} + {summary.completedCount.toLocaleString()} ={' '}
                 {summary.totalOrders.toLocaleString()}
@@ -576,7 +576,7 @@ export function DailyBillsView({
         <div className="flex items-center gap-2 self-start sm:self-auto">
           <Button
             size="small"
-            icon={<RotateCcw className="w-3.5 h-3.5 text-[#EA580C]" />}
+            icon={<RotateCcw className="w-3.5 h-3.5 text-[#0A0A0A]" />}
             onClick={() => (onRefresh ? onRefresh() : window.location.reload())}
             title="Refresh Data"
           >
@@ -606,83 +606,83 @@ export function DailyBillsView({
               filteredRows.flatMap((r) => r.billsList)
             )
           }
-          className="text-left bg-white border border-slate-200/90 hover:border-[#EA580C] rounded-2xl p-4 shadow-2xs transition-all cursor-pointer group"
+          className="text-left bg-white border border-neutral-200/90 hover:border-[#0A0A0A] rounded-2xl p-4 shadow-2xs transition-all cursor-pointer group"
           title="Click to list all orders"
         >
-          <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 group-hover:text-[#EA580C] flex items-center justify-between">
+          <div className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 group-hover:text-[#0A0A0A] flex items-center justify-between">
             <span>TOTAL ORDERS</span>
             <span className="text-[10px] opacity-0 group-hover:opacity-100 font-bold">List &rarr;</span>
           </div>
-          <div className="text-2xl sm:text-3xl font-black text-slate-900 group-hover:text-[#EA580C] mt-1 transition-colors">
+          <div className="text-2xl sm:text-3xl font-black text-neutral-900 group-hover:text-[#0A0A0A] mt-1 transition-colors">
             {summary.totalOrders.toLocaleString()}
           </div>
-          <div className="text-[11px] text-slate-400 mt-1">created in selected range</div>
+          <div className="text-[11px] text-neutral-400 mt-1">created in selected range</div>
         </button>
 
         {/* COMPLETED ORDERS */}
-        <div className="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-2xs">
-          <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
+        <div className="bg-white border border-neutral-200/90 rounded-2xl p-4 shadow-2xs">
+          <div className="text-[11px] font-bold uppercase tracking-wider text-neutral-950">
             COMPLETED
           </div>
-          <div className="text-2xl sm:text-3xl font-black text-emerald-700 mt-1">
+          <div className="text-2xl sm:text-3xl font-black text-neutral-950 mt-1">
             {summary.completedCount.toLocaleString()}
           </div>
-          <div className="text-[11px] text-slate-500 mt-1">
+          <div className="text-[11px] text-neutral-500 mt-1">
             {summary.completedPct}% of total &bull; settled orders
           </div>
         </div>
 
         {/* PENDING / DUE */}
-        <div className="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-2xs">
-          <div className="text-[11px] font-bold uppercase tracking-wider text-amber-600">
+        <div className="bg-white border border-neutral-200/90 rounded-2xl p-4 shadow-2xs">
+          <div className="text-[11px] font-bold uppercase tracking-wider text-neutral-800">
             PENDING / DUE
           </div>
-          <div className="text-2xl sm:text-3xl font-black text-amber-600 mt-1">
+          <div className="text-2xl sm:text-3xl font-black text-neutral-800 mt-1">
             {summary.partialCount.toLocaleString()}
           </div>
-          <div className="text-[11px] text-amber-700/80 mt-1">
+          <div className="text-[11px] text-neutral-950/80 mt-1">
             {summary.partialPct}% of total &bull; ₹{summary.dueAmount.toLocaleString()} due
           </div>
         </div>
 
         {/* CASH & UPI SPLIT */}
-        <div className="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-2xs">
-          <div className="text-[11px] font-bold uppercase tracking-wider text-slate-600">
+        <div className="bg-white border border-neutral-200/90 rounded-2xl p-4 shadow-2xs">
+          <div className="text-[11px] font-bold uppercase tracking-wider text-neutral-600">
             CASH &amp; UPI
           </div>
-          <div className="text-lg font-black text-slate-900 mt-1 leading-tight">
-            {summary.cashCount.toLocaleString()} <span className="text-xs font-semibold text-slate-400">Cash</span>
+          <div className="text-lg font-black text-neutral-900 mt-1 leading-tight">
+            {summary.cashCount.toLocaleString()} <span className="text-xs font-semibold text-neutral-400">Cash</span>
             {' · '}
-            <span className="text-[#EA580C]">{summary.upiCount.toLocaleString()}</span>{' '}
-            <span className="text-xs font-semibold text-[#EA580C]/80">UPI</span>
+            <span className="text-[#0A0A0A]">{summary.upiCount.toLocaleString()}</span>{' '}
+            <span className="text-xs font-semibold text-[#0A0A0A]/80">UPI</span>
           </div>
-          <div className="text-[11px] text-slate-500 mt-1.5">
+          <div className="text-[11px] text-neutral-500 mt-1.5">
             ₹{summary.cashAmount.toLocaleString()} / ₹{summary.upiAmount.toLocaleString()}
           </div>
         </div>
 
         {/* CONTACTS ADDED */}
-        <div className="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-2xs">
-          <div className="text-[11px] font-bold uppercase tracking-wider text-slate-600">
+        <div className="bg-white border border-neutral-200/90 rounded-2xl p-4 shadow-2xs">
+          <div className="text-[11px] font-bold uppercase tracking-wider text-neutral-600">
             CONTACTS ADDED
           </div>
-          <div className="text-2xl sm:text-3xl font-black text-slate-900 mt-1">
+          <div className="text-2xl sm:text-3xl font-black text-neutral-900 mt-1">
             {summary.contactsCount.toLocaleString()}
           </div>
-          <div className="text-[11px] text-slate-400 mt-1">
+          <div className="text-[11px] text-neutral-400 mt-1">
             new customers in range
           </div>
         </div>
 
         {/* TOTAL REVENUE */}
-        <div className="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-2xs">
-          <div className="text-[11px] font-bold uppercase tracking-wider text-[#D4621A]">
+        <div className="bg-white border border-neutral-200/90 rounded-2xl p-4 shadow-2xs">
+          <div className="text-[11px] font-bold uppercase tracking-wider text-[#0A0A0A]">
             REVENUE EARNED
           </div>
-          <div className="text-2xl sm:text-3xl font-black text-[#D4621A] mt-1">
+          <div className="text-2xl sm:text-3xl font-black text-[#0A0A0A] mt-1">
             ₹{summary.revenue.toLocaleString()}
           </div>
-          <div className="text-[11px] text-slate-400 mt-1">
+          <div className="text-[11px] text-neutral-400 mt-1">
             {summary.uniqueServicesCount} unique items sold
           </div>
         </div>
@@ -693,10 +693,10 @@ export function DailyBillsView({
         {/* Controls row */}
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div>
-            <h2 className="text-base sm:text-lg font-bold text-slate-900">
+            <h2 className="text-base sm:text-lg font-bold text-neutral-900">
               Daily breakdown
             </h2>
-            <p className="text-xs text-slate-500 font-mono mt-0.5">
+            <p className="text-xs text-neutral-500 font-mono mt-0.5">
               {filteredRows.length} days recorded
             </p>
           </div>
@@ -706,7 +706,7 @@ export function DailyBillsView({
             <Input
               size="small"
               allowClear
-              prefix={<Search className="w-3.5 h-3.5 text-slate-400" />}
+              prefix={<Search className="w-3.5 h-3.5 text-neutral-400" />}
               placeholder="Search shop, phone, city..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -719,8 +719,8 @@ export function DailyBillsView({
                 onClick={() => setSelectedMonth('all')}
                 className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
                   selectedMonth === 'all'
-                    ? 'bg-[#D4621A] text-white'
-                    : 'bg-white text-slate-600 border border-slate-300 hover:text-slate-900'
+                    ? 'bg-[#0A0A0A] text-white'
+                    : 'bg-white text-neutral-600 border border-neutral-300 hover:text-neutral-900'
                 }`}
               >
                 All dates
@@ -731,8 +731,8 @@ export function DailyBillsView({
                   onClick={() => setSelectedMonth(m)}
                   className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
                     selectedMonth === m
-                      ? 'bg-[#D4621A] text-white'
-                      : 'bg-white text-slate-600 border border-slate-300 hover:text-slate-900'
+                      ? 'bg-[#0A0A0A] text-white'
+                      : 'bg-white text-neutral-600 border border-neutral-300 hover:text-neutral-900'
                   }`}
                 >
                   {m}
@@ -743,7 +743,7 @@ export function DailyBillsView({
             {/* Export CSV Button */}
             <Button
               size="small"
-              icon={<Download className="w-3.5 h-3.5 text-[#EA580C]" />}
+              icon={<Download className="w-3.5 h-3.5 text-[#0A0A0A]" />}
               onClick={handleExportCSV}
             >
               Export CSV
@@ -756,7 +756,7 @@ export function DailyBillsView({
           <div className="overflow-x-auto">
             <table className="w-full text-xs text-left">
               <thead>
-                <tr className="border-b border-slate-200 text-[10px] font-bold uppercase tracking-wider text-slate-500 bg-slate-50/80">
+                <tr className="border-b border-neutral-200 text-[10px] font-bold uppercase tracking-wider text-neutral-500 bg-neutral-50/80">
                   <SortableTh label="DATE" sortKey="rawDate" sort={tableSort} onSort={(k, d) => setTableSort((s) => nextSortState(s, k, d))} className="py-3 px-4" />
                   <SortableTh label="TOTAL ORDERS" sortKey="totalOrders" sort={tableSort} onSort={(k, d) => setTableSort((s) => nextSortState(s, k, d))} align="center" className="py-3 px-3" />
                   <SortableTh label="COMPLETED" sortKey="completedCount" sort={tableSort} onSort={(k, d) => setTableSort((s) => nextSortState(s, k, d))} align="center" className="py-3 px-3" />
@@ -768,22 +768,22 @@ export function DailyBillsView({
                   <SortableTh label="REVENUE" sortKey="revenue" sort={tableSort} onSort={(k, d) => setTableSort((s) => nextSortState(s, k, d))} align="right" className="py-3 px-4" />
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 text-slate-800">
+              <tbody className="divide-y divide-neutral-100 text-neutral-800">
                 {loading ? (
                   <tr>
-                    <td colSpan={9} className="py-12 text-center text-xs text-slate-400">
+                    <td colSpan={9} className="py-12 text-center text-xs text-neutral-400">
                       Loading daily order metrics...
                     </td>
                   </tr>
                 ) : filteredRows.length === 0 ? (
                   <tr>
-                    <td colSpan={9} className="py-12 text-center text-xs text-slate-400">
+                    <td colSpan={9} className="py-12 text-center text-xs text-neutral-400">
                       No order records found for the selected filter.
                     </td>
                   </tr>
                 ) : (
                   filteredRows.map((row) => (
-                    <tr key={row.rawDate} className="hover:bg-[#F8F3F0]/20 transition-colors">
+                    <tr key={row.rawDate} className="hover:bg-[#FAFAFA]/20 transition-colors">
                       {/* DATE (CLICKABLE WITH "View shop breakdown" SUBTITLE) */}
                       <td className="py-3 px-4">
                         <button
@@ -791,10 +791,10 @@ export function DailyBillsView({
                           className="text-left group cursor-pointer"
                           title="Click to view shop breakdown"
                         >
-                          <div className="font-bold text-slate-900 text-xs group-hover:text-[#EA580C] underline decoration-[#EA580C]/40 underline-offset-2 transition-colors">
+                          <div className="font-bold text-neutral-900 text-xs group-hover:text-[#0A0A0A] underline decoration-[#0A0A0A]/40 underline-offset-2 transition-colors">
                             {row.friendlyDate}
                           </div>
-                          <div className="text-[10px] text-[#EA580C] font-semibold mt-0.5">
+                          <div className="text-[10px] text-[#0A0A0A] font-semibold mt-0.5">
                             View shop breakdown
                           </div>
                         </button>
@@ -811,7 +811,7 @@ export function DailyBillsView({
                               row.billsList
                             )
                           }
-                          className="px-2.5 py-0.5 rounded-full bg-slate-100 font-bold text-slate-900 hover:text-[#EA580C] hover:bg-[#FFEDD5] transition-colors cursor-pointer"
+                          className="px-2.5 py-0.5 rounded-full bg-neutral-100 font-bold text-neutral-900 hover:text-[#0A0A0A] hover:bg-[#F4F4F5] transition-colors cursor-pointer"
                           title="Click to list all orders for this date"
                         >
                           {row.totalOrders}
@@ -820,7 +820,7 @@ export function DailyBillsView({
 
                       {/* COMPLETED */}
                       <td className="py-3 px-3 text-center">
-                        <span className="inline-flex px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold text-xs">
+                        <span className="inline-flex px-2.5 py-0.5 rounded-full bg-neutral-100 text-neutral-950 font-bold text-xs">
                           {row.completedCount}
                         </span>
                       </td>
@@ -839,8 +839,8 @@ export function DailyBillsView({
                           className="hover:underline cursor-pointer"
                           title="Click to view cash orders"
                         >
-                          <span className="font-bold text-slate-900">{row.cashCount}</span>
-                          <span className="text-[11px] text-slate-500 ml-1">
+                          <span className="font-bold text-neutral-900">{row.cashCount}</span>
+                          <span className="text-[11px] text-neutral-500 ml-1">
                             (₹{row.cashAmount.toLocaleString()})
                           </span>
                         </button>
@@ -860,8 +860,8 @@ export function DailyBillsView({
                           className="hover:underline cursor-pointer"
                           title="Click to view UPI/online orders"
                         >
-                          <span className="font-bold text-[#D4621A]">{row.upiCount}</span>
-                          <span className="text-[11px] text-[#D4621A]/80 ml-1">
+                          <span className="font-bold text-[#0A0A0A]">{row.upiCount}</span>
+                          <span className="text-[11px] text-[#0A0A0A]/80 ml-1">
                             (₹{row.upiAmount.toLocaleString()})
                           </span>
                         </button>
@@ -882,25 +882,25 @@ export function DailyBillsView({
                             className="hover:underline cursor-pointer"
                             title="Click to view due orders"
                           >
-                            <span className="font-bold text-amber-700">{row.partialCount}</span>
+                            <span className="font-bold text-neutral-950">{row.partialCount}</span>
                             {row.dueAmount > 0 && (
-                              <span className="text-[11px] text-amber-600 ml-1">
+                              <span className="text-[11px] text-neutral-800 ml-1">
                                 (₹{row.dueAmount.toLocaleString()})
                               </span>
                             )}
                           </button>
                         ) : (
-                          <span className="font-bold text-amber-700">{row.partialCount}</span>
+                          <span className="font-bold text-neutral-950">{row.partialCount}</span>
                         )}
                       </td>
 
                       {/* CONTACTS */}
-                      <td className="py-3 px-3 text-center font-semibold text-slate-800">
+                      <td className="py-3 px-3 text-center font-semibold text-neutral-800">
                         {row.contactsCount}
                       </td>
 
                       {/* SERVICES / ITEMS */}
-                      <td className="py-3 px-3 text-center font-mono text-slate-700">
+                      <td className="py-3 px-3 text-center font-mono text-neutral-700">
                         <button
                           type="button"
                           onClick={() =>
@@ -910,18 +910,18 @@ export function DailyBillsView({
                               row.billsList
                             )
                           }
-                          className="hover:text-[#EA580C] hover:underline cursor-pointer"
+                          className="hover:text-[#0A0A0A] hover:underline cursor-pointer"
                         >
                           {row.servicesCount} items
                         </button>
                       </td>
 
                       {/* REVENUE */}
-                      <td className="py-3 px-4 text-right font-black text-slate-900 font-mono text-sm">
+                      <td className="py-3 px-4 text-right font-black text-neutral-900 font-mono text-sm">
                         <button
                           type="button"
                           onClick={() => setSelectedPopupDate(row)}
-                          className="hover:text-[#EA580C] hover:underline cursor-pointer font-black"
+                          className="hover:text-[#0A0A0A] hover:underline cursor-pointer font-black"
                           title="Click to view revenue breakdown by shop"
                         >
                           ₹{row.revenue.toLocaleString()}
@@ -939,23 +939,23 @@ export function DailyBillsView({
       {/* 5. POPUP MODAL: SHOP BREAKDOWN FOR SELECTED DATE */}
       {selectedPopupDate && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in duration-150">
-          <div className="bg-[#F8F3F0] rounded-2xl max-w-5xl w-full max-h-[85vh] shadow-2xl border border-slate-300 p-6 flex flex-col">
+          <div className="bg-[#FAFAFA] rounded-2xl max-w-5xl w-full max-h-[85vh] shadow-2xl border border-neutral-300 p-6 flex flex-col">
             {/* Modal Header + 6 Summary Strip inside Shop Breakdown Modal */}
-            <div className="flex items-center justify-between pb-3 border-b border-slate-200">
+            <div className="flex items-center justify-between pb-3 border-b border-neutral-200">
               <div>
-                <div className="text-[10px] font-bold uppercase tracking-wider text-[#EA580C]">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-[#0A0A0A]">
                   SHOP BREAKDOWN
                 </div>
-                <h3 className="text-base font-bold text-slate-900 m-0">
+                <h3 className="text-base font-bold text-neutral-900 m-0">
                   {selectedPopupDate.friendlyDate}
                 </h3>
-                <p className="text-xs text-slate-500 mt-0.5 m-0">
+                <p className="text-xs text-neutral-500 mt-0.5 m-0">
                   {selectedPopupDate.shops.length} shop(s) &bull; Cash, UPI, Partial Due, Contacts &amp; Revenue &bull; balanced
                 </p>
               </div>
               <button
                 onClick={() => setSelectedPopupDate(null)}
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-slate-700 hover:text-slate-900 bg-white border border-slate-200 hover:bg-slate-100 transition-colors cursor-pointer text-xs font-bold"
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-neutral-700 hover:text-neutral-900 bg-white border border-neutral-200 hover:bg-neutral-100 transition-colors cursor-pointer text-xs font-bold"
               >
                 <X className="w-4 h-4" />
                 <span>Close</span>
@@ -971,11 +971,11 @@ export function DailyBillsView({
                 { label: 'CONTACTS', val: selectedPopupDate.contactsCount },
                 { label: 'REVENUE', val: `₹${selectedPopupDate.revenue.toLocaleString()}` },
               ].map((card) => (
-                <div key={card.label} className="bg-white rounded-xl border border-slate-200 px-3 py-2">
-                  <div className="text-[9.5px] font-bold uppercase tracking-wider text-slate-400">
+                <div key={card.label} className="bg-white rounded-xl border border-neutral-200 px-3 py-2">
+                  <div className="text-[9.5px] font-bold uppercase tracking-wider text-neutral-400">
                     {card.label}
                   </div>
-                  <div className="text-sm font-extrabold text-slate-900 mt-0.5">{card.val}</div>
+                  <div className="text-sm font-extrabold text-neutral-900 mt-0.5">{card.val}</div>
                 </div>
               ))}
             </div>
@@ -984,7 +984,7 @@ export function DailyBillsView({
             <div className="overflow-x-auto flex-1 mt-4">
               <table className="w-full text-xs text-left">
                 <thead>
-                  <tr className="border-b border-slate-200 text-[10px] font-bold uppercase tracking-wider text-slate-700 bg-slate-100/70 font-mono">
+                  <tr className="border-b border-neutral-200 text-[10px] font-bold uppercase tracking-wider text-neutral-700 bg-neutral-100/70 font-mono">
                     <SortableTh label="SHOP NAME" sortKey="shopName" sort={popupShopSort} onSort={(k, d) => setPopupShopSort((s) => nextSortState(s, k, d))} defaultDir="asc" className="py-3 px-3" />
                     <SortableTh label="PHONE & CITY" sortKey="city" sort={popupShopSort} onSort={(k, d) => setPopupShopSort((s) => nextSortState(s, k, d))} defaultDir="asc" className="py-3 px-3" />
                     <SortableTh label="TOTAL ORDERS" sortKey="totalOrders" sort={popupShopSort} onSort={(k, d) => setPopupShopSort((s) => nextSortState(s, k, d))} align="center" className="py-3 px-3" />
@@ -996,7 +996,7 @@ export function DailyBillsView({
                     <th className="py-3 px-3 text-center">ACTION</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 text-slate-900">
+                <tbody className="divide-y divide-neutral-100 text-neutral-900">
                   {sortByAccessors(selectedPopupDate.shops, popupShopSort, {
                     shopName: (s) => s.shopName,
                     city: (s) => s.city,
@@ -1007,9 +1007,9 @@ export function DailyBillsView({
                     servicesCount: (s) => s.servicesCount,
                     revenue: (s) => s.revenue,
                   }).map((s) => (
-                    <tr key={s.shopId} className="hover:bg-[#F8F3F0]/20 transition-colors">
+                    <tr key={s.shopId} className="hover:bg-[#FAFAFA]/20 transition-colors">
                       {/* SHOP NAME */}
-                      <td className="py-3 px-3 font-bold text-slate-900">
+                      <td className="py-3 px-3 font-bold text-neutral-900">
                         <div className="flex items-center gap-1.5">
                           <span>{s.shopName}</span>
                           <SubscriptionStatusIcon
@@ -1020,9 +1020,9 @@ export function DailyBillsView({
                       </td>
 
                       {/* PHONE & CITY */}
-                      <td className="py-3 px-3 text-slate-600 font-mono text-[11px]">
+                      <td className="py-3 px-3 text-neutral-600 font-mono text-[11px]">
                         <div>{s.city}</div>
-                        <div className="text-slate-400">{s.phone}</div>
+                        <div className="text-neutral-400">{s.phone}</div>
                       </td>
 
                       {/* TOTAL ORDERS (Clickable -> Opens Shop Orders List Popup) */}
@@ -1036,7 +1036,7 @@ export function DailyBillsView({
                               s.billsList
                             )
                           }
-                          className="px-2 py-0.5 rounded font-bold text-slate-900 hover:text-[#EA580C] hover:bg-[#FFEDD5] underline decoration-[#EA580C]/40 underline-offset-4 cursor-pointer"
+                          className="px-2 py-0.5 rounded font-bold text-neutral-900 hover:text-[#0A0A0A] hover:bg-[#F4F4F5] underline decoration-[#0A0A0A]/40 underline-offset-4 cursor-pointer"
                           title="Click to list orders for this shop"
                         >
                           {s.totalOrders}
@@ -1044,33 +1044,33 @@ export function DailyBillsView({
                       </td>
 
                       {/* CASH */}
-                      <td className="py-3 px-3 text-center font-mono text-slate-800 font-semibold">
+                      <td className="py-3 px-3 text-center font-mono text-neutral-800 font-semibold">
                         <div>{s.cashCount}</div>
-                        <div className="text-[10px] text-slate-500 font-normal">₹{s.cashAmount.toLocaleString()}</div>
+                        <div className="text-[10px] text-neutral-500 font-normal">₹{s.cashAmount.toLocaleString()}</div>
                       </td>
 
                       {/* UPI */}
-                      <td className="py-3 px-3 text-center font-mono text-[#D4621A] font-semibold">
+                      <td className="py-3 px-3 text-center font-mono text-[#0A0A0A] font-semibold">
                         <div>{s.upiCount}</div>
-                        <div className="text-[10px] text-[#D4621A]/80 font-normal">₹{s.upiAmount.toLocaleString()}</div>
+                        <div className="text-[10px] text-[#0A0A0A]/80 font-normal">₹{s.upiAmount.toLocaleString()}</div>
                       </td>
 
                       {/* PARTIAL / DUE */}
-                      <td className="py-3 px-3 text-center font-mono text-amber-700">
+                      <td className="py-3 px-3 text-center font-mono text-neutral-950">
                         <div>{s.partialCount}</div>
                         {s.dueAmount > 0 && (
-                          <div className="text-[10px] text-amber-600 font-normal">₹{s.dueAmount.toLocaleString()}</div>
+                          <div className="text-[10px] text-neutral-800 font-normal">₹{s.dueAmount.toLocaleString()}</div>
                         )}
                       </td>
 
                       {/* ITEMS USED */}
                       <td className="py-3 px-3 text-[11px]">
-                        <div className="font-bold text-slate-900 font-mono">
+                        <div className="font-bold text-neutral-900 font-mono">
                           {s.servicesCount} items
                         </div>
                         {s.servicesList.length > 0 && (
                           <div
-                            className="text-slate-500 max-w-[200px] truncate"
+                            className="text-neutral-500 max-w-[200px] truncate"
                             title={s.servicesList.map((item) => `${item.name} (${item.count})`).join(', ')}
                           >
                             {s.servicesList.slice(0, 3).map((item) => item.name).join(', ')}
@@ -1080,7 +1080,7 @@ export function DailyBillsView({
                       </td>
 
                       {/* REVENUE */}
-                      <td className="py-3 px-3 text-right font-black text-slate-900 font-mono">
+                      <td className="py-3 px-3 text-right font-black text-neutral-900 font-mono">
                         ₹{s.revenue.toLocaleString()}
                       </td>
 
@@ -1092,13 +1092,13 @@ export function DailyBillsView({
                               setSelectedPopupDate(null);
                               handleSelectShop(s.shopObj!);
                             }}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#D4621A] hover:bg-[#bf5312] text-white text-[11px] font-semibold transition-colors cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#0A0A0A] hover:bg-[#262626] text-white text-[11px] font-semibold transition-colors cursor-pointer"
                           >
                             <span>View Shop</span>
                             <ChevronRight className="w-3 h-3" />
                           </button>
                         ) : (
-                          <span className="text-slate-400">—</span>
+                          <span className="text-neutral-400">—</span>
                         )}
                       </td>
                     </tr>
@@ -1108,10 +1108,10 @@ export function DailyBillsView({
             </div>
 
             {/* Modal Footer */}
-            <div className="pt-3 border-t border-slate-200 flex items-center justify-end">
+            <div className="pt-3 border-t border-neutral-200 flex items-center justify-end">
               <button
                 onClick={() => setSelectedPopupDate(null)}
-                className="px-4 py-1.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
+                className="px-4 py-1.5 bg-white hover:bg-neutral-100 text-neutral-700 border border-neutral-300 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
               >
                 Close
               </button>
@@ -1128,34 +1128,34 @@ export function DailyBillsView({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bg-white rounded-2xl max-w-5xl w-full max-h-[88vh] shadow-2xl border border-slate-200 flex flex-col overflow-hidden"
+            className="bg-white rounded-2xl max-w-5xl w-full max-h-[88vh] shadow-2xl border border-neutral-200 flex flex-col overflow-hidden"
           >
             {/* Header */}
-            <div className="px-6 py-4 bg-[#F8F3F0] border-b border-slate-200 flex items-center justify-between gap-3 flex-wrap">
+            <div className="px-6 py-4 bg-[#FAFAFA] border-b border-neutral-200 flex items-center justify-between gap-3 flex-wrap">
               <div>
-                <h3 className="text-base font-bold text-slate-900">
+                <h3 className="text-base font-bold text-neutral-900">
                   {selectedOrdersPopup.title}
                 </h3>
-                <p className="text-xs text-slate-500 mt-0.5 font-mono">
+                <p className="text-xs text-neutral-500 mt-0.5 font-mono">
                   {selectedOrdersPopup.subtitle}
                 </p>
               </div>
 
               <div className="flex items-center gap-2">
                 <div className="relative">
-                  <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" />
                   <input
                     type="text"
                     value={ordersPopupSearch}
                     onChange={(e) => setOrdersPopupSearch(e.target.value)}
                     placeholder="Search invoice, shop, customer..."
-                    className="pl-8 pr-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white text-slate-900 focus:outline-none focus:border-[#EA580C]"
+                    className="pl-8 pr-3 py-1.5 rounded-lg border border-neutral-300 text-xs bg-white text-neutral-900 focus:outline-none focus:border-[#0A0A0A]"
                   />
                 </div>
                 <button
                   type="button"
                   onClick={() => setSelectedOrdersPopup(null)}
-                  className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-200 transition-colors cursor-pointer"
+                  className="p-1.5 rounded-lg text-neutral-500 hover:text-neutral-900 hover:bg-neutral-200 transition-colors cursor-pointer"
                   title="Close"
                 >
                   <X className="w-5 h-5" />
@@ -1166,12 +1166,12 @@ export function DailyBillsView({
             {/* Table Body */}
             <div className="overflow-auto flex-1">
               {filteredPopupBills.length === 0 ? (
-                <div className="py-12 text-center text-xs text-slate-400">
+                <div className="py-12 text-center text-xs text-neutral-400">
                   No orders match your filter.
                 </div>
               ) : (
                 <table className="w-full text-xs text-left border-collapse">
-                  <thead className="sticky top-0 bg-slate-50 border-b border-slate-200 text-[10.5px] font-bold uppercase tracking-wider text-slate-600 font-mono z-10">
+                  <thead className="sticky top-0 bg-neutral-50 border-b border-neutral-200 text-[10.5px] font-bold uppercase tracking-wider text-neutral-600 font-mono z-10">
                     <tr>
                       <SortableTh label="Invoice #" sortKey="invoice" sort={ordersPopupSort} onSort={(k, d) => setOrdersPopupSort((s) => nextSortState(s, k, d))} defaultDir="asc" className="py-2.5 px-3.5" />
                       <SortableTh label="Shop" sortKey="shop" sort={ordersPopupSort} onSort={(k, d) => setOrdersPopupSort((s) => nextSortState(s, k, d))} defaultDir="asc" className="py-2.5 px-3.5" />
@@ -1182,7 +1182,7 @@ export function DailyBillsView({
                       <SortableTh label="Status" sortKey="status" sort={ordersPopupSort} onSort={(k, d) => setOrdersPopupSort((s) => nextSortState(s, k, d))} defaultDir="asc" align="center" className="py-2.5 px-3.5" />
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-neutral-100">
                     {filteredPopupBills.map((b) => {
                       const shop = b.shop || shopMap.get(b.shop_id);
                       const amt = Number(b.total_amount ?? (b.total_minor ? Math.round(b.total_minor / 100) : 0));
@@ -1190,8 +1190,8 @@ export function DailyBillsView({
                       const mode = getBillPaymentMode(b);
                       const ts = b.issued_at || b.completed_at || b.created_at;
                       return (
-                        <tr key={b.id} className="hover:bg-slate-50/80 transition-colors">
-                          <td className="py-2.5 px-3.5 font-mono font-bold text-slate-900 whitespace-nowrap">
+                        <tr key={b.id} className="hover:bg-neutral-50/80 transition-colors">
+                          <td className="py-2.5 px-3.5 font-mono font-bold text-neutral-900 whitespace-nowrap">
                             {b.invoice_number || b.bill_number || b.id.slice(0, 8)}
                           </td>
                           <td className="py-2.5 px-3.5">
@@ -1204,7 +1204,7 @@ export function DailyBillsView({
                                   handleSelectShop(shop);
                                 }
                               }}
-                              className="text-left font-semibold text-slate-900 hover:text-[#EA580C] hover:underline inline-flex items-center gap-1.5 cursor-pointer"
+                              className="text-left font-semibold text-neutral-900 hover:text-[#0A0A0A] hover:underline inline-flex items-center gap-1.5 cursor-pointer"
                             >
                               <span>{shop?.name || 'Shop'}</span>
                               {shop && (
@@ -1214,19 +1214,19 @@ export function DailyBillsView({
                                 />
                               )}
                             </button>
-                            <div className="text-[10.5px] text-slate-400">{shop?.city || 'Tamil Nadu'}</div>
+                            <div className="text-[10.5px] text-neutral-400">{shop?.city || 'Tamil Nadu'}</div>
                           </td>
                           <td className="py-2.5 px-3.5">
-                            <div className="font-medium text-slate-800">
+                            <div className="font-medium text-neutral-800">
                               {b.customer?.name || b.customer_name || 'Walk-in Client'}
                             </div>
-                            <div className="text-[10.5px] font-mono text-slate-400">
+                            <div className="text-[10.5px] font-mono text-neutral-400">
                               {b.customer?.phone || b.customer_phone || '—'}
                             </div>
                           </td>
-                          <td className="py-2.5 px-3.5 font-mono text-slate-600 whitespace-nowrap">
+                          <td className="py-2.5 px-3.5 font-mono text-neutral-600 whitespace-nowrap">
                             <div>{ts ? new Date(ts).toLocaleDateString('en-IN') : '—'}</div>
-                            <div className="text-[10px] text-slate-400">
+                            <div className="text-[10px] text-neutral-400">
                               {ts
                                 ? new Date(ts).toLocaleTimeString('en-IN', {
                                     hour: '2-digit',
@@ -1237,20 +1237,20 @@ export function DailyBillsView({
                             </div>
                           </td>
                           <td className="py-2.5 px-3.5">
-                            <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-800 font-mono text-[10.5px] font-bold border border-slate-200">
+                            <span className="px-2 py-0.5 rounded bg-neutral-100 text-neutral-800 font-mono text-[10.5px] font-bold border border-neutral-200">
                               {mode}
                             </span>
                             {due > 0 && (
-                              <div className="text-[10px] text-amber-700 font-mono mt-0.5">
+                              <div className="text-[10px] text-neutral-950 font-mono mt-0.5">
                                 Due: ₹{due.toLocaleString()}
                               </div>
                             )}
                           </td>
-                          <td className="py-2.5 px-3.5 text-right font-mono font-bold text-slate-900 whitespace-nowrap">
+                          <td className="py-2.5 px-3.5 text-right font-mono font-bold text-neutral-900 whitespace-nowrap">
                             ₹{amt.toLocaleString()}
                           </td>
                           <td className="py-2.5 px-3.5 text-center">
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-neutral-100 text-neutral-950 border border-neutral-200">
                               {b.status || 'completed'}
                             </span>
                           </td>
@@ -1263,14 +1263,14 @@ export function DailyBillsView({
             </div>
 
             {/* Footer */}
-            <div className="px-6 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs">
-              <span className="font-mono text-slate-500">
+            <div className="px-6 py-3 bg-neutral-50 border-t border-neutral-200 flex items-center justify-between text-xs">
+              <span className="font-mono text-neutral-500">
                 Showing {filteredPopupBills.length} of {selectedOrdersPopup.bills.length} order(s)
               </span>
               <button
                 type="button"
                 onClick={() => setSelectedOrdersPopup(null)}
-                className="px-4 py-1.5 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white font-bold transition-colors cursor-pointer"
+                className="px-4 py-1.5 rounded-lg bg-[#0A0A0A] hover:bg-[#262626] text-white font-bold transition-colors cursor-pointer"
               >
                 Close
               </button>

@@ -288,24 +288,24 @@ export function RevenueTrendView({
       <div className="crm-panel p-6 sm:p-8">
         {/* Header Title & Subtitle */}
         <div className="flex flex-col gap-1 mb-6">
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#101318] m-0">
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#0A0A0A] m-0">
             Revenue Growth
           </h1>
-          <p className="text-xs text-gray-500 m-0">
+          <p className="text-xs text-neutral-500 m-0">
             {subtitleText}
           </p>
         </div>
 
         {/* Controls Bar: Pill Tabs on Left, Select Dropdowns on Right */}
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6 border-b border-gray-100">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6 border-b border-neutral-100">
           {/* Pill Tabs */}
-          <div className="inline-flex p-1 bg-gray-100 rounded-xl border border-gray-200/60 w-fit">
+          <div className="inline-flex p-1 bg-neutral-100 rounded-xl border border-neutral-200/60 w-fit">
             <button
               onClick={() => setGranularity('month')}
               className={`px-3 py-1.5 rounded-lg text-xs transition-all cursor-pointer ${
                 granularity === 'month'
-                  ? 'bg-white text-gray-900 font-bold shadow-2xs'
-                  : 'text-gray-500 hover:text-gray-900 font-medium'
+                  ? 'bg-white text-neutral-900 font-bold shadow-2xs'
+                  : 'text-neutral-500 hover:text-neutral-900 font-medium'
               }`}
             >
               Month over month
@@ -314,8 +314,8 @@ export function RevenueTrendView({
               onClick={() => setGranularity('week')}
               className={`px-3 py-1.5 rounded-lg text-xs transition-all cursor-pointer ${
                 granularity === 'week'
-                  ? 'bg-white text-gray-900 font-bold shadow-2xs'
-                  : 'text-gray-500 hover:text-gray-900 font-medium'
+                  ? 'bg-white text-neutral-900 font-bold shadow-2xs'
+                  : 'text-neutral-500 hover:text-neutral-900 font-medium'
               }`}
             >
               Weekly (in month)
@@ -324,8 +324,8 @@ export function RevenueTrendView({
               onClick={() => setGranularity('day')}
               className={`px-3 py-1.5 rounded-lg text-xs transition-all cursor-pointer ${
                 granularity === 'day'
-                  ? 'bg-white text-gray-900 font-bold shadow-2xs'
-                  : 'text-gray-500 hover:text-gray-900 font-medium'
+                  ? 'bg-white text-neutral-900 font-bold shadow-2xs'
+                  : 'text-neutral-500 hover:text-neutral-900 font-medium'
               }`}
             >
               Daily (calendar week)
@@ -336,7 +336,7 @@ export function RevenueTrendView({
           <div className="flex items-center gap-2.5 flex-wrap">
             {/* Year Dropdown */}
             <div className="flex flex-col">
-              <span className="text-[10px] text-slate-400 font-medium mb-0.5">Year</span>
+              <span className="text-[10px] text-neutral-400 font-medium mb-0.5">Year</span>
               <Select
                 size="small"
                 value={selectedYear}
@@ -351,7 +351,7 @@ export function RevenueTrendView({
 
             {/* Month Dropdown */}
             <div className="flex flex-col">
-              <span className="text-[10px] text-slate-400 font-medium mb-0.5">Month</span>
+              <span className="text-[10px] text-neutral-400 font-medium mb-0.5">Month</span>
               <Select
                 size="small"
                 value={selectedMonth}
@@ -367,7 +367,7 @@ export function RevenueTrendView({
 
             {/* Calendar Week Dropdown */}
             <div className="flex flex-col">
-              <span className="text-[10px] text-slate-400 font-medium mb-0.5">Calendar week</span>
+              <span className="text-[10px] text-neutral-400 font-medium mb-0.5">Calendar week</span>
               <Select
                 size="small"
                 value={selectedWeek}
@@ -380,7 +380,7 @@ export function RevenueTrendView({
 
             {/* Compare Dropdown */}
             <div className="flex flex-col">
-              <span className="text-[10px] text-slate-400 font-medium mb-0.5">Compare</span>
+              <span className="text-[10px] text-neutral-400 font-medium mb-0.5">Compare</span>
               <Select
                 size="small"
                 value={compareMode}
@@ -399,37 +399,37 @@ export function RevenueTrendView({
         {/* 4 Metric Cards Matching IronDrobe Layout */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 my-6">
           {/* Total Revenue */}
-          <div className="bg-[#F8F3F0] rounded-xl p-4 border border-gray-200/60 shadow-2xs">
-            <div className="text-[11px] font-medium text-gray-500 uppercase tracking-wide">
+          <div className="bg-[#FAFAFA] rounded-xl p-4 border border-neutral-200/60 shadow-2xs">
+            <div className="text-[11px] font-medium text-neutral-500 uppercase tracking-wide">
               Total revenue
             </div>
-            <div className="mt-1.5 text-2xl font-bold tracking-tight text-[#101318]">
+            <div className="mt-1.5 text-2xl font-bold tracking-tight text-[#0A0A0A]">
               {formatINR(totalRevenue)}
             </div>
           </div>
 
           {/* Latest Period */}
-          <div className="bg-[#F8F3F0] rounded-xl p-4 border border-gray-200/60 shadow-2xs">
-            <div className="text-[11px] font-medium text-gray-500 uppercase tracking-wide">
+          <div className="bg-[#FAFAFA] rounded-xl p-4 border border-neutral-200/60 shadow-2xs">
+            <div className="text-[11px] font-medium text-neutral-500 uppercase tracking-wide">
               Latest period
             </div>
-            <div className="mt-1.5 text-2xl font-bold tracking-tight text-[#101318]">
+            <div className="mt-1.5 text-2xl font-bold tracking-tight text-[#0A0A0A]">
               {formatINR(latestPeriod.revenue)}
             </div>
           </div>
 
           {/* Growth vs Prev */}
-          <div className="bg-[#F8F3F0] rounded-xl p-4 border border-gray-200/60 shadow-2xs">
-            <div className="text-[11px] font-medium text-gray-500 uppercase tracking-wide">
+          <div className="bg-[#FAFAFA] rounded-xl p-4 border border-neutral-200/60 shadow-2xs">
+            <div className="text-[11px] font-medium text-neutral-500 uppercase tracking-wide">
               Growth vs prev
             </div>
             <div
               className={`mt-1.5 text-2xl font-bold tracking-tight ${
                 growthVsPrev.startsWith('+')
-                  ? 'text-[#D4621A]'
+                  ? 'text-[#0A0A0A]'
                   : growthVsPrev.startsWith('-')
-                  ? 'text-rose-600'
-                  : 'text-gray-600'
+                  ? 'text-neutral-800'
+                  : 'text-neutral-600'
               }`}
             >
               {growthVsPrev}
@@ -437,11 +437,11 @@ export function RevenueTrendView({
           </div>
 
           {/* Best Period */}
-          <div className="bg-[#F8F3F0] rounded-xl p-4 border border-gray-200/60 shadow-2xs">
-            <div className="text-[11px] font-medium text-gray-500 uppercase tracking-wide">
+          <div className="bg-[#FAFAFA] rounded-xl p-4 border border-neutral-200/60 shadow-2xs">
+            <div className="text-[11px] font-medium text-neutral-500 uppercase tracking-wide">
               Best period
             </div>
-            <div className="mt-1.5 text-2xl font-bold tracking-tight text-[#101318]">
+            <div className="mt-1.5 text-2xl font-bold tracking-tight text-[#0A0A0A]">
               {bestPeriod}
             </div>
           </div>
@@ -452,37 +452,37 @@ export function RevenueTrendView({
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="border-b border-gray-100 text-[11.5px] font-semibold text-gray-500">
+                <tr className="border-b border-neutral-100 text-[11.5px] font-semibold text-neutral-500">
                   <SortableTh label="Period" sortKey="period" sort={sortState} onSort={(k, d) => setSortState((prev) => nextSortState(prev, k, d))} className="py-3 px-4" />
                   <SortableTh label="Revenue" sortKey="revenue" sort={sortState} onSort={(k, d) => setSortState((prev) => nextSortState(prev, k, d))} defaultDir="desc" className="py-3 px-4 text-center sm:text-left" />
                   <SortableTh label="Change" sortKey="change" sort={sortState} onSort={(k, d) => setSortState((prev) => nextSortState(prev, k, d))} defaultDir="desc" align="center" className="py-3 px-4" />
                   <SortableTh label="Growth %" sortKey="growth" sort={sortState} onSort={(k, d) => setSortState((prev) => nextSortState(prev, k, d))} defaultDir="desc" align="right" className="py-3 px-4" />
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100">
+              <tbody className="divide-y divide-neutral-100">
                 {sortedTableRows.map((row) => (
-                  <tr key={row.id} className="hover:bg-gray-50/70 transition-colors">
+                  <tr key={row.id} className="hover:bg-neutral-50/70 transition-colors">
                     {/* Period */}
-                    <td className="py-3 px-4 font-medium text-gray-800">
+                    <td className="py-3 px-4 font-medium text-neutral-800">
                       {row.label}
                     </td>
 
                     {/* Revenue */}
-                    <td className="py-3 px-4 font-mono font-bold text-gray-900">
+                    <td className="py-3 px-4 font-mono font-bold text-neutral-900">
                       {formatINR(row.revenue)}
                     </td>
 
                     {/* Change */}
-                    <td className="py-3 px-4 text-center font-mono text-gray-500">
+                    <td className="py-3 px-4 text-center font-mono text-neutral-500">
                       {row.changeVal !== null ? (
                         row.changeVal === 0 ? (
                           '—'
                         ) : row.changeVal > 0 ? (
-                          <span className="text-[#D4621A] font-semibold">
+                          <span className="text-[#0A0A0A] font-semibold">
                             +{formatINR(row.changeVal)}
                           </span>
                         ) : (
-                          <span className="text-rose-600 font-semibold">
+                          <span className="text-neutral-800 font-semibold">
                             -{formatINR(Math.abs(row.changeVal))}
                           </span>
                         )
@@ -492,16 +492,16 @@ export function RevenueTrendView({
                     </td>
 
                     {/* Growth % */}
-                    <td className="py-3 px-4 text-right font-mono text-gray-500">
+                    <td className="py-3 px-4 text-right font-mono text-neutral-500">
                       {row.growthVal !== null ? (
                         row.growthVal === 0 ? (
                           '—'
                         ) : row.growthVal > 0 ? (
-                          <span className="text-[#D4621A] font-semibold">
+                          <span className="text-[#0A0A0A] font-semibold">
                             +{row.growthVal}%
                           </span>
                         ) : (
-                          <span className="text-rose-600 font-semibold">
+                          <span className="text-neutral-800 font-semibold">
                             {row.growthVal}%
                           </span>
                         )
@@ -517,15 +517,15 @@ export function RevenueTrendView({
         </div>
 
         {/* Smooth Area Line Chart Placed at the Bottom (Below all elements) */}
-        <div className="w-full overflow-x-auto pt-8 border-t border-gray-100">
+        <div className="w-full overflow-x-auto pt-8 border-t border-neutral-100">
           <svg
             viewBox={`0 0 ${chartWidth} ${chartHeight}`}
             className="w-full h-auto min-w-[700px] select-none"
           >
             <defs>
               <linearGradient id="revenueAreaGradient" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#EA580C" stopOpacity="0.25" />
-                <stop offset="100%" stopColor="#EA580C" stopOpacity="0.0" />
+                <stop offset="0%" stopColor="#0A0A0A" stopOpacity="0.25" />
+                <stop offset="100%" stopColor="#0A0A0A" stopOpacity="0.0" />
               </linearGradient>
             </defs>
 
@@ -537,7 +537,7 @@ export function RevenueTrendView({
                   y1={tick.y}
                   x2={chartWidth - paddingRight}
                   y2={tick.y}
-                  stroke="#E5E7EB"
+                  stroke="#E5E5E5"
                   strokeWidth="1"
                   strokeDasharray={i === yTicks.length - 1 ? 'none' : '3 3'}
                 />
@@ -545,7 +545,7 @@ export function RevenueTrendView({
                   x={paddingLeft - 10}
                   y={tick.y + 3.5}
                   textAnchor="end"
-                  className="fill-gray-400 text-[11px] font-mono"
+                  className="fill-neutral-400 text-[11px] font-mono"
                 >
                   ₹{tick.value.toLocaleString('en-IN')}
                 </text>
@@ -562,7 +562,7 @@ export function RevenueTrendView({
               <path
                 d={linePath}
                 fill="none"
-                stroke="#EA580C"
+                stroke="#0A0A0A"
                 strokeWidth="2.5"
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -576,7 +576,7 @@ export function RevenueTrendView({
                   cx={pt.x}
                   cy={pt.y}
                   r="3.5"
-                  fill="#EA580C"
+                  fill="#0A0A0A"
                   stroke="#FFFFFF"
                   strokeWidth="2"
                   className="transition-transform group-hover:scale-150"
@@ -588,7 +588,7 @@ export function RevenueTrendView({
                   x={pt.x}
                   y={paddingTop + innerHeight + 20}
                   textAnchor="middle"
-                  className="fill-gray-500 text-[11px] font-medium"
+                  className="fill-neutral-500 text-[11px] font-medium"
                 >
                   {pt.label}
                 </text>

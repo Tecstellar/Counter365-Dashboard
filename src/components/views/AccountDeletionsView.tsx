@@ -219,7 +219,7 @@ export const AccountDeletionsView: React.FC<AccountDeletionsViewProps> = ({
 
         <Button
           size="small"
-          icon={<RotateCcw className="w-3.5 h-3.5 text-[#EA580C]" />}
+          icon={<RotateCcw className="w-3.5 h-3.5 text-[#0A0A0A]" />}
           onClick={() => (onRefresh ? onRefresh() : window.location.reload())}
           title="Refresh Data"
         >
@@ -229,59 +229,59 @@ export const AccountDeletionsView: React.FC<AccountDeletionsViewProps> = ({
 
       {/* TOP DELETION SUMMARY PANEL */}
       <div className="crm-panel p-4 sm:p-5">
-        <div className="text-[10.5px] font-bold uppercase tracking-wider text-slate-400 mb-3">
+        <div className="text-[10.5px] font-bold uppercase tracking-wider text-neutral-400 mb-3">
           DELETION SUMMARY
         </div>
 
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           {/* 1. DELETED */}
           <div className="crm-panel p-3.5">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-neutral-500">
               DELETED
             </div>
-            <div className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1 tabular-nums">
+            <div className="text-2xl sm:text-3xl font-extrabold text-neutral-900 mt-1 tabular-nums">
               {totalDeletedCount}
             </div>
-            <div className="text-[11px] text-slate-400 mt-0.5">
+            <div className="text-[11px] text-neutral-400 mt-0.5">
               In selected period
             </div>
           </div>
 
           {/* 2. SELF-DELETED */}
           <div className="crm-panel p-3.5">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-neutral-500">
               SELF-DELETED
             </div>
-            <div className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1 tabular-nums">
+            <div className="text-2xl sm:text-3xl font-extrabold text-neutral-900 mt-1 tabular-nums">
               {selfDeletedCount}
             </div>
-            <div className="text-[11px] text-slate-400 mt-0.5">
+            <div className="text-[11px] text-neutral-400 mt-0.5">
               From the app
             </div>
           </div>
 
           {/* 3. ADMIN-DELETED */}
           <div className="crm-panel p-3.5">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-neutral-500">
               ADMIN-DELETED
             </div>
-            <div className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1 tabular-nums">
+            <div className="text-2xl sm:text-3xl font-extrabold text-neutral-900 mt-1 tabular-nums">
               {adminDeletedCount}
             </div>
-            <div className="text-[11px] text-slate-400 mt-0.5">
+            <div className="text-[11px] text-neutral-400 mt-0.5">
               From CRM
             </div>
           </div>
 
           {/* 4. WERE PREMIUM */}
           <div className="crm-panel p-3.5">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-[#EA580C]">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-[#0A0A0A]">
               WERE PREMIUM
             </div>
-            <div className="text-2xl sm:text-3xl font-extrabold text-[#EA580C] mt-1 tabular-nums">
+            <div className="text-2xl sm:text-3xl font-extrabold text-[#0A0A0A] mt-1 tabular-nums">
               {werePremiumCount}
             </div>
-            <div className="text-[11px] text-slate-400 mt-0.5">
+            <div className="text-[11px] text-neutral-400 mt-0.5">
               Had active subscription
             </div>
           </div>
@@ -292,12 +292,12 @@ export const AccountDeletionsView: React.FC<AccountDeletionsViewProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-2 flex-wrap">
           {/* Date Scope Pills */}
-          <div className="inline-flex items-center p-0.5 bg-[#D4621A]/10 rounded-lg text-xs font-medium border border-[#D4621A]/20">
+          <div className="inline-flex items-center p-0.5 bg-[#0A0A0A]/10 rounded-lg text-xs font-medium border border-[#0A0A0A]/20">
             <button
               onClick={() => setDateScope('7d')}
               className={`px-3 py-1 rounded-md transition-all cursor-pointer ${
                 dateScope === '7d'
-                  ? 'bg-[#D4621A] text-white font-semibold shadow-2xs'
+                  ? 'bg-[#0A0A0A] text-white font-semibold shadow-2xs'
                   : 'text-black/70 hover:text-black'
               }`}
             >
@@ -307,7 +307,7 @@ export const AccountDeletionsView: React.FC<AccountDeletionsViewProps> = ({
               onClick={() => setDateScope('30d')}
               className={`px-3 py-1 rounded-md transition-all cursor-pointer ${
                 dateScope === '30d'
-                  ? 'bg-[#D4621A] text-white font-semibold shadow-2xs'
+                  ? 'bg-[#0A0A0A] text-white font-semibold shadow-2xs'
                   : 'text-black/70 hover:text-black'
               }`}
             >
@@ -317,7 +317,7 @@ export const AccountDeletionsView: React.FC<AccountDeletionsViewProps> = ({
               onClick={() => setDateScope('90d')}
               className={`px-3 py-1 rounded-md transition-all cursor-pointer ${
                 dateScope === '90d'
-                  ? 'bg-[#D4621A] text-white font-semibold shadow-2xs'
+                  ? 'bg-[#0A0A0A] text-white font-semibold shadow-2xs'
                   : 'text-black/70 hover:text-black'
               }`}
             >
@@ -327,7 +327,7 @@ export const AccountDeletionsView: React.FC<AccountDeletionsViewProps> = ({
               onClick={() => setDateScope('all')}
               className={`px-3 py-1 rounded-md transition-all cursor-pointer ${
                 dateScope === 'all'
-                  ? 'bg-[#D4621A] text-white font-semibold shadow-2xs'
+                  ? 'bg-[#0A0A0A] text-white font-semibold shadow-2xs'
                   : 'text-black/70 hover:text-black'
               }`}
             >
@@ -351,7 +351,7 @@ export const AccountDeletionsView: React.FC<AccountDeletionsViewProps> = ({
           {/* Export CSV Button */}
           <Button
             size="small"
-            icon={<Download className="w-3.5 h-3.5 text-[#EA580C]" />}
+            icon={<Download className="w-3.5 h-3.5 text-[#0A0A0A]" />}
             onClick={handleExportCSV}
           >
             Export CSV
@@ -359,7 +359,7 @@ export const AccountDeletionsView: React.FC<AccountDeletionsViewProps> = ({
         </div>
 
         {/* Real Scan Status Summary */}
-        <div className="text-xs text-slate-500">
+        <div className="text-xs text-neutral-500">
           {filteredDeletions.length} shops · scanned {deletions.length} archives
         </div>
       </div>
@@ -369,7 +369,7 @@ export const AccountDeletionsView: React.FC<AccountDeletionsViewProps> = ({
         <div className="overflow-x-auto">
           <table className="w-full text-xs text-left">
             <thead>
-              <tr className="border-b border-slate-200 text-[10.5px] font-bold uppercase tracking-wider text-slate-500 bg-slate-50/80">
+              <tr className="border-b border-neutral-200 text-[10.5px] font-bold uppercase tracking-wider text-neutral-500 bg-neutral-50/80">
                 <SortableTh label="SHOP" sortKey="shop" sort={tableSort} onSort={(k, d) => setTableSort((s) => nextSortState(s, k, d))} defaultDir="asc" className="py-3 px-3.5" />
                 <SortableTh label="PHONE" sortKey="phone" sort={tableSort} onSort={(k, d) => setTableSort((s) => nextSortState(s, k, d))} defaultDir="asc" className="py-3 px-3" />
                 <SortableTh label="CITY" sortKey="city" sort={tableSort} onSort={(k, d) => setTableSort((s) => nextSortState(s, k, d))} defaultDir="asc" className="py-3 px-3" />
@@ -379,7 +379,7 @@ export const AccountDeletionsView: React.FC<AccountDeletionsViewProps> = ({
                 <SortableTh label="DELETED BY" sortKey="deletedBy" sort={tableSort} onSort={(k, d) => setTableSort((s) => nextSortState(s, k, d))} defaultDir="asc" className="py-3 px-3" />
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#D4621A]/10 text-black">
+            <tbody className="divide-y divide-[#0A0A0A]/10 text-black">
               {filteredDeletions.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="py-12 text-center text-xs text-black/50">
@@ -388,7 +388,7 @@ export const AccountDeletionsView: React.FC<AccountDeletionsViewProps> = ({
                 </tr>
               ) : (
                 filteredDeletions.map((d) => (
-                  <tr key={d.id} className="hover:bg-[#D4621A]/5 transition-colors">
+                  <tr key={d.id} className="hover:bg-[#0A0A0A]/5 transition-colors">
                     {/* SHOP */}
                     <td className="py-3 px-3.5">
                       <div className="font-bold text-black flex items-center gap-1.5">
@@ -423,7 +423,7 @@ export const AccountDeletionsView: React.FC<AccountDeletionsViewProps> = ({
                     {/* PREMIUM */}
                     <td className="py-3 px-3 font-mono whitespace-nowrap">
                       {d.wasPremium !== 'No' ? (
-                        <span className="text-[#D4621A] font-semibold">{d.wasPremium}</span>
+                        <span className="text-[#0A0A0A] font-semibold">{d.wasPremium}</span>
                       ) : (
                         <span className="text-black/50">No</span>
                       )}

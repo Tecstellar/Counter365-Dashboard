@@ -90,7 +90,7 @@ interface DashboardViewProps {
 }
 
 // Minimal professional chart palette adhering to taste-skill
-const CHART_PALETTE = ['#0f172a', '#475569', '#64748b', '#94a3b8', '#cbd5e1', '#e2e8f0'];
+const CHART_PALETTE = ['#0A0A0A', '#404040', '#525252', '#A3A3A3', '#D4D4D4', '#E5E5E5'];
 
 const Metric: React.FC<{ label: string; value: string; sub?: string; onClick?: () => void }> = ({
   label,
@@ -100,11 +100,11 @@ const Metric: React.FC<{ label: string; value: string; sub?: string; onClick?: (
 }) => (
   <div
     onClick={onClick}
-    className={`p-3.5 min-w-0 ${onClick ? 'cursor-pointer hover:bg-slate-50/70 transition-colors' : ''}`}
+    className={`p-3.5 min-w-0 ${onClick ? 'cursor-pointer hover:bg-neutral-50/70 transition-colors' : ''}`}
   >
-    <div className="text-[11.5px] text-slate-500 font-normal truncate">{label}</div>
-    <div className="text-xl font-mono tabular-nums text-slate-900 font-semibold tracking-tight mt-1 truncate">{value}</div>
-    {sub && <div className="text-[10.5px] text-slate-400 font-normal mt-0.5 truncate">{sub}</div>}
+    <div className="text-[11.5px] text-neutral-500 font-normal truncate">{label}</div>
+    <div className="text-xl font-mono tabular-nums text-neutral-900 font-semibold tracking-tight mt-1 truncate">{value}</div>
+    {sub && <div className="text-[10.5px] text-neutral-400 font-normal mt-0.5 truncate">{sub}</div>}
   </div>
 );
 
@@ -575,7 +575,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         proSubCount += 1;
         planName = sub?.plan_name || 'Pro Plan';
         tier = 'Pro Plan';
-        tierBadge = 'bg-[#EA580C] text-white border-[#EA580C] font-bold';
+        tierBadge = 'bg-[#0A0A0A] text-white border-[#0A0A0A] font-bold';
       }
 
       const sBills = bills.filter(
@@ -878,7 +878,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       {/* Header bar: Title, exact date chip, All Time selector, Refresh icon, Export */}
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div className="flex items-center gap-2.5">
-          <h1 className="text-lg sm:text-xl font-bold tracking-tight text-slate-900">Founder Dashboard</h1>
+          <h1 className="text-lg sm:text-xl font-bold tracking-tight text-neutral-900">Founder Dashboard</h1>
           {exactDateInput && (
             <button
               type="button"
@@ -887,7 +887,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 setBillsPage(1);
               }}
               title="Clear date"
-              className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-[#FFEDD5] text-black border border-[#EA580C]/30 hover:bg-[#EA580C]/20 cursor-pointer"
+              className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-[#F4F4F5] text-black border border-[#0A0A0A]/30 hover:bg-[#0A0A0A]/20 cursor-pointer"
             >
               {effectiveDateRange.label} ✕
             </button>
@@ -897,8 +897,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         <div className="flex items-center gap-2 flex-wrap">
           {/* All Time Date Filter Icon & Selector */}
           <div className="relative inline-flex items-center">
-            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#EA580C]/25 bg-white text-black text-xs font-bold shadow-2xs hover:bg-[#FFEDD5] transition-colors">
-              <Calendar className="w-3.5 h-3.5 text-[#EA580C]" />
+            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#0A0A0A]/25 bg-white text-black text-xs font-bold shadow-2xs hover:bg-[#F4F4F5] transition-colors">
+              <Calendar className="w-3.5 h-3.5 text-[#0A0A0A]" />
               <select
                 value={selectedOption}
                 onChange={(e) => {
@@ -925,9 +925,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             }}
             disabled={loading}
             title="Refresh Data"
-            className="p-2 rounded-lg border border-[#EA580C]/25 bg-white text-black hover:bg-[#FFEDD5] transition-colors flex items-center justify-center cursor-pointer shadow-2xs"
+            className="p-2 rounded-lg border border-[#0A0A0A]/25 bg-white text-black hover:bg-[#F4F4F5] transition-colors flex items-center justify-center cursor-pointer shadow-2xs"
           >
-            <RotateCcw className={`w-3.5 h-3.5 text-[#EA580C] ${loading ? 'animate-spin' : ''}`} />
+            <RotateCcw className={`w-3.5 h-3.5 text-[#0A0A0A] ${loading ? 'animate-spin' : ''}`} />
           </button>
 
           {/* Export Button */}
@@ -940,7 +940,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       </div>
 
       {/* Summary: Platform SaaS Subscription & Sales Metrics (Founder Dashboard) - Exactly 6 cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 border border-slate-200/80 divide-x divide-y lg:divide-y-0 divide-slate-100 bg-white rounded-lg shadow-2xs overflow-hidden">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 border border-neutral-200/80 divide-x divide-y lg:divide-y-0 divide-neutral-100 bg-white rounded-lg shadow-2xs overflow-hidden">
         <Metric
           label="Total Revenue"
           value={formatCurrency(totalBilledRupees)}
@@ -982,14 +982,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       {/* Filter Bar */}
       <div className="space-y-2.5">
         <div className="flex items-center justify-between gap-3 text-xs">
-          <div className="text-slate-500">
-            <span className="font-medium text-slate-800">{effectiveDateRange.label}</span>
-            <span className="mx-1.5 text-slate-300">|</span>
+          <div className="text-neutral-500">
+            <span className="font-medium text-neutral-800">{effectiveDateRange.label}</span>
+            <span className="mx-1.5 text-neutral-300">|</span>
             {validScopedBills.length} orders · <span className="font-mono tabular-nums">{formatCurrency(totalBilledRupees)}</span>
             {hasActiveFilters && (
               <button
                 onClick={handleResetFilters}
-                className="ml-2.5 text-slate-600 hover:text-slate-900 underline cursor-pointer"
+                className="ml-2.5 text-neutral-600 hover:text-neutral-900 underline cursor-pointer"
                 title="Reset all active filters"
               >
                 Reset
@@ -999,24 +999,24 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <button
             type="button"
             onClick={() => setShowFilters((v) => !v)}
-            className="h-7 px-2.5 rounded-md border border-slate-200 text-slate-600 font-medium hover:bg-slate-50 hover:text-slate-900 cursor-pointer text-xs"
+            className="h-7 px-2.5 rounded-md border border-neutral-200 text-neutral-600 font-medium hover:bg-neutral-50 hover:text-neutral-900 cursor-pointer text-xs"
           >
             {showFilters ? 'Hide filters' : 'Filters'}
           </button>
         </div>
 
         {showFilters && (
-          <div className="space-y-3 border border-slate-200/80 rounded-lg bg-slate-50/50 p-3">
+          <div className="space-y-3 border border-neutral-200/80 rounded-lg bg-neutral-50/50 p-3">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
               <div className="space-y-1">
-                <label className="text-[11px] font-medium text-slate-500">Shop</label>
+                <label className="text-[11px] font-medium text-neutral-500">Shop</label>
                 <select
                   value={selectedSalonFilter}
                   onChange={(e) => {
                     setSelectedSalonFilter(e.target.value);
                     setBillsPage(1);
                   }}
-                  className="w-full text-xs font-medium h-8 px-2.5 rounded-md border border-slate-200 bg-white text-slate-800 focus:outline-none focus:border-slate-400 cursor-pointer shadow-2xs"
+                  className="w-full text-xs font-medium h-8 px-2.5 rounded-md border border-neutral-200 bg-white text-neutral-800 focus:outline-none focus:border-neutral-400 cursor-pointer shadow-2xs"
                 >
                   <option value="all">All Shops ({shops.length})</option>
                   {shops.map((s) => (
@@ -1029,11 +1029,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
               <div className="space-y-1">
                 <div className="flex items-center justify-between">
-                  <label className="text-[11px] font-medium text-slate-500">Date</label>
+                  <label className="text-[11px] font-medium text-neutral-500">Date</label>
                   {exactDateInput && (
                     <button
                       onClick={() => setExactDateInput('')}
-                      className="text-[10px] text-slate-400 hover:text-slate-700 cursor-pointer underline"
+                      className="text-[10px] text-neutral-400 hover:text-neutral-700 cursor-pointer underline"
                     >
                       Clear
                     </button>
@@ -1046,19 +1046,19 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     setExactDateInput(e.target.value);
                     setBillsPage(1);
                   }}
-                  className="w-full text-xs font-medium h-8 px-2.5 rounded-md border border-slate-200 bg-white text-slate-800 focus:outline-none focus:border-slate-400 cursor-pointer shadow-2xs"
+                  className="w-full text-xs font-medium h-8 px-2.5 rounded-md border border-neutral-200 bg-white text-neutral-800 focus:outline-none focus:border-neutral-400 cursor-pointer shadow-2xs"
                 />
               </div>
 
               <div className="space-y-1">
-                <label className="text-[11px] font-medium text-slate-500">Payment</label>
+                <label className="text-[11px] font-medium text-neutral-500">Payment</label>
                 <select
                   value={paymentMethodFilter}
                   onChange={(e) => {
                     setPaymentMethodFilter(e.target.value);
                     setBillsPage(1);
                   }}
-                  className="w-full text-xs font-medium h-8 px-2.5 rounded-md border border-slate-200 bg-white text-slate-800 focus:outline-none focus:border-slate-400 cursor-pointer shadow-2xs"
+                  className="w-full text-xs font-medium h-8 px-2.5 rounded-md border border-neutral-200 bg-white text-neutral-800 focus:outline-none focus:border-neutral-400 cursor-pointer shadow-2xs"
                 >
                   <option value="all">All Methods</option>
                   <option value="CASH">CASH</option>
@@ -1073,14 +1073,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               </div>
 
               <div className="space-y-1">
-                <label className="text-[11px] font-medium text-slate-500">Status</label>
+                <label className="text-[11px] font-medium text-neutral-500">Status</label>
                 <select
                   value={billStatusFilter}
                   onChange={(e) => {
                     setBillStatusFilter(e.target.value);
                     setBillsPage(1);
                   }}
-                  className="w-full text-xs font-medium h-8 px-2.5 rounded-md border border-slate-200 bg-white text-slate-800 focus:outline-none focus:border-slate-400 cursor-pointer shadow-2xs"
+                  className="w-full text-xs font-medium h-8 px-2.5 rounded-md border border-neutral-200 bg-white text-neutral-800 focus:outline-none focus:border-neutral-400 cursor-pointer shadow-2xs"
                 >
                   <option value="all">All</option>
                   <option value="paid">Paid</option>
@@ -1090,9 +1090,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               </div>
             </div>
 
-            <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-2.5 pt-2 border-t border-slate-200/60">
+            <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-2.5 pt-2 border-t border-neutral-200/60">
               <div className="relative flex-1 max-w-md">
-                <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-neutral-400" />
                 <input
                   type="text"
                   placeholder="Search invoice, shop, customer, phone"
@@ -1101,11 +1101,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     setSearchQuery(e.target.value);
                     setBillsPage(1);
                   }}
-                  className="w-full pl-8 pr-2.5 h-8 text-xs rounded-md border border-slate-200 bg-white text-slate-800 focus:outline-none focus:border-slate-400 shadow-2xs"
+                  className="w-full pl-8 pr-2.5 h-8 text-xs rounded-md border border-neutral-200 bg-white text-neutral-800 focus:outline-none focus:border-neutral-400 shadow-2xs"
                 />
               </div>
 
-              <div className="inline-flex rounded-md border border-slate-200 bg-white p-0.5 text-xs shadow-2xs">
+              <div className="inline-flex rounded-md border border-neutral-200 bg-white p-0.5 text-xs shadow-2xs">
                 {(
                   [
                     ['all', 'All'],
@@ -1119,8 +1119,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     onClick={() => setSegmentFilter(id)}
                     className={`px-2.5 py-1 rounded text-xs font-medium transition-colors ${
                       segmentFilter === id
-                        ? 'bg-slate-900 text-white'
-                        : 'text-slate-600 hover:text-slate-900'
+                        ? 'bg-neutral-900 text-white'
+                        : 'text-neutral-600 hover:text-neutral-900'
                     }`}
                   >
                     {label}
@@ -1133,7 +1133,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       </div>
 
       {/* 5 Tabs matching Counter365 brand palette */}
-      <div className="flex items-center gap-5 border-b border-slate-200 overflow-x-auto">
+      <div className="flex items-center gap-5 border-b border-neutral-200 overflow-x-auto">
         {[
           { id: 'daily_ledger', label: `Daily (${dailyBillingBreakdown.length})` },
           { id: 'all_bills', label: `Orders (${scopedBills.length})` },
@@ -1148,8 +1148,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               onClick={() => setActiveTab(tab.id as typeof activeTab)}
               className={`px-0.5 pb-2.5 -mb-px border-b-2 text-xs transition-colors cursor-pointer whitespace-nowrap ${
                 isActive
-                  ? 'border-[#EA580C] text-[#C2410C] font-bold'
-                  : 'border-transparent text-slate-500 hover:text-slate-900 font-medium'
+                  ? 'border-[#0A0A0A] text-[#262626] font-bold'
+                  : 'border-transparent text-neutral-500 hover:text-neutral-900 font-medium'
               }`}
             >
               {tab.label}
@@ -1162,12 +1162,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       {activeTab === 'overview' && (
         <div className="space-y-6">
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div className="lg:col-span-2 bg-white rounded-xl border border-slate-200 p-5 space-y-4 shadow-xs">
+            <div className="lg:col-span-2 bg-white rounded-xl border border-neutral-200 p-5 space-y-4 shadow-xs">
               <div className="flex items-center justify-between">
                 <div>
-                  <h3 className="text-sm font-semibold text-slate-900">Daily Sales</h3>
+                  <h3 className="text-sm font-semibold text-neutral-900">Daily Sales</h3>
                 </div>
-                <span className="text-xs font-mono font-bold text-slate-800">
+                <span className="text-xs font-mono font-bold text-neutral-800">
                   {dailyChartData.length} days
                 </span>
               </div>
@@ -1176,37 +1176,37 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 {dailyChartData.length > 0 ? (
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={dailyChartData} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
-                      <CartesianGrid vertical={false} stroke="#eef0f3" />
-                      <XAxis dataKey="date" stroke="#94a3b8" fontSize={11} tickLine={false} />
-                      <YAxis stroke="#94a3b8" fontSize={11} tickLine={false} />
+                      <CartesianGrid vertical={false} stroke="#E5E5E5" />
+                      <XAxis dataKey="date" stroke="#A3A3A3" fontSize={11} tickLine={false} />
+                      <YAxis stroke="#A3A3A3" fontSize={11} tickLine={false} />
                       <Tooltip
                         contentStyle={{
                           backgroundColor: '#ffffff',
-                          borderColor: '#e2e8f0',
+                          borderColor: '#E5E5E5',
                           borderRadius: '8px',
                           boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.08)',
                           fontSize: '12px',
-                          color: '#0f172a',
+                          color: '#0A0A0A',
                         }}
                       />
-                      <Bar dataKey="revenue" fill="#F97316" radius={[3, 3, 0, 0]} name="Sales (₹)" maxBarSize={28} />
-                      <Bar dataKey="bills" fill="#FFEDD5" stroke="#EA580C" radius={[3, 3, 0, 0]} name="Orders Count" maxBarSize={28} />
+                      <Bar dataKey="revenue" fill="#171717" radius={[3, 3, 0, 0]} name="Sales (₹)" maxBarSize={28} />
+                      <Bar dataKey="bills" fill="#F4F4F5" stroke="#0A0A0A" radius={[3, 3, 0, 0]} name="Orders Count" maxBarSize={28} />
                     </BarChart>
                   </ResponsiveContainer>
                 ) : (
-                  <div className="flex items-center justify-center h-full text-xs text-slate-400">
+                  <div className="flex items-center justify-center h-full text-xs text-neutral-400">
                     No sales for the current filters.
                   </div>
                 )}
               </div>
             </div>
 
-            <div className="bg-white rounded-xl border border-slate-200 p-5 space-y-4 shadow-xs">
+            <div className="bg-white rounded-xl border border-neutral-200 p-5 space-y-4 shadow-xs">
               <div className="flex items-center justify-between">
                 <div>
-                  <h3 className="text-sm font-semibold text-slate-900">Account Deletions</h3>
+                  <h3 className="text-sm font-semibold text-neutral-900">Account Deletions</h3>
                 </div>
-                <span className="text-xs font-mono font-medium text-slate-600">
+                <span className="text-xs font-mono font-medium text-neutral-600">
                   {deletions.length} requests
                 </span>
               </div>
@@ -1233,21 +1233,21 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                         <Tooltip
                           contentStyle={{
                             backgroundColor: '#ffffff',
-                            borderColor: '#e2e8f0',
+                            borderColor: '#E5E5E5',
                             borderRadius: '8px',
                             boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.08)',
                             fontSize: '11px',
-                            color: '#0f172a',
+                            color: '#0A0A0A',
                           }}
                         />
                       </PieChart>
                     </ResponsiveContainer>
                   </div>
 
-                  <div className="pt-2 border-t border-slate-100 text-xs space-y-1.5">
-                    <div className="flex items-center justify-between text-slate-600">
+                  <div className="pt-2 border-t border-neutral-100 text-xs space-y-1.5">
+                    <div className="flex items-center justify-between text-neutral-600">
                       <span>Total Requests</span>
-                      <span className="font-semibold text-slate-900">{deletions.length}</span>
+                      <span className="font-semibold text-neutral-900">{deletions.length}</span>
                     </div>
                   </div>
                 </div>
@@ -1263,19 +1263,19 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
       {/* TAB 2: DAILY SALES MATRIX */}
       {activeTab === 'daily_ledger' && (
-        <div className="bg-white rounded-xl border border-slate-200 p-5 space-y-4 shadow-xs">
+        <div className="bg-white rounded-xl border border-neutral-200 p-5 space-y-4 shadow-xs">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
             <div>
-              <h3 className="text-sm font-semibold text-slate-900">Daily Order Matrix</h3>
+              <h3 className="text-sm font-semibold text-neutral-900">Daily Order Matrix</h3>
             </div>
-            <div className="text-xs text-slate-500 font-medium">
+            <div className="text-xs text-neutral-500 font-medium">
               {dailyBillingBreakdown.length} active dates
             </div>
           </div>
 
-          <div className="overflow-x-auto rounded-lg border border-slate-200/80">
+          <div className="overflow-x-auto rounded-lg border border-neutral-200/80">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50/60 text-slate-500 font-medium text-[11.5px] border-b border-slate-200/80">
+              <thead className="bg-neutral-50/60 text-neutral-500 font-medium text-[11.5px] border-b border-neutral-200/80">
                 <tr>
                   <SortableTh label="Date" sortKey="date" sort={dailyMatrixSort} onSort={(k, d) => setDailyMatrixSort((prev) => nextSortState(prev, k, d))} defaultDir="desc" className="px-4 py-2.5 font-medium" />
                   <SortableTh label="Orders" sortKey="orders" sort={dailyMatrixSort} onSort={(k, d) => setDailyMatrixSort((prev) => nextSortState(prev, k, d))} defaultDir="desc" className="px-4 py-2.5 font-medium" />
@@ -1286,10 +1286,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   <th className="px-4 py-2.5 font-medium text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 font-sans">
+              <tbody className="divide-y divide-neutral-100 font-sans">
                 {sortedDailyBillingBreakdown.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="px-4 py-8 text-center text-xs text-slate-400">
+                    <td colSpan={7} className="px-4 py-8 text-center text-xs text-neutral-400">
                       No orders match the current filters.
                     </td>
                   </tr>
@@ -1297,7 +1297,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   sortedDailyBillingBreakdown.map((row) => (
                     <tr
                       key={row.rawDate}
-                      className="hover:bg-slate-50/70 transition-colors cursor-pointer"
+                      className="hover:bg-neutral-50/70 transition-colors cursor-pointer"
                       onClick={() => openMatrixPopup(row, 'all')}
                     >
                       <td className="px-4 py-2.5">
@@ -1310,10 +1310,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                           className="text-left group cursor-pointer"
                           title="Click to see who ordered on this date"
                         >
-                          <div className="font-medium text-slate-900 group-hover:text-[#EA580C] underline decoration-[#EA580C]/35 underline-offset-2">
+                          <div className="font-medium text-neutral-900 group-hover:text-[#0A0A0A] underline decoration-[#0A0A0A]/35 underline-offset-2">
                             {row.displayDate}
                           </div>
-                          <span className="text-[10px] text-slate-400 font-mono">{row.rawDate}</span>
+                          <span className="text-[10px] text-neutral-400 font-mono">{row.rawDate}</span>
                         </button>
                       </td>
 
@@ -1324,54 +1324,54 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                             e.stopPropagation();
                             openMatrixPopup(row, 'all');
                           }}
-                          className="px-2.5 py-1 rounded-md font-bold text-slate-900 hover:text-[#EA580C] hover:bg-[#FFEDD5] underline decoration-[#EA580C]/40 underline-offset-4 transition-colors cursor-pointer"
+                          className="px-2.5 py-1 rounded-md font-bold text-neutral-900 hover:text-[#0A0A0A] hover:bg-[#F4F4F5] underline decoration-[#0A0A0A]/40 underline-offset-4 transition-colors cursor-pointer"
                           title={`Click to view all ${row.billsCount} order(s) and who placed them`}
                         >
                           {row.billsCount}
                         </button>
                       </td>
 
-                      <td className="px-4 py-2.5 font-medium text-slate-900 font-mono tabular-nums">
+                      <td className="px-4 py-2.5 font-medium text-neutral-900 font-mono tabular-nums">
                         <button
                           type="button"
                           onClick={(e) => {
                             e.stopPropagation();
                             openMatrixPopup(row, 'all', undefined, 'shops');
                           }}
-                          className="font-semibold text-slate-900 hover:text-[#EA580C] hover:underline cursor-pointer"
+                          className="font-semibold text-neutral-900 hover:text-[#0A0A0A] hover:underline cursor-pointer"
                           title="Click to see shop breakdown"
                         >
                           {formatCurrency(row.totalAmountRupees)}
                         </button>
                       </td>
 
-                      <td className="px-4 py-2.5 text-slate-600 font-mono tabular-nums">
+                      <td className="px-4 py-2.5 text-neutral-600 font-mono tabular-nums">
                         <button
                           type="button"
                           onClick={(e) => {
                             e.stopPropagation();
                             openMatrixPopup(row, 'all');
                           }}
-                          className="hover:text-[#EA580C] hover:underline cursor-pointer"
+                          className="hover:text-[#0A0A0A] hover:underline cursor-pointer"
                         >
                           {formatCurrency(row.avgBillRupees)}
                         </button>
                       </td>
 
                       <td className="px-4 py-2.5">
-                        <div className="flex items-center gap-1.5 text-xs text-slate-600">
+                        <div className="flex items-center gap-1.5 text-xs text-neutral-600">
                           <button
                             type="button"
                             onClick={(e) => {
                               e.stopPropagation();
                               openMatrixPopup(row, 'paid');
                             }}
-                            className="text-emerald-700 font-semibold hover:underline cursor-pointer"
+                            className="text-neutral-950 font-semibold hover:underline cursor-pointer"
                             title="Click to see paid orders"
                           >
                             {row.paidBillsCount} paid
                           </button>
-                          <span className="text-slate-300">•</span>
+                          <span className="text-neutral-300">•</span>
                           <button
                             type="button"
                             onClick={(e) => {
@@ -1379,7 +1379,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                               openMatrixPopup(row, 'pending');
                             }}
                             className={`font-medium hover:underline cursor-pointer ${
-                              row.pendingBillsCount > 0 ? 'text-amber-700 font-semibold' : ''
+                              row.pendingBillsCount > 0 ? 'text-neutral-950 font-semibold' : ''
                             }`}
                             title="Click to see pending orders"
                           >
@@ -1398,7 +1398,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                           className="text-left group cursor-pointer"
                           title="Click to inspect this merchant's orders"
                         >
-                          <div className="font-medium text-slate-800 group-hover:text-[#EA580C] flex items-center gap-1.5">
+                          <div className="font-medium text-neutral-800 group-hover:text-[#0A0A0A] flex items-center gap-1.5">
                             <span>{row.topSalonName}</span>
                             {row.topSalonId && (
                               <SubscriptionStatusIcon
@@ -1407,7 +1407,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                               />
                             )}
                           </div>
-                          <span className="text-[11px] text-slate-400 font-mono tabular-nums">
+                          <span className="text-[11px] text-neutral-400 font-mono tabular-nums">
                             {row.topSalonBills} orders
                           </span>
                         </button>
@@ -1420,7 +1420,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                             e.stopPropagation();
                             openMatrixPopup(row, 'all');
                           }}
-                          className="px-2.5 py-1 rounded-md text-xs font-semibold text-[#EA580C] hover:bg-[#FFEDD5] transition-colors cursor-pointer"
+                          className="px-2.5 py-1 rounded-md text-xs font-semibold text-[#0A0A0A] hover:bg-[#F4F4F5] transition-colors cursor-pointer"
                         >
                           View List
                         </button>
@@ -1436,21 +1436,21 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
       {/* TAB 3: LIVE ORDERS & INVOICES LEDGER */}
       {activeTab === 'all_bills' && (
-        <div className="bg-white rounded-xl border border-slate-200 p-5 space-y-4 shadow-xs">
+        <div className="bg-white rounded-xl border border-neutral-200 p-5 space-y-4 shadow-xs">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
             <div>
-              <h3 className="text-sm font-semibold text-slate-900">Orders &amp; Invoices</h3>
+              <h3 className="text-sm font-semibold text-neutral-900">Orders &amp; Invoices</h3>
             </div>
 
             <div className="flex items-center gap-2">
-              <span className="text-xs text-slate-500">Rows:</span>
+              <span className="text-xs text-neutral-500">Rows:</span>
               <select
                 value={billsPageSize}
                 onChange={(e) => {
                   setBillsPageSize(Number(e.target.value));
                   setBillsPage(1);
                 }}
-                className="text-xs font-medium px-2 py-1 rounded-lg border border-slate-200 bg-slate-50 text-slate-800 focus:outline-none cursor-pointer"
+                className="text-xs font-medium px-2 py-1 rounded-lg border border-neutral-200 bg-neutral-50 text-neutral-800 focus:outline-none cursor-pointer"
               >
                 <option value={10}>10</option>
                 <option value={25}>25</option>
@@ -1462,7 +1462,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 text-slate-500 font-semibold uppercase tracking-wider text-[11px] border-b border-slate-200">
+              <thead className="bg-neutral-50 text-neutral-500 font-semibold uppercase tracking-wider text-[11px] border-b border-neutral-200">
                 <tr>
                   <SortableTh label="Invoice" sortKey="invoice" sort={billsLedgerSort} onSort={(k, d) => { setBillsLedgerSort((prev) => nextSortState(prev, k, d)); setBillsPage(1); }} className="px-4 py-3" />
                   <SortableTh label="Shop" sortKey="shop" sort={billsLedgerSort} onSort={(k, d) => { setBillsLedgerSort((prev) => nextSortState(prev, k, d)); setBillsPage(1); }} className="px-4 py-3" />
@@ -1473,10 +1473,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   <SortableTh label="Status" sortKey="status" sort={billsLedgerSort} onSort={(k, d) => { setBillsLedgerSort((prev) => nextSortState(prev, k, d)); setBillsPage(1); }} className="px-4 py-3" />
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 font-sans">
+              <tbody className="divide-y divide-neutral-100 font-sans">
                 {paginatedBills.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="px-4 py-10 text-center text-xs text-slate-400">
+                    <td colSpan={7} className="px-4 py-10 text-center text-xs text-neutral-400">
                       No orders match the current filters.
                     </td>
                   </tr>
@@ -1485,30 +1485,30 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     const shop = b.shop || shops.find((s) => s.id === b.shop_id);
                     const payment = paymentByBillId.get(b.id);
                     return (
-                      <tr key={b.id} className="hover:bg-slate-50 transition-colors">
+                      <tr key={b.id} className="hover:bg-neutral-50 transition-colors">
                         <td className="px-4 py-3.5">
-                          <span className="font-mono font-bold text-slate-900 block">{b.invoice_number || b.bill_number}</span>
+                          <span className="font-mono font-bold text-neutral-900 block">{b.invoice_number || b.bill_number}</span>
                         </td>
 
                         <td className="px-4 py-3.5">
                           <div className="flex items-center gap-1.5">
-                            <span className="font-semibold text-slate-900">{shop?.name || 'Shop'}</span>
+                            <span className="font-semibold text-neutral-900">{shop?.name || 'Shop'}</span>
                             <SubscriptionStatusIcon
                               state={getShopSubscriptionState(b.shop_id, subscriptions, shop, payments)}
                               size="xs"
                             />
                           </div>
-                          <span className="text-[11px] text-slate-500">{shop?.city || 'Tamil Nadu'}</span>
+                          <span className="text-[11px] text-neutral-500">{shop?.city || 'Tamil Nadu'}</span>
                         </td>
 
                         <td className="px-4 py-3.5">
-                          <span className="font-medium text-slate-900 block">{b.customer?.name || b.customer_name || 'Walk-in Client'}</span>
-                          <span className="text-[11px] font-mono text-slate-500">{b.customer?.phone || b.customer_phone || 'None'}</span>
+                          <span className="font-medium text-neutral-900 block">{b.customer?.name || b.customer_name || 'Walk-in Client'}</span>
+                          <span className="text-[11px] font-mono text-neutral-500">{b.customer?.phone || b.customer_phone || 'None'}</span>
                         </td>
 
                         <td className="px-4 py-3.5">
-                          <span className="text-slate-900 block">{formatDate(b.issued_at || b.created_at)}</span>
-                          <span className="text-[10px] text-slate-400 font-mono">
+                          <span className="text-neutral-900 block">{formatDate(b.issued_at || b.created_at)}</span>
+                          <span className="text-[10px] text-neutral-400 font-mono">
                             {new Date(b.issued_at || b.created_at).toLocaleTimeString('en-IN', {
                               hour: '2-digit',
                               minute: '2-digit',
@@ -1517,17 +1517,17 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                         </td>
 
                         <td className="px-4 py-3.5">
-                          <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-slate-100 text-slate-900 border border-slate-300">
+                          <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-neutral-100 text-neutral-900 border border-neutral-300">
                             {payment?.method ? payment.method.toUpperCase() : (b.payment_mode ? b.payment_mode.toUpperCase() : 'CASH')}
                           </span>
                         </td>
 
                         <td className="px-4 py-3.5">
-                          <span className="font-mono font-bold text-slate-900 text-sm">
+                          <span className="font-mono font-bold text-neutral-900 text-sm">
                             {formatCurrency(Number(b.total_amount ?? (b.total_minor ? b.total_minor / 100 : 0)))}
                           </span>
                           {b.tax_minor && b.tax_minor > 0 ? (
-                            <span className="text-[10px] text-slate-500 block">
+                            <span className="text-[10px] text-neutral-500 block">
                               Tax: {formatCurrency(b.tax_minor / 100)}
                             </span>
                           ) : null}
@@ -1546,8 +1546,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
           {/* Pagination Controls */}
           {totalBillPages > 1 && (
-            <div className="flex items-center justify-between pt-4 border-t border-slate-200 text-xs">
-              <span className="text-slate-500">
+            <div className="flex items-center justify-between pt-4 border-t border-neutral-200 text-xs">
+              <span className="text-neutral-500">
                 Showing {(billsPage - 1) * billsPageSize + 1} to{' '}
                 {Math.min(billsPage * billsPageSize, scopedBills.length)} of {scopedBills.length} orders
               </span>
@@ -1555,17 +1555,17 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 <button
                   disabled={billsPage === 1}
                   onClick={() => setBillsPage((p) => Math.max(1, p - 1))}
-                  className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white font-semibold disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-100 transition-colors cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg border border-neutral-200 bg-white font-semibold disabled:opacity-40 disabled:cursor-not-allowed hover:bg-neutral-100 transition-colors cursor-pointer"
                 >
                   Previous
                 </button>
-                <span className="font-mono font-bold text-slate-900 px-2">
+                <span className="font-mono font-bold text-neutral-900 px-2">
                   Page {billsPage} of {totalBillPages}
                 </span>
                 <button
                   disabled={billsPage === totalBillPages}
                   onClick={() => setBillsPage((p) => Math.min(totalBillPages, p + 1))}
-                  className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white font-semibold disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-100 transition-colors cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg border border-neutral-200 bg-white font-semibold disabled:opacity-40 disabled:cursor-not-allowed hover:bg-neutral-100 transition-colors cursor-pointer"
                 >
                   Next
                 </button>
@@ -1577,22 +1577,22 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
       {/* TAB 4: SHOP SALES CONTRIBUTION */}
       {activeTab === 'salon_breakdown' && (
-        <div className="bg-white rounded-xl border border-slate-200 p-5 space-y-4 shadow-xs">
+        <div className="bg-white rounded-xl border border-neutral-200 p-5 space-y-4 shadow-xs">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
             <div>
-              <h3 className="text-sm font-semibold text-slate-900">Shops by Revenue</h3>
+              <h3 className="text-sm font-semibold text-neutral-900">Shops by Revenue</h3>
             </div>
             <div className="flex items-center gap-3 flex-wrap">
               <SubscriptionBadgeLegend />
-              <div className="text-xs font-mono text-slate-600 font-semibold">
+              <div className="text-xs font-mono text-neutral-600 font-semibold">
                 {salonContributions.length} merchants
               </div>
             </div>
           </div>
 
-          <div className="overflow-x-auto rounded-xl border border-slate-200">
+          <div className="overflow-x-auto rounded-xl border border-neutral-200">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50/80 text-slate-500 font-semibold uppercase tracking-wider text-[10.5px] border-b border-slate-200">
+              <thead className="bg-neutral-50/80 text-neutral-500 font-semibold uppercase tracking-wider text-[10.5px] border-b border-neutral-200">
                 <tr>
                   <SortableTh label="Shop" sortKey="shop" sort={salonContribSort} onSort={(k, d) => setSalonContribSort((prev) => nextSortState(prev, k, d))} className="px-4 py-2.5" />
                   <SortableTh label="Location" sortKey="location" sort={salonContribSort} onSort={(k, d) => setSalonContribSort((prev) => nextSortState(prev, k, d))} className="px-4 py-2.5" />
@@ -1603,21 +1603,21 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   <th className="px-4 py-2.5 text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 font-sans">
+              <tbody className="divide-y divide-neutral-100 font-sans">
                 {sortedSalonContributions.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="px-4 py-8 text-center text-xs text-slate-400">
+                    <td colSpan={7} className="px-4 py-8 text-center text-xs text-neutral-400">
                       No shops match the current filters.
                     </td>
                   </tr>
                 ) : (
                   sortedSalonContributions.map((sc, idx) => (
-                    <tr key={sc.id} className="hover:bg-slate-50/80 transition-colors">
+                    <tr key={sc.id} className="hover:bg-neutral-50/80 transition-colors">
                       <td className="px-4 py-2.5">
                         <div className="flex items-center gap-2.5">
-                          <span className="text-slate-400 font-medium w-4">{idx + 1}</span>
+                          <span className="text-neutral-400 font-medium w-4">{idx + 1}</span>
                           <div className="flex items-center gap-1.5">
-                            <span className="font-semibold text-slate-900">{sc.name}</span>
+                            <span className="font-semibold text-neutral-900">{sc.name}</span>
                             <SubscriptionStatusIcon
                               state={getShopSubscriptionState(sc.id, subscriptions, shops.find((s) => s.id === sc.id), payments)}
                               size="xs"
@@ -1626,29 +1626,29 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                         </div>
                       </td>
 
-                      <td className="px-4 py-2.5 text-slate-600">{sc.city}</td>
+                      <td className="px-4 py-2.5 text-neutral-600">{sc.city}</td>
 
-                      <td className="px-4 py-2.5 font-medium text-slate-800">
+                      <td className="px-4 py-2.5 font-medium text-neutral-800">
                         {sc.billsCount}
                       </td>
 
-                      <td className="px-4 py-2.5 font-semibold text-slate-900 tabular-nums">
+                      <td className="px-4 py-2.5 font-semibold text-neutral-900 tabular-nums">
                         {formatCurrency(sc.totalAmountRupees)}
                       </td>
 
-                      <td className="px-4 py-2.5 text-slate-600 tabular-nums">
+                      <td className="px-4 py-2.5 text-neutral-600 tabular-nums">
                         {formatCurrency(sc.avgBillRupees)}
                       </td>
 
                       <td className="px-4 py-2.5">
                         <div className="flex items-center gap-2">
-                          <div className="w-16 h-1.5 rounded-full bg-slate-100 overflow-hidden">
+                          <div className="w-16 h-1.5 rounded-full bg-neutral-100 overflow-hidden">
                             <div
-                              className="h-full bg-[#D4621A] rounded-full"
+                              className="h-full bg-[#0A0A0A] rounded-full"
                               style={{ width: `${Math.min(100, sc.percentShare)}%` }}
                             />
                           </div>
-                          <span className="font-medium text-slate-700 text-[11px] tabular-nums">
+                          <span className="font-medium text-neutral-700 text-[11px] tabular-nums">
                             {sc.percentShare}%
                           </span>
                         </div>
@@ -1661,7 +1661,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                             setActiveTab('all_bills');
                             setBillsPage(1);
                           }}
-                          className="px-2.5 py-1 rounded-md border border-slate-200 text-[#D4621A] text-xs font-semibold hover:border-[#D4621A] hover:bg-[#D4621A]/10 transition-colors cursor-pointer"
+                          className="px-2.5 py-1 rounded-md border border-neutral-200 text-[#0A0A0A] text-xs font-semibold hover:border-[#0A0A0A] hover:bg-[#0A0A0A]/10 transition-colors cursor-pointer"
                         >
                           View Orders
                         </button>
@@ -1702,18 +1702,18 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div className="lg:col-span-2 bg-white rounded-xl border border-slate-200 p-5 space-y-4 shadow-xs">
+            <div className="lg:col-span-2 bg-white rounded-xl border border-neutral-200 p-5 space-y-4 shadow-xs">
               <div className="flex items-center justify-between">
                 <div>
-                  <h3 className="text-sm font-semibold text-slate-900">Monthly Revenue</h3>
+                  <h3 className="text-sm font-semibold text-neutral-900">Monthly Revenue</h3>
                 </div>
                 <div className="flex items-center gap-3 text-xs font-medium">
-                  <div className="flex items-center gap-1.5 text-slate-700">
-                    <span className="w-2.5 h-2.5 rounded-full bg-[#D4621A] inline-block" />
+                  <div className="flex items-center gap-1.5 text-neutral-700">
+                    <span className="w-2.5 h-2.5 rounded-full bg-[#0A0A0A] inline-block" />
                     <span>Collected INR</span>
                   </div>
-                  <div className="flex items-center gap-1.5 text-slate-700">
-                    <span className="w-2.5 h-2.5 rounded-full bg-[#bf5312] inline-block" />
+                  <div className="flex items-center gap-1.5 text-neutral-700">
+                    <span className="w-2.5 h-2.5 rounded-full bg-[#262626] inline-block" />
                     <span>Invoiced INR</span>
                   </div>
                 </div>
@@ -1723,10 +1723,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 {monthlyRevenueTrend.length > 0 ? (
                   <ResponsiveContainer width="100%" height="100%">
                     <AreaChart data={monthlyRevenueTrend} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
-                      <CartesianGrid vertical={false} stroke="#eef0f3" />
-                      <XAxis dataKey="month" stroke="#94a3b8" fontSize={11} tickLine={false} />
+                      <CartesianGrid vertical={false} stroke="#E5E5E5" />
+                      <XAxis dataKey="month" stroke="#A3A3A3" fontSize={11} tickLine={false} />
                       <YAxis
-                        stroke="#94a3b8"
+                        stroke="#A3A3A3"
                         fontSize={11}
                         tickLine={false}
                         tickFormatter={(v) => `₹${(v / 1000).toFixed(0)}k`}
@@ -1734,11 +1734,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       <Tooltip
                         contentStyle={{
                           backgroundColor: '#ffffff',
-                          borderColor: '#e2e8f0',
+                          borderColor: '#E5E5E5',
                           borderRadius: '8px',
                           boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.08)',
                           fontSize: '11px',
-                          color: '#0f172a',
+                          color: '#0A0A0A',
                         }}
                         formatter={(val: any) => [`₹${Number(val).toLocaleString('en-IN')}`, 'Amount']}
                       />
@@ -1746,34 +1746,34 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                         type="monotone"
                         dataKey="collected"
                         name="Collected Revenue"
-                        stroke="#D4621A"
+                        stroke="#0A0A0A"
                         strokeWidth={2}
-                        fill="#D4621A"
+                        fill="#0A0A0A"
                         fillOpacity={0.15}
                       />
                       <Area
                         type="monotone"
                         dataKey="invoiced"
                         name="Invoiced Total"
-                        stroke="#bf5312"
+                        stroke="#262626"
                         strokeWidth={1.75}
                         strokeDasharray="4 4"
-                        fill="#bf5312"
+                        fill="#262626"
                         fillOpacity={0.06}
                       />
                     </AreaChart>
                   </ResponsiveContainer>
                 ) : (
-                  <div className="h-full flex items-center justify-center text-xs text-slate-400">
+                  <div className="h-full flex items-center justify-center text-xs text-neutral-400">
                     No revenue in the selected period.
                   </div>
                 )}
               </div>
             </div>
 
-            <div className="bg-white rounded-xl border border-slate-200 p-5 space-y-4 shadow-xs">
+            <div className="bg-white rounded-xl border border-neutral-200 p-5 space-y-4 shadow-xs">
               <div>
-                <h3 className="text-sm font-semibold text-slate-900">Subscription Plans</h3>
+                <h3 className="text-sm font-semibold text-neutral-900">Subscription Plans</h3>
               </div>
 
               <div className="space-y-2.5 pt-1">
@@ -1782,33 +1782,33 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     name: 'Pro Plan (3 Months)',
                     desc: 'Paid SaaS subscription (₹2,999 / 3 months)',
                     count: companySubMetrics.proSubCount,
-                    badge: 'bg-[#D4621A] text-white border-[#D4621A]',
+                    badge: 'bg-[#0A0A0A] text-white border-[#0A0A0A]',
                   },
                   {
                     name: 'Free Plan (100 Sales Quota)',
                     desc: 'Onboarding tier with 100 free sales limit',
                     count: companySubMetrics.freeQuotaCount,
-                    badge: 'bg-[#D4621A]/10 text-[#D4621A] border-[#D4621A]/20',
+                    badge: 'bg-[#0A0A0A]/10 text-[#0A0A0A] border-[#0A0A0A]/20',
                   },
                 ].map((tier, idx) => (
-                  <div key={idx} className="p-3 rounded-lg border border-slate-200 bg-slate-50/50 space-y-1">
+                  <div key={idx} className="p-3 rounded-lg border border-neutral-200 bg-neutral-50/50 space-y-1">
                     <div className="flex items-center justify-between">
-                      <span className="font-semibold text-xs text-slate-900">{tier.name}</span>
+                      <span className="font-semibold text-xs text-neutral-900">{tier.name}</span>
                       <span className={`px-2 py-0.5 rounded-full text-[10px] font-medium border ${tier.badge}`}>
                         {tier.count} Shops
                       </span>
                     </div>
-                    <p className="text-[11px] text-slate-500">{tier.desc}</p>
+                    <p className="text-[11px] text-neutral-500">{tier.desc}</p>
                   </div>
                 ))}
               </div>
             </div>
           </div>
 
-          <div className="bg-white rounded-xl border border-slate-200 p-5 overflow-hidden space-y-3 shadow-xs">
+          <div className="bg-white rounded-xl border border-neutral-200 p-5 overflow-hidden space-y-3 shadow-xs">
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
               <div>
-                <h3 className="text-sm font-semibold text-slate-900">Shop Subscriptions ({salonTierLedger.length})</h3>
+                <h3 className="text-sm font-semibold text-neutral-900">Shop Subscriptions ({salonTierLedger.length})</h3>
               </div>
 
               <ExportButton
@@ -1826,9 +1826,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               />
             </div>
 
-            <div className="overflow-x-auto rounded-xl border border-slate-200">
+            <div className="overflow-x-auto rounded-xl border border-neutral-200">
               <table className="w-full text-xs text-left">
-                <thead className="bg-slate-50/80 text-slate-500 font-semibold uppercase tracking-wider text-[10.5px] border-b border-slate-200">
+                <thead className="bg-neutral-50/80 text-neutral-500 font-semibold uppercase tracking-wider text-[10.5px] border-b border-neutral-200">
                   <tr>
                     <SortableTh label="Shop" sortKey="shop" sort={tierLedgerSort} onSort={(k, d) => setTierLedgerSort((prev) => nextSortState(prev, k, d))} className="px-4 py-2.5" />
                     <SortableTh label="Subscription Plan" sortKey="plan" sort={tierLedgerSort} onSort={(k, d) => setTierLedgerSort((prev) => nextSortState(prev, k, d))} className="px-4 py-2.5" />
@@ -1839,19 +1839,19 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     <th className="px-4 py-2.5 text-right">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 font-sans">
+                <tbody className="divide-y divide-neutral-100 font-sans">
                   {sortedSalonTierLedger.map((item) => (
-                    <tr key={item.id} className="hover:bg-slate-50/80 transition-colors">
+                    <tr key={item.id} className="hover:bg-neutral-50/80 transition-colors">
                       <td className="px-4 py-2.5">
-                        <div className="font-semibold text-slate-900 flex items-center gap-1.5">
+                        <div className="font-semibold text-neutral-900 flex items-center gap-1.5">
                           <span>{item.name}</span>
                           <SubscriptionStatusIcon
                             state={getShopSubscriptionState(item.id, subscriptions, item.shop, payments)}
                             size="xs"
                           />
                         </div>
-                        <div className="text-[11px] text-slate-500 flex items-center gap-1">
-                          <MapPin className="w-3 h-3 text-slate-400" />
+                        <div className="text-[11px] text-neutral-500 flex items-center gap-1">
+                          <MapPin className="w-3 h-3 text-neutral-400" />
                           <span>{item.city}</span>
                         </div>
                       </td>
@@ -1862,19 +1862,19 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                         </span>
                       </td>
 
-                      <td className="px-4 py-2.5 font-semibold text-slate-900 tabular-nums">
+                      <td className="px-4 py-2.5 font-semibold text-neutral-900 tabular-nums">
                         {formatCurrency(item.collectedRupees)}
                       </td>
 
-                      <td className="px-4 py-2.5 text-slate-600 tabular-nums">
+                      <td className="px-4 py-2.5 text-neutral-600 tabular-nums">
                         {formatCurrency(item.billedRupees)}
                       </td>
 
-                      <td className="px-4 py-2.5 text-slate-600">
+                      <td className="px-4 py-2.5 text-neutral-600">
                         {item.txnCount}
                       </td>
 
-                      <td className="px-4 py-2.5 text-slate-500">
+                      <td className="px-4 py-2.5 text-neutral-500">
                         {formatDateTime(item.lastActive)}
                       </td>
 
@@ -1885,7 +1885,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                             setActiveTab('all_bills');
                             setBillsPage(1);
                           }}
-                          className="text-xs font-semibold text-[#D4621A] hover:underline cursor-pointer"
+                          className="text-xs font-semibold text-[#0A0A0A] hover:underline cursor-pointer"
                         >
                           View Orders
                         </button>
@@ -1907,34 +1907,34 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bg-white rounded-2xl max-w-5xl w-full max-h-[88vh] shadow-2xl border border-slate-200 flex flex-col overflow-hidden"
+            className="bg-white rounded-2xl max-w-5xl w-full max-h-[88vh] shadow-2xl border border-neutral-200 flex flex-col overflow-hidden"
           >
             {/* Header */}
-            <div className="px-6 py-4 bg-[#F8F3F0] border-b border-slate-200 flex items-center justify-between gap-3 flex-wrap">
+            <div className="px-6 py-4 bg-[#FAFAFA] border-b border-neutral-200 flex items-center justify-between gap-3 flex-wrap">
               <div>
-                <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#EA580C]">
+                <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#0A0A0A]">
                   Daily Order Matrix Drilldown
                 </span>
-                <h3 className="text-base font-bold text-slate-900 m-0">
+                <h3 className="text-base font-bold text-neutral-900 m-0">
                   {matrixPopup.title} ({matrixPopupData.filteredBills.length} orders · {matrixPopupData.groupedShops.length} shops)
                 </h3>
               </div>
 
               <div className="flex items-center gap-2 flex-wrap">
                 <div className="relative">
-                  <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" />
                   <input
                     type="text"
                     value={matrixPopupSearch}
                     onChange={(e) => setMatrixPopupSearch(e.target.value)}
                     placeholder="Search shop, owner, customer..."
-                    className="pl-8 pr-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white text-slate-900 focus:outline-none focus:border-[#EA580C]"
+                    className="pl-8 pr-3 py-1.5 rounded-lg border border-neutral-300 text-xs bg-white text-neutral-900 focus:outline-none focus:border-[#0A0A0A]"
                   />
                 </div>
                 <button
                   type="button"
                   onClick={() => setMatrixPopup(null)}
-                  className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-200 transition-colors cursor-pointer"
+                  className="p-1.5 rounded-lg text-neutral-500 hover:text-neutral-900 hover:bg-neutral-200 transition-colors cursor-pointer"
                   title="Close"
                 >
                   <X className="w-5 h-5" />
@@ -1943,15 +1943,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </div>
 
             {/* Mode Switch & Filter Bar */}
-            <div className="px-6 py-2.5 bg-white border-b border-slate-100 flex items-center justify-between flex-wrap gap-2 text-xs">
+            <div className="px-6 py-2.5 bg-white border-b border-neutral-100 flex items-center justify-between flex-wrap gap-2 text-xs">
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => setMatrixPopupTab('orders')}
                   className={`px-3 py-1 rounded-lg font-bold transition-colors cursor-pointer ${
                     matrixPopupTab === 'orders'
-                      ? 'bg-[#EA580C] text-white'
-                      : 'bg-slate-100 text-slate-600 hover:text-slate-900'
+                      ? 'bg-[#0A0A0A] text-white'
+                      : 'bg-neutral-100 text-neutral-600 hover:text-neutral-900'
                   }`}
                 >
                   Orders &amp; Customers ({matrixPopupData.filteredBills.length})
@@ -1961,8 +1961,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   onClick={() => setMatrixPopupTab('shops')}
                   className={`px-3 py-1 rounded-lg font-bold transition-colors cursor-pointer ${
                     matrixPopupTab === 'shops'
-                      ? 'bg-[#EA580C] text-white'
-                      : 'bg-slate-100 text-slate-600 hover:text-slate-900'
+                      ? 'bg-[#0A0A0A] text-white'
+                      : 'bg-neutral-100 text-neutral-600 hover:text-neutral-900'
                   }`}
                 >
                   By Shop / Owner ({matrixPopupData.groupedShops.length})
@@ -1979,8 +1979,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     }
                     className={`px-2.5 py-1 rounded-md text-[11px] font-semibold capitalize cursor-pointer border ${
                       matrixPopup.filterMode === mode && !matrixPopup.shopFilterId
-                        ? 'bg-slate-900 text-white border-slate-900'
-                        : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                        ? 'bg-neutral-900 text-white border-neutral-900'
+                        : 'bg-white text-neutral-600 border-neutral-200 hover:bg-neutral-50'
                     }`}
                   >
                     {mode}
@@ -1993,10 +1993,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <div className="overflow-auto flex-1">
               {matrixPopupTab === 'shops' ? (
                 matrixPopupData.groupedShops.length === 0 ? (
-                  <div className="py-12 text-center text-xs text-slate-400">No shops match the filter.</div>
+                  <div className="py-12 text-center text-xs text-neutral-400">No shops match the filter.</div>
                 ) : (
                   <table className="w-full text-xs text-left border-collapse">
-                    <thead className="sticky top-0 bg-slate-50 border-b border-slate-200 text-[10.5px] font-bold uppercase tracking-wider text-slate-600 font-mono z-10">
+                    <thead className="sticky top-0 bg-neutral-50 border-b border-neutral-200 text-[10.5px] font-bold uppercase tracking-wider text-neutral-600 font-mono z-10">
                       <tr>
                         <SortableTh label="Shop" sortKey="shop" sort={popupShopsSort} onSort={(k, d) => setPopupShopsSort((prev) => nextSortState(prev, k, d))} className="py-2.5 px-4" />
                         <SortableTh label="Owner" sortKey="owner" sort={popupShopsSort} onSort={(k, d) => setPopupShopsSort((prev) => nextSortState(prev, k, d))} className="py-2.5 px-4" />
@@ -2007,10 +2007,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                         <th className="py-2.5 px-4 text-right">Action</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100">
+                    <tbody className="divide-y divide-neutral-100">
                       {sortedPopupGroupedShops.map((gs) => (
-                        <tr key={gs.shopId} className="hover:bg-slate-50/70 transition-colors">
-                          <td className="py-3 px-4 font-bold text-slate-900">
+                        <tr key={gs.shopId} className="hover:bg-neutral-50/70 transition-colors">
+                          <td className="py-3 px-4 font-bold text-neutral-900">
                             <span className="inline-flex items-center gap-1.5">
                               <span>{gs.shopName}</span>
                               {gs.shop && (
@@ -2021,25 +2021,25 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                               )}
                             </span>
                           </td>
-                          <td className="py-3 px-4 font-medium text-slate-800">{gs.ownerName}</td>
-                          <td className="py-3 px-4 text-slate-600 font-mono text-[11px]">
+                          <td className="py-3 px-4 font-medium text-neutral-800">{gs.ownerName}</td>
+                          <td className="py-3 px-4 text-neutral-600 font-mono text-[11px]">
                             <div>{gs.city}</div>
                             {gs.phone && (
-                              <div className="text-slate-400 inline-flex items-center gap-1">
+                              <div className="text-neutral-400 inline-flex items-center gap-1">
                                 <Phone className="w-3 h-3" />
                                 <span>+91 {gs.phone}</span>
                               </div>
                             )}
                           </td>
-                          <td className="py-3 px-4 text-center font-mono font-bold text-slate-900">
+                          <td className="py-3 px-4 text-center font-mono font-bold text-neutral-900">
                             {gs.ordersCount}
                           </td>
                           <td className="py-3 px-4 text-center font-mono text-[11px]">
-                            <span className="text-emerald-700 font-bold">{gs.paidCount} paid</span>
-                            <span className="text-slate-300 mx-1">/</span>
-                            <span className="text-amber-700">{gs.pendingCount} pending</span>
+                            <span className="text-neutral-950 font-bold">{gs.paidCount} paid</span>
+                            <span className="text-neutral-300 mx-1">/</span>
+                            <span className="text-neutral-950">{gs.pendingCount} pending</span>
                           </td>
-                          <td className="py-3 px-4 text-right font-mono font-bold text-slate-900">
+                          <td className="py-3 px-4 text-right font-mono font-bold text-neutral-900">
                             {formatCurrency(gs.revenue)}
                           </td>
                           <td className="py-3 px-4 text-right">
@@ -2052,7 +2052,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                                   );
                                   setMatrixPopupTab('orders');
                                 }}
-                                className="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold cursor-pointer"
+                                className="px-2 py-1 rounded bg-neutral-100 hover:bg-neutral-200 text-neutral-800 font-semibold cursor-pointer"
                               >
                                 Orders
                               </button>
@@ -2063,7 +2063,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                                     setMatrixPopup(null);
                                     onSelectSalon(gs.shop!);
                                   }}
-                                  className="px-2.5 py-1 rounded bg-[#EA580C] hover:bg-[#C2410C] text-white font-semibold cursor-pointer"
+                                  className="px-2.5 py-1 rounded bg-[#0A0A0A] hover:bg-[#262626] text-white font-semibold cursor-pointer"
                                 >
                                   Inspect
                                 </button>
@@ -2076,10 +2076,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   </table>
                 )
               ) : matrixPopupData.filteredBills.length === 0 ? (
-                <div className="py-12 text-center text-xs text-slate-400">No orders match the filter.</div>
+                <div className="py-12 text-center text-xs text-neutral-400">No orders match the filter.</div>
               ) : (
                 <table className="w-full text-xs text-left border-collapse">
-                  <thead className="sticky top-0 bg-slate-50 border-b border-slate-200 text-[10.5px] font-bold uppercase tracking-wider text-slate-600 font-mono z-10">
+                  <thead className="sticky top-0 bg-neutral-50 border-b border-neutral-200 text-[10.5px] font-bold uppercase tracking-wider text-neutral-600 font-mono z-10">
                     <tr>
                       <SortableTh label="Invoice #" sortKey="invoice" sort={popupBillsSort} onSort={(k, d) => setPopupBillsSort((prev) => nextSortState(prev, k, d))} className="py-2.5 px-3.5" />
                       <SortableTh label="Shop & Owner" sortKey="shop" sort={popupBillsSort} onSort={(k, d) => setPopupBillsSort((prev) => nextSortState(prev, k, d))} className="py-2.5 px-3.5" />
@@ -2090,7 +2090,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       <SortableTh label="Status" sortKey="status" sort={popupBillsSort} onSort={(k, d) => setPopupBillsSort((prev) => nextSortState(prev, k, d))} align="center" className="py-2.5 px-3.5" />
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-neutral-100">
                     {sortedPopupFilteredBills.map((b) => {
                       const shop = b.shop || shops.find((s) => s.id === b.shop_id);
                       const ownerName = resolveShopOwnerName(shop, profiles, [], bills);
@@ -2100,8 +2100,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       const mode = (linkedPayment?.method || b.payment_mode || 'CASH').toUpperCase();
                       const ts = b.issued_at || b.completed_at || b.created_at;
                       return (
-                        <tr key={b.id} className="hover:bg-slate-50/80 transition-colors">
-                          <td className="py-2.5 px-3.5 font-mono font-bold text-slate-900 whitespace-nowrap">
+                        <tr key={b.id} className="hover:bg-neutral-50/80 transition-colors">
+                          <td className="py-2.5 px-3.5 font-mono font-bold text-neutral-900 whitespace-nowrap">
                             {b.invoice_number || b.bill_number || b.id.slice(0, 8)}
                           </td>
                           <td className="py-2.5 px-3.5">
@@ -2113,7 +2113,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                                   onSelectSalon(shop);
                                 }
                               }}
-                              className="text-left font-semibold text-slate-900 hover:text-[#EA580C] hover:underline inline-flex items-center gap-1.5 cursor-pointer"
+                              className="text-left font-semibold text-neutral-900 hover:text-[#0A0A0A] hover:underline inline-flex items-center gap-1.5 cursor-pointer"
                             >
                               <span>{shop?.name || 'Registered Shop'}</span>
                               {shop && (
@@ -2123,19 +2123,19 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                                 />
                               )}
                             </button>
-                            <div className="text-[10.5px] text-slate-500">
+                            <div className="text-[10.5px] text-neutral-500">
                               Owner: {ownerName} • {shop?.city || 'Tamil Nadu'}
                             </div>
                           </td>
                           <td className="py-2.5 px-3.5">
-                            <div className="font-medium text-slate-800">
+                            <div className="font-medium text-neutral-800">
                               {b.customer?.name || b.customer_name || 'Walk-in Client'}
                             </div>
-                            <div className="text-[10.5px] font-mono text-slate-400">
+                            <div className="text-[10.5px] font-mono text-neutral-400">
                               {b.customer?.phone || b.customer_phone || '—'}
                             </div>
                           </td>
-                          <td className="py-2.5 px-3.5 font-mono text-slate-600 whitespace-nowrap">
+                          <td className="py-2.5 px-3.5 font-mono text-neutral-600 whitespace-nowrap">
                             {ts
                               ? new Date(ts).toLocaleTimeString('en-IN', {
                                   hour: '2-digit',
@@ -2145,24 +2145,24 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                               : '—'}
                           </td>
                           <td className="py-2.5 px-3.5">
-                            <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-800 font-mono text-[10.5px] font-bold border border-slate-200">
+                            <span className="px-2 py-0.5 rounded bg-neutral-100 text-neutral-800 font-mono text-[10.5px] font-bold border border-neutral-200">
                               {mode}
                             </span>
                             {due > 0 && (
-                              <div className="text-[10px] text-amber-700 font-mono mt-0.5">
+                              <div className="text-[10px] text-neutral-950 font-mono mt-0.5">
                                 Due: ₹{due.toLocaleString()}
                               </div>
                             )}
                           </td>
-                          <td className="py-2.5 px-3.5 text-right font-mono font-bold text-slate-900 whitespace-nowrap">
+                          <td className="py-2.5 px-3.5 text-right font-mono font-bold text-neutral-900 whitespace-nowrap">
                             {formatCurrency(amt)}
                           </td>
                           <td className="py-2.5 px-3.5 text-center">
                             <span
                               className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase border ${
                                 due > 0
-                                  ? 'bg-amber-50 text-amber-700 border-amber-200'
-                                  : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                  ? 'bg-neutral-100 text-neutral-950 border-neutral-200'
+                                  : 'bg-neutral-100 text-neutral-950 border-neutral-200'
                               }`}
                             >
                               {due > 0 ? 'Pending' : 'Paid'}
@@ -2177,7 +2177,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </div>
 
             {/* Footer */}
-            <div className="px-6 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs">
+            <div className="px-6 py-3 bg-neutral-50 border-t border-neutral-200 flex items-center justify-between text-xs">
               <button
                 type="button"
                 onClick={() => {
@@ -2185,14 +2185,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   setMatrixPopup(null);
                   handleSelectDayDrilldown(date);
                 }}
-                className="text-xs font-semibold text-[#EA580C] hover:underline cursor-pointer"
+                className="text-xs font-semibold text-[#0A0A0A] hover:underline cursor-pointer"
               >
                 Open in Orders &amp; Invoices Tab &rarr;
               </button>
               <button
                 type="button"
                 onClick={() => setMatrixPopup(null)}
-                className="px-4 py-1.5 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white font-bold transition-colors cursor-pointer"
+                className="px-4 py-1.5 rounded-lg bg-[#0A0A0A] hover:bg-[#262626] text-white font-bold transition-colors cursor-pointer"
               >
                 Close
               </button>
@@ -2202,7 +2202,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       )}
 
       {/* Footer bar */}
-      <div className="pt-4 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+      <div className="pt-4 border-t border-neutral-200 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-neutral-500">
         <div className="flex items-center gap-2">
           <span>CounterPro Admin Console</span>
         </div>
@@ -2210,7 +2210,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           {onOpenPrivacyPolicy && (
             <button
               onClick={onOpenPrivacyPolicy}
-              className="p-1.5 rounded-lg text-slate-600 hover:text-black hover:bg-slate-100 transition-colors cursor-pointer"
+              className="p-1.5 rounded-lg text-neutral-600 hover:text-black hover:bg-neutral-100 transition-colors cursor-pointer"
               title="Privacy Policy"
             >
               <Shield className="w-4 h-4" />
@@ -2219,7 +2219,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           {onOpenDeleteAccount && (
             <button
               onClick={onOpenDeleteAccount}
-              className="p-1.5 rounded-lg text-slate-600 hover:text-black hover:bg-slate-100 transition-colors cursor-pointer"
+              className="p-1.5 rounded-lg text-neutral-600 hover:text-black hover:bg-neutral-100 transition-colors cursor-pointer"
               title="Account Deletion Info"
             >
               <UserX className="w-4 h-4" />
