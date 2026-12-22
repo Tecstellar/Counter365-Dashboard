@@ -1,70 +1,60 @@
 'use client';
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
+import {
+  Check,
+  ChevronDown,
+  Download,
+  FileSpreadsheet,
+  FileText,
+  Printer,
+  RefreshCw,
+} from 'lucide-react';
+import {
+  Area,
+  AreaChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
 import {
   Shop,
+  Profile,
+  Staff,
+  ShopMember,
+  Customer,
   Bill,
   BillItem,
   Subscription,
   Payment,
-  Customer,
-  Profile,
-  ShopMember,
 } from '../../types/database';
 import {
-  Search,
-  Filter,
-  Download,
-  MapPin,
-  RotateCcw,
-  Check,
-  ChevronDown,
-  ArrowUp,
-  ArrowDown,
-  Printer,
-  Receipt,
-  FileCheck,
-  Sparkles,
-  AlertCircle,
-  Users,
-  Globe,
-  Compass,
-  PhoneCall,
-  Clock,
-  Flame,
-  X,
-  User,
-  MoreVertical,
-  Pencil,
-  Trash2,
-  AlertTriangle,
-} from 'lucide-react';
-import { formatINR } from '../../lib/adminData';
-import {
-  fetchAllResponses,
-  AdminResponse,
-  extractDealTier,
-  extractWhatsappDemoSchedule,
-  normalizeResponseCategory,
-  resolveEffectiveCallResponse,
-} from '../../services/responseService';
-import { getShopSubscriptionState, resolveShopOwnerName } from '../../utils/subscriptionStatus';
+  CounterAuxiliaryData,
+  CounterCapabilityId,
+  CounterRangePreset,
+  EMPTY_COUNTER_AUX_DATA,
+  ShopOverviewProfile,
+  buildCounterOverviewSummary,
+  fetchCounterAuxiliaryData,
+} from '../../services/counterAppIntelligenceService';
 import { SubscriptionStatusIcon } from '../common/SubscriptionStatusIcon';
-import { isShopTestAccount } from '../../services/testAccountsService';
-import { Button, Dropdown, Input, Modal, Select, Tag } from 'antd';
 
 interface OverviewViewProps {
   shops: Shop[];
   bills: Bill[];
-  billItems: BillItem[];
+  billItems?: BillItem[];
   subscriptions: Subscription[];
   payments: Payment[];
   customers?: Customer[];
   profiles?: Profile[];
   shopMembers?: ShopMember[];
+  staff?: Staff[];
   testAccountIds?: Set<string>;
   testPhoneNumbers?: Iterable<string>;
   period?: string;
+  loading?: boolean;
   onOpenShopDrawer: (shop: Shop) => void;
   onRefresh?: () => Promise<void> | void;
   onShowToast?: (msg: string) => void;
@@ -72,1655 +62,1215 @@ interface OverviewViewProps {
   currentUserLabel?: string;
 }
 
-export type OverviewFilterType =
-  | 'all'
-  | 'using_now'
-  | 'new_signups'
-  | 'active'
-  | 'inactive'
-  | 'free_plan'
-  | 'pro_plan'
-  | 'responded'
-  | 'yet_to_call'
-  | 'positive'
-  | 'hot_deal'
-  | 'negative'
-  | 'no_response'
-  | 'follow_ups'
-  | 'with_bills'
-  | 'zero_bills'
-  | 'lt_10_bills'
-  | 'high_orders'
-  | 'near_limit'
-  | 'with_customers'
-  | 'printer_enabled'
-  | 'gst_enabled';
+type SortOption = 'latest' | 'most_activity' | 'most_bills' | 'quietest';
+type PrototypeStatusFilter = 'all' | 'active' | 'moderate' | 'rarely_active' | 'nearing_limit';
 
-type SortColumn =
-  | 'name'
-  | 'shop'
-  | 'type'
-  | 'phone'
-  | 'location'
-  | 'registered'
-  | 'platform'
-  | 'activity'
-  | 'response'
-  | 'quota'
-  | 'orders'
-  | 'revenue'
-  | 'customers';
+const STATUS_FILTER_PILLS: Array<{ id: PrototypeStatusFilter; label: string }> = [
+  { id: 'all', label: 'All' },
+  { id: 'active', label: 'Active' },
+  { id: 'moderate', label: 'Moderate' },
+  { id: 'rarely_active', label: 'Rarely' },
+  { id: 'nearing_limit', label: 'Nearing 100 orders' },
+];
+
+const FEATURE_FILTER_PILLS: Array<{ id: 'all' | CounterCapabilityId; label: string }> = [
+  { id: 'all', label: 'All Shops' },
+  { id: 'sales_invoices', label: 'POS Billing' },
+  { id: 'menu_catalog', label: 'Menu Items' },
+  { id: 'expenses', label: 'Expenses' },
+  { id: 'vendors', label: 'Vendors' },
+  { id: 'cash_sessions', label: 'Cash Register' },
+  { id: 'thermal_printer', label: 'Thermal Printer' },
+  { id: 'gst_billing', label: 'GST Setup' },
+  { id: 'table_management', label: 'Tables' },
+  { id: 'customers_crm', label: 'Customers' },
+  { id: 'team_staff', label: 'Team & Staff' },
+  { id: 'shop_profile', label: 'Shop Profile' },
+];
+
+function formatDateShort(dateStr?: string | null): string {
+  if (!dateStr) return '—';
+  const d = new Date(dateStr);
+  if (Number.isNaN(d.getTime())) return '—';
+  return d.toLocaleDateString('en-GB', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+}
+
+function ChartTooltipBox({ active, payload, label }: any) {
+  if (!active || !payload || payload.length === 0) return null;
+  return (
+    <div className="bg-white border border-neutral-200 rounded-lg px-3 py-2 shadow-lg text-xs">
+      <p className="font-semibold text-black mb-1">{label}</p>
+      <div className="space-y-0.5">
+        {payload.map((entry: any) => (
+          <div key={entry.dataKey || entry.name} className="flex items-center justify-between gap-4">
+            <span className="text-neutral-600">{entry.name}</span>
+            <span className="font-semibold text-black tabular-nums">
+              {typeof entry.value === 'number' ? entry.value.toLocaleString('en-IN') : entry.value}
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 export function OverviewView({
   shops,
   bills,
-  billItems,
-  subscriptions,
-  payments,
+  subscriptions = [],
+  payments = [],
   customers = [],
   profiles = [],
   shopMembers = [],
+  staff = [],
   testAccountIds = new Set<string>(),
   testPhoneNumbers = [],
+  loading = false,
   onOpenShopDrawer,
   onRefresh,
   onShowToast,
   onNavigate,
-  currentUserLabel = 'Admin',
 }: OverviewViewProps) {
-  const [activeFilter, setActiveFilter] = useState<OverviewFilterType>('all');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedGeography, setSelectedGeography] = useState<string>('all');
-  const [isGeoDropdownOpen, setIsGeoDropdownOpen] = useState(false);
-  const [sortCol, setSortCol] = useState<SortColumn>('registered');
-  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
-  const [allResponses, setAllResponses] = useState<AdminResponse[]>([]);
-  const [responseModalShop, setResponseModalShop] = useState<{ shop: Shop; ownerName: string; responses: AdminResponse[] } | null>(null);
+  const [mounted, setMounted] = useState(false);
+  const [rangePreset, setRangePreset] = useState<CounterRangePreset>('all_time');
+  const [selectedMonth, setSelectedMonth] = useState<string>('all');
+  const [customStart, setCustomStart] = useState<string>(() => {
+    const d = new Date();
+    d.setDate(d.getDate() - 30);
+    return d.toISOString().slice(0, 10);
+  });
+  const [customEnd, setCustomEnd] = useState<string>(() => new Date().toISOString().slice(0, 10));
 
-  // Three-dot action menu + Edit / Delete modal state
-  const [openMenuShopId, setOpenMenuShopId] = useState<string | null>(null);
-  const [editModalShop, setEditModalShop] = useState<Shop | null>(null);
-  const [editShopName, setEditShopName] = useState('');
-  const [editOwnerName, setEditOwnerName] = useState('');
-  const [editPhone, setEditPhone] = useState('');
-  const [editCity, setEditCity] = useState('');
-  const [editState, setEditState] = useState('');
-  const [editBusinessType, setEditBusinessType] = useState('');
-  const [savingEdit, setSavingEdit] = useState(false);
-  const [editError, setEditError] = useState<string | null>(null);
-
-  const [deleteModalShop, setDeleteModalShop] = useState<Shop | null>(null);
-  const [isDeletingShop, setIsDeletingShop] = useState(false);
-  const [deleteError, setDeleteError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!openMenuShopId) return;
-    const closeMenu = () => setOpenMenuShopId(null);
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpenMenuShopId(null);
+  const availableMonths = useMemo(() => {
+    const set = new Set<string>();
+    const add = (iso?: string | null) => {
+      if (!iso || iso.length < 7) return;
+      const ym = iso.slice(0, 7);
+      if (/^\d{4}-\d{2}$/.test(ym)) set.add(ym);
     };
-    window.addEventListener('click', closeMenu);
-    window.addEventListener('keydown', onKeyDown);
-    return () => {
-      window.removeEventListener('click', closeMenu);
-      window.removeEventListener('keydown', onKeyDown);
-    };
-  }, [openMenuShopId]);
+    bills.forEach((b) => add(b.issued_at || b.created_at));
+    payments.forEach((p) => add(p.paid_at || p.created_at));
+    shops.forEach((s) => add(s.created_at));
+    return Array.from(set).sort().reverse().slice(0, 12);
+  }, [bills, payments, shops]);
 
-  const openEditShopModal = (item: { shop: Shop; ownerName: string; shopType: string }) => {
-    setEditModalShop(item.shop);
-    setEditShopName(item.shop.name || '');
-    setEditOwnerName(item.ownerName && item.ownerName !== '—' ? item.ownerName : item.shop.owner_name || '');
-    setEditPhone(item.shop.phone || '');
-    setEditCity(item.shop.city || '');
-    setEditState(item.shop.state || '');
-    setEditBusinessType((item.shop as any).business_type || (item.shop as any).shop_type || item.shopType || '');
-    setEditError(null);
+  const formatMonthShort = (ym: string) => {
+    const [y, m] = ym.split('-').map((n) => parseInt(n, 10));
+    if (!y || !m) return ym;
+    return new Date(y, m - 1, 1).toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
   };
 
-  const handleSaveShopEdit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!editModalShop || savingEdit) return;
-    if (!editShopName.trim()) {
-      setEditError('Shop name is required.');
+  const handleSelectMonth = (ym: string) => {
+    setSelectedMonth(ym);
+    if (ym === 'all') {
+      setRangePreset('all_time');
       return;
     }
-    setSavingEdit(true);
-    setEditError(null);
-    try {
-      const res = await fetch('/api/admin/shops', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          shopId: editModalShop.id,
-          name: editShopName.trim(),
-          owner_name: editOwnerName.trim(),
-          phone: editPhone.trim(),
-          city: editCity.trim(),
-          state: editState.trim(),
-          business_type: editBusinessType.trim(),
-          updatedBy: currentUserLabel,
-        }),
-      });
-      const payload = await res.json();
-      if (!res.ok || !payload?.success) {
-        setEditError(payload?.error || 'Failed to update shop details.');
-        return;
-      }
-      const savedName = editShopName.trim();
-      setEditModalShop(null);
-      onShowToast?.(`Updated "${savedName}" in Supabase`);
-      await onRefresh?.();
-    } catch (err: any) {
-      setEditError(err?.message || 'Network error while updating shop.');
-    } finally {
-      setSavingEdit(false);
-    }
+    const [y, m] = ym.split('-').map((n) => parseInt(n, 10));
+    if (!y || !m) return;
+    const lastDay = new Date(y, m, 0).getDate();
+    setCustomStart(`${y}-${String(m).padStart(2, '0')}-01`);
+    setCustomEnd(`${y}-${String(m).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`);
+    setRangePreset('custom');
   };
 
-  const handleConfirmDeleteShop = async () => {
-    if (!deleteModalShop || isDeletingShop) return;
-    setIsDeletingShop(true);
-    setDeleteError(null);
+  const [auxData, setAuxData] = useState<CounterAuxiliaryData>(EMPTY_COUNTER_AUX_DATA);
+  const [auxLoading, setAuxLoading] = useState<boolean>(false);
+  const [downloadMenuOpen, setDownloadMenuOpen] = useState<boolean>(false);
+  const [isExportingPdf, setIsExportingPdf] = useState<boolean>(false);
+  const downloadMenuRef = useRef<HTMLDivElement | null>(null);
+
+  const [statusFilter, setStatusFilter] = useState<PrototypeStatusFilter>('all');
+  const [featureFilter, setFeatureFilter] = useState<'all' | CounterCapabilityId>('all');
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [stateFilter, setStateFilter] = useState<string>('all');
+  const [sortBy, setSortBy] = useState<SortOption>('latest');
+  const [selectedShopId, setSelectedShopId] = useState<string | null>(null);
+
+  const loadAuxData = useCallback(async () => {
+    setAuxLoading(true);
     try {
-      const qs = new URLSearchParams({
-        id: deleteModalShop.id,
-        deletedBy: currentUserLabel || 'Admin',
-        reason: 'Deleted from Overview Actions menu',
-      });
-      const res = await fetch(`/api/admin/shops?${qs.toString()}`, {
-        method: 'DELETE',
-      });
-      const payload = await res.json();
-      if (!res.ok || !payload?.success) {
-        setDeleteError(payload?.error || 'Failed to delete shop from Supabase.');
-        return;
-      }
-      const deletedName = deleteModalShop.name;
-      setDeleteModalShop(null);
-      onShowToast?.(`Permanently deleted "${deletedName}" from Supabase`);
-      await onRefresh?.();
-    } catch (err: any) {
-      setDeleteError(err?.message || 'Network error while deleting shop.');
+      const data = await fetchCounterAuxiliaryData();
+      setAuxData(data);
+    } catch (err) {
+      console.error('Failed loading Counter365 overview auxiliary data:', err);
     } finally {
-      setIsDeletingShop(false);
+      setAuxLoading(false);
     }
-  };
-
-  // Load responses from database API & real-time listener
-  useEffect(() => {
-    let mounted = true;
-    async function loadResponses() {
-      const data = await fetchAllResponses();
-      if (mounted) setAllResponses(data);
-    }
-    loadResponses();
-
-    const handleNewResponse = (e: any) => {
-      if (e.detail) {
-        setAllResponses((prev) => {
-          const rest = prev.filter((item) => item.id !== e.detail.id);
-          return [e.detail, ...rest];
-        });
-      }
-      loadResponses();
-    };
-    window.addEventListener('counterpro_call_response_added', handleNewResponse);
-    window.addEventListener('focus', loadResponses);
-    return () => {
-      mounted = false;
-      window.removeEventListener('counterpro_call_response_added', handleNewResponse);
-      window.removeEventListener('focus', loadResponses);
-    };
   }, []);
 
-  const responsesByShop = useMemo(() => {
-    const map = new Map<string, AdminResponse[]>();
-    allResponses.forEach((r) => {
-      const list = map.get(r.shop_id) || [];
-      list.push(r);
-      map.set(r.shop_id, list);
-    });
-    return map;
-  }, [allResponses]);
-
-  const testPhoneSet = useMemo(() => new Set(testPhoneNumbers), [testPhoneNumbers]);
-
-  const { productionShops, excludedTestCount } = useMemo(() => {
-    const prod: Shop[] = [];
-    let excluded = 0;
-    shops.forEach((shop) => {
-      const resolvedOwner = resolveShopOwnerName(shop, profiles, shopMembers, bills);
-      if (isShopTestAccount(shop, testAccountIds, resolvedOwner, testPhoneSet)) {
-        excluded += 1;
-      } else {
-        prod.push(shop);
+  useEffect(() => {
+    setMounted(true);
+    loadAuxData();
+    const handleFocus = () => {
+      void loadAuxData();
+    };
+    const handleClickOutside = (e: MouseEvent) => {
+      if (downloadMenuRef.current && !downloadMenuRef.current.contains(e.target as Node)) {
+        setDownloadMenuOpen(false);
       }
-    });
-    return { productionShops: prod, excludedTestCount: excluded };
-  }, [shops, testAccountIds, testPhoneSet, profiles, shopMembers, bills]);
-
-  // Pre-calculate per-shop stats strictly from real production merchant records (Test Accounts excluded)
-  const shopDataList = useMemo(() => {
-    return productionShops.map((shop) => {
-      // Find owner profile from shop_members & profiles
-      const members = shopMembers.filter((m) => m.shop_id === shop.id);
-      const ownerMember = members.find((m) => (m.role || '').toLowerCase() === 'owner') || members[0];
-      const ownerProfile = ownerMember
-        ? profiles.find((p) => p.id === ownerMember.user_id)
-        : null;
-
-      const cleanPhone = shop.phone ? shop.phone.replace(/[^0-9]/g, '').slice(-10) : '';
-      const phoneMatchProfile = cleanPhone ? profiles.find((p) => p.phone && p.phone.replace(/[^0-9]/g, '').slice(-10) === cleanPhone) : null;
-
-      // Real valid bills from Supabase
-      const shopBills = bills.filter((b) => b.shop_id === shop.id);
-      const validBills = shopBills.filter(
-        (b) => !b.is_cancelled && !b.is_deleted && b.status !== 'cancelled' && b.status !== 'deleted'
-      );
-      const orderCount = validBills.length;
-      const totalRevenue = validBills.reduce(
-        (acc, b) => acc + Number(b.total_amount ?? (b.total_minor ? b.total_minor / 100 : 0)),
-        0
-      );
-
-      // Find real owner name
-      const billOwner = shopBills.find(
-        (b: any) =>
-          b.created_by_name &&
-          b.created_by_name.toLowerCase() !== 'owner' &&
-          b.created_by_name.toLowerCase() !== 'shop owner'
-      )?.created_by_name;
-
-      const rawOwner = (shop as any).owner_name;
-      const ownerName =
-        ownerProfile?.full_name ||
-        (rawOwner && rawOwner.trim() ? rawOwner : null) ||
-        billOwner ||
-        (phoneMatchProfile?.full_name && phoneMatchProfile.full_name !== 'Supabase Audit Shop Owner' ? phoneMatchProfile.full_name : null) ||
-        (shop.name ? `${shop.name} Owner` : 'Shop Owner');
-
-      const shopPhone = shop.phone || ownerProfile?.phone || phoneMatchProfile?.phone || '';
-      const shopType = (shop as any).shop_type || (shop as any).business_type || 'Tea Shop';
-
-      // Customers
-      const shopCustomers = customers.filter((c) => c.shop_id === shop.id);
-      const uniqueWalkinCustomers = new Set(
-        validBills.map((b) => b.customer_phone || b.customer_name).filter(Boolean)
-      ).size;
-      const customerCount = Math.max(shopCustomers.length, uniqueWalkinCustomers);
-
-      // Subscription (Free Plan with 100 limit vs Pro - strictly follows subscriptions table)
-      const sub = subscriptions.find((s) => s.shop_id === shop.id);
-      const isPro = Boolean(
-        sub &&
-        (sub.status === 'active' || sub.status === 'paid') &&
-        (sub.plan || '').toLowerCase() !== 'free' &&
-        ((sub.plan || '').toLowerCase().includes('pro') || Number(sub.amount || sub.amount_minor || 0) > 0)
-      );
-
-      const currentPlanName = isPro
-        ? (sub?.plan_name || 'Pro Plan')
-        : (sub?.plan_name || 'Free Plan');
-      const currentPlanStatus = sub?.status || 'active';
-
-      // 100 Free Bills Quota calculations
-      const freeBillsLimit = 100;
-      const freeBillsUsed = Math.min(orderCount, freeBillsLimit);
-      const freeQuotaPct = Math.round((freeBillsUsed / freeBillsLimit) * 100);
-      const isNearLimit = !isPro && orderCount >= 80;
-      const isLimitReached = !isPro && orderCount >= 100;
-
-      // Registered Date - Real shop registration timestamp from Supabase
-      const registeredDate = shop.created_at ? new Date(shop.created_at) : new Date();
-
-      // Activity Status from real last transaction
-      let activityLabel = 'Today';
-      let isLive = false;
-      if (validBills.length > 0) {
-        const lastBill = [...validBills].sort(
-          (a, b) => new Date(b.created_at || '').getTime() - new Date(a.created_at || '').getTime()
-        )[0];
-        const diffHours = (Date.now() - new Date(lastBill.created_at || '').getTime()) / (1000 * 60 * 60);
-        if (diffHours <= 2) {
-          activityLabel = 'Live';
-          isLive = true;
-        } else if (diffHours <= 24) {
-          activityLabel = 'Today';
-        } else if (diffHours <= 48) {
-          activityLabel = '1 day ago';
-        } else {
-          activityLabel = `${Math.floor(diffHours / 24)} days ago`;
-        }
-      } else {
-        const diffDays = Math.floor((Date.now() - registeredDate.getTime()) / (1000 * 60 * 60 * 24));
-        activityLabel = diffDays === 0 ? 'Today' : diffDays === 1 ? '1 day ago' : `${diffDays} days ago`;
-      }
-
-      // Effective customer response from database (Positive/Negative persists over later No Response; 7x No Response -> Negative)
-      const shopResponses = [...(responsesByShop.get(shop.id) || [])].sort(
-        (a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime()
-      );
-      const resolution = resolveEffectiveCallResponse(shopResponses);
-      const latestResponse = resolution.effectiveResponse;
-      const responseCategory = resolution.category;
-      const dealTier = extractDealTier(latestResponse);
-      const isHotDeal = dealTier === 'Hot Deal';
-      const whatsappDemoSchedule = extractWhatsappDemoSchedule(latestResponse);
-      const hasFollowUp = shopResponses.some((r) => Boolean(r.follow_up_date));
-
-      const subState = getShopSubscriptionState(shop.id, subscriptions, shop, payments);
-
-      return {
-        shop,
-        ownerName,
-        shopName: shop.name,
-        shopType,
-        phone: shopPhone,
-        city: shop.city || 'Coimbatore',
-        state: shop.state === 'TN' ? 'Tamil Nadu' : (shop.state || 'Tamil Nadu'),
-        registeredDate,
-        registeredFormatted: registeredDate.toLocaleDateString('en-GB', {
-          day: '2-digit',
-          month: 'short',
-          year: 'numeric',
-        }),
-        platform: 'Android',
-        activityLabel,
-        isLive,
-        isPro,
-        subState,
-        currentPlanName,
-        currentPlanStatus,
-        orderCount,
-        totalRevenue,
-        customerCount,
-        isActive: Boolean(shop.is_active),
-        printerEnabled: Boolean(shop.printer_enabled),
-        gstEnabled: Boolean(shop.gst_enabled),
-        freeBillsUsed,
-        freeQuotaPct,
-        isNearLimit,
-        isLimitReached,
-        latestResponse,
-        shopResponses,
-        responseCategory,
-        dealTier,
-        isHotDeal,
-        whatsappDemoSchedule,
-        hasFollowUp,
+    };
+    if (typeof window !== 'undefined') {
+      window.addEventListener('focus', handleFocus);
+      document.addEventListener('mousedown', handleClickOutside);
+      return () => {
+        window.removeEventListener('focus', handleFocus);
+        document.removeEventListener('mousedown', handleClickOutside);
       };
-    });
-  }, [productionShops, bills, subscriptions, customers, profiles, shopMembers, responsesByShop, payments]);
+    }
+    return undefined;
+  }, [loadAuxData]);
 
-  // Real Metric Counters (Zero Dummy Data)
-  const totalRegistered = shopDataList.length;
-  const totalActive = shopDataList.filter((s) => s.isActive).length;
-  const totalInactive = totalRegistered - totalActive;
-  const totalFreePlan = shopDataList.filter((s) => !s.isPro).length;
-  const totalProPlan = shopDataList.filter((s) => s.isPro).length;
-  const totalPositive = shopDataList.filter((s) => s.responseCategory === 'Positive').length;
-  const totalHotDeal = shopDataList.filter((s) => s.isHotDeal).length;
-  const totalNegative = shopDataList.filter((s) => s.responseCategory === 'Negative').length;
-  const totalResponded = totalPositive + totalNegative;
-  const totalNoResponse = shopDataList.filter((s) => s.responseCategory === 'No Response').length;
-  const totalYetToCall = shopDataList.filter((s) => !s.latestResponse).length;
-  const positivePct = totalRegistered > 0 ? ((totalPositive / totalRegistered) * 100).toFixed(1) : '0.0';
-  const negativePct = totalRegistered > 0 ? ((totalNegative / totalRegistered) * 100).toFixed(1) : '0.0';
-  const totalFollowUps = shopDataList.filter((s) => s.hasFollowUp).length;
-  const shopsWithBills = shopDataList.filter((s) => s.orderCount > 0).length;
-  const shopsZeroBills = shopDataList.filter((s) => s.orderCount === 0).length;
-  const shopsLt10Bills = shopDataList.filter((s) => s.orderCount < 10).length;
-  const shopsHighOrders = shopDataList.filter((s) => s.orderCount >= 10).length;
-  const shopsNearLimit = shopDataList.filter((s) => s.isNearLimit).length;
-  const totalCustomersAdded = customers.length || shopDataList.reduce((acc, s) => acc + s.customerCount, 0);
-  const shopsWithCustomersCount = shopDataList.filter((s) => s.customerCount > 0).length;
-  const totalPrintersSetup = shopDataList.filter((s) => s.printerEnabled).length;
-  const totalGstEnabled = shopDataList.filter((s) => s.gstEnabled).length;
-  const totalPlatformRevenue = shopDataList.reduce((acc, s) => acc + s.totalRevenue, 0);
-  const totalBillsCreated = shopDataList.reduce((acc, s) => acc + s.orderCount, 0);
+  const summary = useMemo(
+    () =>
+      buildCounterOverviewSummary({
+        shops,
+        profiles,
+        staff,
+        shopMembers,
+        customers,
+        bills,
+        payments,
+        subscriptions,
+        testAccountIds,
+        testPhoneNumbers,
+        auxiliary: auxData,
+        rangePreset,
+        customStart,
+        customEnd,
+      }),
+    [
+      shops,
+      profiles,
+      staff,
+      shopMembers,
+      customers,
+      bills,
+      payments,
+      subscriptions,
+      testAccountIds,
+      testPhoneNumbers,
+      auxData,
+      rangePreset,
+      customStart,
+      customEnd,
+    ]
+  );
 
-  // Real Geographies in our dataset (Cities + State)
-  const geographyOptions = useMemo(() => {
-    const cities = Array.from(new Set(shopDataList.map((s) => s.city).filter(Boolean)));
-    return [
-      { id: 'all', label: 'All Territories' },
-      { id: 'state:Tamil Nadu', label: 'Tamil Nadu (State)' },
-      ...cities.map((c) => ({ id: `city:${c}`, label: `${c} (City)` })),
-    ];
-  }, [shopDataList]);
-
-  // Aggregate stats per city for territory cards
-  const citySummary = useMemo(() => {
-    const summary: Record<string, { shops: number; gmv: number }> = {};
-    shopDataList.forEach((s) => {
-      const c = s.city || 'Tamil Nadu';
-      if (!summary[c]) summary[c] = { shops: 0, gmv: 0 };
-      summary[c].shops += 1;
-      summary[c].gmv += s.totalRevenue;
-    });
-    return summary;
-  }, [shopDataList]);
-
-  // Handle Pill Click: Filters the table directly!
-  const handlePillClick = (filterKey: OverviewFilterType) => {
-    setActiveFilter(filterKey);
-    onShowToast?.(`Filtered shops by: ${filterKey.replace(/_/g, ' ').toUpperCase()}`);
-  };
-
-  // Filter Data based on Active Filter, Search, and Geography
-  const filteredShops = useMemo(() => {
-    return shopDataList
-      .filter((item) => {
-        // Metric / Tab Filter
-        if (activeFilter === 'using_now' && item.activityLabel !== 'Live' && item.activityLabel !== 'Today') return false;
-        if (activeFilter === 'new_signups' && Date.now() - item.registeredDate.getTime() > 7 * 86400000) return false;
-        if (activeFilter === 'active' && !item.isActive) return false;
-        if (activeFilter === 'inactive' && item.isActive) return false;
-        if (activeFilter === 'free_plan' && item.isPro) return false;
-        if (activeFilter === 'pro_plan' && !item.isPro) return false;
-        if (activeFilter === 'responded' && item.responseCategory !== 'Positive' && item.responseCategory !== 'Negative') return false;
-        if (activeFilter === 'yet_to_call' && Boolean(item.latestResponse)) return false;
-        if (activeFilter === 'positive' && item.responseCategory !== 'Positive') return false;
-        if (activeFilter === 'hot_deal' && !item.isHotDeal) return false;
-        if (activeFilter === 'negative' && item.responseCategory !== 'Negative') return false;
-        if (activeFilter === 'no_response' && item.responseCategory !== 'No Response') return false;
-        if (activeFilter === 'follow_ups' && !item.hasFollowUp) return false;
-        if (activeFilter === 'with_bills' && item.orderCount === 0) return false;
-        if (activeFilter === 'zero_bills' && item.orderCount > 0) return false;
-        if (activeFilter === 'lt_10_bills' && item.orderCount >= 10) return false;
-        if (activeFilter === 'high_orders' && item.orderCount < 10) return false;
-        if (activeFilter === 'near_limit' && !item.isNearLimit) return false;
-        if (activeFilter === 'with_customers' && item.customerCount === 0) return false;
-        if (activeFilter === 'printer_enabled' && !item.printerEnabled) return false;
-        if (activeFilter === 'gst_enabled' && !item.gstEnabled) return false;
-
-        // Geography Filter (supports all, state:..., city:...)
-        if (selectedGeography !== 'all') {
-          if (selectedGeography.startsWith('city:')) {
-            const targetCity = selectedGeography.replace('city:', '').toLowerCase();
-            if (item.city.toLowerCase() !== targetCity) return false;
-          } else if (selectedGeography.startsWith('state:')) {
-            const targetState = selectedGeography.replace('state:', '').toLowerCase();
-            if (item.state.toLowerCase() !== targetState) return false;
-          } else {
-            if (item.state !== selectedGeography && item.city !== selectedGeography) return false;
-          }
-        }
-
-        // Search Query (Shop Name, Owner Name, Phone, City, ID, Type)
-        if (searchQuery.trim()) {
-          const q = searchQuery.toLowerCase().trim();
-          const matchName = item.ownerName.toLowerCase().includes(q);
-          const matchShop = item.shopName.toLowerCase().includes(q);
-          const matchType = (item.shopType || '').toLowerCase().includes(q);
-          const matchPhone = item.phone.toLowerCase().includes(q);
-          const matchCity = item.city.toLowerCase().includes(q);
-          const matchId = item.shop.id.toLowerCase().includes(q);
-          if (!matchName && !matchShop && !matchType && !matchPhone && !matchCity && !matchId) {
-            return false;
-          }
-        }
-
-        return true;
-      })
-      .sort((a, b) => {
-        let valA: any = (a as any)[sortCol] ?? '';
-        let valB: any = (b as any)[sortCol] ?? '';
-
-        if (sortCol === 'name') {
-          valA = a.ownerName.toLowerCase();
-          valB = b.ownerName.toLowerCase();
-        } else if (sortCol === 'shop') {
-          valA = a.shopName.toLowerCase();
-          valB = b.shopName.toLowerCase();
-        } else if (sortCol === 'type') {
-          valA = (a.shopType || '').toLowerCase();
-          valB = (b.shopType || '').toLowerCase();
-        } else if (sortCol === 'registered') {
-          valA = a.registeredDate.getTime();
-          valB = b.registeredDate.getTime();
-        } else if (sortCol === 'platform') {
-          valA = (a.platform || '').toLowerCase();
-          valB = (b.platform || '').toLowerCase();
-        } else if (sortCol === 'activity') {
-          valA = a.isLive ? 0 : a.activityLabel === 'Today' ? 1 : parseInt(a.activityLabel, 10) || 9999;
-          valB = b.isLive ? 0 : b.activityLabel === 'Today' ? 1 : parseInt(b.activityLabel, 10) || 9999;
-        } else if (sortCol === 'response') {
-          valA = (a.responseCategory || '').toLowerCase();
-          valB = (b.responseCategory || '').toLowerCase();
-        } else if (sortCol === 'quota') {
-          valA = a.isPro ? 999999 : a.freeBillsUsed;
-          valB = b.isPro ? 999999 : b.freeBillsUsed;
-        } else if (sortCol === 'orders') {
-          valA = a.orderCount;
-          valB = b.orderCount;
-        } else if (sortCol === 'revenue') {
-          valA = a.totalRevenue;
-          valB = b.totalRevenue;
-        } else if (sortCol === 'customers') {
-          valA = a.customerCount;
-          valB = b.customerCount;
-        }
-
-        if (valA < valB) return sortDirection === 'asc' ? -1 : 1;
-        if (valA > valB) return sortDirection === 'asc' ? 1 : -1;
-        return 0;
+  const capabilityCounts = useMemo(() => {
+    const counts: Record<string, number> = { all: summary.profiles.length };
+    summary.profiles.forEach((p) => {
+      p.featureTags.forEach((tag) => {
+        counts[tag] = (counts[tag] || 0) + 1;
       });
-  }, [shopDataList, activeFilter, searchQuery, selectedGeography, sortCol, sortDirection]);
+    });
+    return counts;
+  }, [summary.profiles]);
 
-  const handleSort = (col: SortColumn) => {
-    if (sortCol === col) {
-      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
-    } else {
-      setSortCol(col);
-      setSortDirection('desc');
+  const statusCounts = useMemo(
+    () => ({
+      all: summary.profiles.length,
+      active: summary.profiles.filter((p) => p.statusTier === 'active').length,
+      moderate: summary.profiles.filter((p) => p.statusTier === 'moderate').length,
+      rarely_active: summary.profiles.filter((p) => p.statusTier === 'rarely_active').length,
+      nearing_limit: summary.profiles.filter((p) => p.statusTier === 'nearing_limit').length,
+    }),
+    [summary.profiles]
+  );
+
+  const filteredShops = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const list = summary.profiles.filter((p) => {
+      if (statusFilter !== 'all' && p.statusTier !== statusFilter) {
+        return false;
+      }
+      if (featureFilter !== 'all' && featureFilter !== 'system_health' && !p.featureTags.includes(featureFilter)) {
+        return false;
+      }
+      if (stateFilter !== 'all' && p.state !== stateFilter) {
+        return false;
+      }
+      if (q) {
+        const matches =
+          p.shopName.toLowerCase().includes(q) ||
+          p.ownerName.toLowerCase().includes(q) ||
+          p.phone.toLowerCase().includes(q) ||
+          p.city.toLowerCase().includes(q) ||
+          p.shopType.toLowerCase().includes(q);
+        if (!matches) return false;
+      }
+      return true;
+    });
+
+    const sorted = [...list];
+    switch (sortBy) {
+      case 'most_activity':
+        sorted.sort(
+          (a, b) => b.totalInteractions - a.totalInteractions || b.lastActiveAt.localeCompare(a.lastActiveAt)
+        );
+        break;
+      case 'most_bills':
+        sorted.sort((a, b) => b.billsCount - a.billsCount || b.totalInteractions - a.totalInteractions);
+        break;
+      case 'quietest':
+        sorted.sort((a, b) => b.daysSinceActive - a.daysSinceActive || a.billsCount - b.billsCount);
+        break;
+      case 'latest':
+      default:
+        sorted.sort((a, b) => b.lastActiveAt.localeCompare(a.lastActiveAt) || b.totalInteractions - a.totalInteractions);
+        break;
     }
+    return sorted;
+  }, [summary.profiles, statusFilter, featureFilter, stateFilter, searchQuery, sortBy]);
+
+  const activeShopProfile: ShopOverviewProfile | null = useMemo(() => {
+    if (filteredShops.length === 0) return null;
+    if (selectedShopId) {
+      const match = filteredShops.find((p) => p.shopId === selectedShopId);
+      if (match) return match;
+    }
+    return filteredShops[0];
+  }, [filteredShops, selectedShopId]);
+
+  const handleRefreshOnly = async () => {
+    if (onRefresh) await onRefresh();
+    await loadAuxData();
+    onShowToast?.('Overview refreshed from Supabase');
   };
 
-  const handleExportExcel = () => {
-    if (filteredShops.length === 0) {
-      onShowToast?.('No shops available to export.');
-      return;
-    }
+  const handleDownloadCsv = () => {
+    setDownloadMenuOpen(false);
+    const esc = (v: unknown) => {
+      const s = String(v ?? '');
+      return s.includes(',') || s.includes('"') || s.includes('\n') ? `"${s.replace(/"/g, '""')}"` : s;
+    };
     const headers = [
-      'SHOP NAME',
-      'SHOP TYPE',
-      'OWNER NAME',
-      'PHONE',
-      'CITY',
-      'STATE',
-      'REGISTERED DATE',
-      'STATUS',
-      'ACTIVE CURRENT PLAN',
-      'FREE BILLS USED (100 LIMIT)',
-      'TOTAL BILLS',
-      'TOTAL REVENUE (INR)',
-      'CUSTOMERS',
-      'THERMAL PRINTER',
-      'GST ENABLED',
+      'Shop Name',
+      'Shop Type',
+      'Owner',
+      'Phone',
+      'City',
+      'State',
+      'Status',
+      'Last Active',
+      'Total Clicks',
+      'Bills',
+      'Revenue (INR)',
+      'Customers',
+      'Menu Items',
+      'Expenses',
+      'Vendors',
+      'Cash Sessions',
+      'Staff',
+      'Thermal Printer',
+      'GST Enabled',
+      'Areas Used',
+      'Features Tried',
+      'Subscription',
     ];
-    const rows = filteredShops.map((s) => [
-      `"${s.shopName}"`,
-      `"${s.shopType}"`,
-      `"${s.ownerName}"`,
-      `"${s.phone}"`,
-      `"${s.city}"`,
-      `"${s.state}"`,
-      `"${s.registeredFormatted}"`,
-      s.isActive ? 'Active' : 'Inactive',
-      `"${s.currentPlanName} (${s.currentPlanStatus})"`,
-      `${s.freeBillsUsed}/100`,
-      s.orderCount,
-      s.totalRevenue,
-      s.customerCount,
-      s.printerEnabled ? 'Yes' : 'No',
-      s.gstEnabled ? 'Yes' : 'No',
-    ]);
-
-    const csvContent = '\uFEFF' + [headers.join(','), ...rows.map((r) => r.join(','))].join('\r\n');
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const rows = filteredShops.map((p) =>
+      [
+        p.shopName,
+        p.shopType,
+        p.ownerName,
+        p.phone,
+        p.city,
+        p.state,
+        p.statusLabel,
+        p.lastActiveLabel,
+        p.totalInteractions,
+        p.billsCount,
+        p.totalRevenue,
+        p.customersCount,
+        p.menuItemsCount,
+        p.expensesCount,
+        p.vendorsCount,
+        p.cashSessionsCount,
+        p.staffCount,
+        p.printerEnabled ? 'Yes' : 'No',
+        p.gstEnabled ? 'Yes' : 'No',
+        `${p.areasUsed}/${p.totalAreas}`,
+        `${p.featuresTried}/${p.totalFeatures}`,
+        p.isPro ? 'Pro' : 'Free',
+      ]
+        .map(esc)
+        .join(',')
+    );
+    const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `counter365-overview-${Date.now()}.csv`;
+    link.download = `counter365-overview-${rangePreset}-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(link);
     link.click();
+    document.body.removeChild(link);
     URL.revokeObjectURL(url);
-    onShowToast?.(`Exported ${filteredShops.length} shops to Excel`);
+    onShowToast?.(`Exported ${filteredShops.length} shops to CSV`);
   };
 
+  const activeUsersCount = summary.activeHealthyCount + summary.nearingLimitCount;
+  const topStripCells = [
+    {
+      label: 'REGISTERED SHOPS',
+      value: summary.totalShops.toLocaleString('en-IN'),
+      sub: `${summary.profiles.filter((p) => p.isPro).length} Pro · ${summary.nearingLimitCount} nearing 100`,
+    },
+    {
+      label: 'TOTAL CLICKS',
+      value: summary.totalInteractionsAll.toLocaleString('en-IN'),
+      sub: 'Bills, payments, menu, CRM & expenses',
+    },
+    {
+      label: 'ACTIVE USERS',
+      value: activeUsersCount.toLocaleString('en-IN'),
+      sub: 'Regular usage, 10+ bills',
+    },
+    {
+      label: 'RARELY ACTIVE',
+      value: summary.rarelyActiveCount.toLocaleString('en-IN'),
+      sub: 'Under 5 bills or quiet for 30+ days',
+    },
+  ];
+
+  const handleDownloadPdf = async () => {
+    setDownloadMenuOpen(false);
+    setIsExportingPdf(true);
+    try {
+      const { jsPDF } = await import('jspdf');
+      const doc = new jsPDF({ orientation: 'landscape', unit: 'pt', format: 'a4' });
+      const pageWidth = doc.internal.pageSize.getWidth();
+      const pageHeight = doc.internal.pageSize.getHeight();
+      const margin = 36;
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(18);
+      doc.setTextColor(0, 0, 0);
+      doc.text('Counter365 — Overview Report', margin, 42);
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9.5);
+      doc.setTextColor(100, 100, 100);
+      doc.text(
+        `Range: ${summary.rangeLabel}  |  Generated: ${new Date().toLocaleString('en-IN')}  |  Shops: ${filteredShops.length}`,
+        margin,
+        58
+      );
+
+      let y = 74;
+      const boxW = (pageWidth - margin * 2) / 4;
+      doc.setDrawColor(225, 225, 225);
+      doc.rect(margin, y, pageWidth - margin * 2, 46);
+      topStripCells.forEach((cell, idx) => {
+        const x = margin + idx * boxW;
+        if (idx > 0) doc.line(x, y, x, y + 46);
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(7.5);
+        doc.setTextColor(120, 120, 120);
+        doc.text(cell.label, x + 10, y + 15);
+        doc.setFontSize(14);
+        doc.setTextColor(0, 0, 0);
+        doc.text(String(cell.value), x + 10, y + 34);
+      });
+
+      y += 66;
+
+      const cols = [
+        { header: 'SHOP NAME', width: 150 },
+        { header: 'OWNER', width: 110 },
+        { header: 'PHONE', width: 82 },
+        { header: 'CITY', width: 88 },
+        { header: 'STATUS', width: 100 },
+        { header: 'LAST ACTIVE', width: 76 },
+        { header: 'CLICKS', width: 52 },
+        { header: 'BILLS', width: 46 },
+        { header: 'AREAS', width: 46 },
+        { header: 'PLAN', width: 40 },
+      ];
+
+      const drawTableHeader = (topY: number) => {
+        doc.setFillColor(0, 0, 0);
+        doc.rect(margin, topY, pageWidth - margin * 2, 22, 'F');
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(8);
+        doc.setTextColor(255, 255, 255);
+        let cx = margin + 8;
+        cols.forEach((col) => {
+          doc.text(col.header, cx, topY + 14);
+          cx += col.width;
+        });
+      };
+
+      drawTableHeader(y);
+      y += 22;
+
+      filteredShops.forEach((p, idx) => {
+        if (y > pageHeight - 40) {
+          doc.addPage();
+          y = 40;
+          drawTableHeader(y);
+          y += 22;
+        }
+        if (idx % 2 === 1) {
+          doc.setFillColor(248, 248, 248);
+          doc.rect(margin, y, pageWidth - margin * 2, 20, 'F');
+        }
+        doc.setDrawColor(235, 235, 235);
+        doc.line(margin, y + 20, pageWidth - margin, y + 20);
+
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(8.5);
+        doc.setTextColor(20, 20, 20);
+        const vals = [
+          p.shopName.slice(0, 24),
+          p.ownerName.slice(0, 18),
+          p.phone,
+          p.city.slice(0, 14),
+          p.statusLabel,
+          p.lastActiveLabel,
+          String(p.totalInteractions),
+          String(p.billsCount),
+          `${p.areasUsed}/${p.totalAreas}`,
+          p.isPro ? 'PRO' : 'FREE',
+        ];
+        let cx = margin + 8;
+        vals.forEach((val, cIdx) => {
+          doc.text(val, cx, y + 13);
+          cx += cols[cIdx].width;
+        });
+        y += 20;
+      });
+
+      doc.save(`counter365-overview-${rangePreset}-${new Date().toISOString().slice(0, 10)}.pdf`);
+      onShowToast?.(`Exported PDF report for ${filteredShops.length} shops`);
+    } catch (err) {
+      console.error('Failed to generate Overview PDF:', err);
+      onShowToast?.('Failed to generate PDF report');
+    } finally {
+      setIsExportingPdf(false);
+    }
+  };
+
+  const isRefreshing = loading || auxLoading;
+  const maxSpendTime = activeShopProfile
+    ? Math.max(1, ...activeShopProfile.whereTheySpendTime.map((x) => x.count))
+    : 1;
+  const maxTopAction = activeShopProfile
+    ? Math.max(1, ...activeShopProfile.topActions.map((x) => x.count))
+    : 1;
+
   return (
-    <div className="flex flex-col gap-4 font-sans select-none">
-      {/* 1. Header Title */}
-      <div className="flex items-center justify-between gap-2 flex-wrap">
-        <div className="flex items-center gap-2.5">
-          <h2 className="text-[20px] sm:text-[22px] font-bold text-neutral-900 m-0 tracking-tight">
-            Overview &amp; Shops Directory
-          </h2>
-          <Tag style={{ margin: 0, fontWeight: 700, fontSize: 12 }}>
-            {totalRegistered} Registered Shops
-          </Tag>
+    <div className="bg-white text-black rounded-2xl border border-neutral-200 p-5 sm:p-6 space-y-5">
+      {/* 1. Organized Header */}
+      <header className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-3 border-b border-neutral-200">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-black m-0">Overview</h1>
+          <p className="text-xs text-neutral-500 mt-0.5 mb-0">
+            Live shop activity, feature adoption, and usage metrics ({summary.rangeLabel})
+          </p>
         </div>
-      </div>
 
-      {/* 2. Interactive Metric Filter Pills */}
-      <div className="flex items-center gap-2 flex-wrap">
-        <button
-          onClick={() => handlePillClick('all')}
-          className={`px-3 py-1.5 rounded-full text-[12px] transition-all cursor-pointer border ${
-            activeFilter === 'all'
-              ? 'bg-[#0A0A0A] text-white border-[#0A0A0A] shadow-xs font-bold'
-              : 'bg-white border-[#0A0A0A]/30 text-black hover:bg-[#F4F4F5] hover:border-[#0A0A0A] font-bold shadow-2xs'
-          }`}
-          title="Show all registered shops"
-        >
-          Registered <strong className={`ml-1 font-mono tabular-nums ${activeFilter === 'all' ? 'text-white' : 'text-black'}`}>{totalRegistered.toLocaleString()}</strong>
-        </button>
-
-        <button
-          onClick={() => handlePillClick('active')}
-          className={`px-3 py-1.5 rounded-full text-[12px] transition-all cursor-pointer border inline-flex items-center gap-1.5 ${
-            activeFilter === 'active'
-              ? 'bg-[#0A0A0A] text-white border-[#0A0A0A] shadow-xs font-bold'
-              : 'bg-white border-[#0A0A0A]/30 text-black hover:bg-[#F4F4F5] hover:border-[#0A0A0A] font-bold shadow-2xs'
-          }`}
-          title="Filter active shops"
-        >
-          <SubscriptionStatusIcon state="active" size="xs" />
-          <span>Active</span>
-          <strong className={`font-mono tabular-nums ${activeFilter === 'active' ? 'text-white' : 'text-black'}`}>{totalActive.toLocaleString()}</strong>
-        </button>
-
-        <button
-          onClick={() => handlePillClick('inactive')}
-          className={`px-3 py-1.5 rounded-full text-[12px] transition-all cursor-pointer border inline-flex items-center gap-1.5 ${
-            activeFilter === 'inactive'
-              ? 'bg-[#0A0A0A] text-white border-[#0A0A0A] shadow-xs font-bold'
-              : 'bg-white border-[#0A0A0A]/30 text-black hover:bg-[#F4F4F5] hover:border-[#0A0A0A] font-bold shadow-2xs'
-          }`}
-          title="Filter inactive shops"
-        >
-          <SubscriptionStatusIcon state="inactive" size="xs" />
-          <span>Inactive</span>
-          <strong className={`font-mono tabular-nums ${activeFilter === 'inactive' ? 'text-white' : 'text-black'}`}>{totalInactive.toLocaleString()}</strong>
-        </button>
-
-        <button
-          onClick={() => handlePillClick('free_plan')}
-          className={`px-3 py-1.5 rounded-full text-[12px] transition-all cursor-pointer border ${
-            activeFilter === 'free_plan'
-              ? 'bg-[#0A0A0A] text-white border-[#0A0A0A] shadow-xs font-bold'
-              : 'bg-white border-[#0A0A0A]/30 text-black hover:bg-[#F4F4F5] hover:border-[#0A0A0A] font-bold shadow-2xs'
-          }`}
-          title="Filter free plan shops (100 free sales allowance)"
-        >
-          Free Plan (100 limit) <strong className={`ml-1 font-mono tabular-nums ${activeFilter === 'free_plan' ? 'text-white' : 'text-black'}`}>{totalFreePlan.toLocaleString()}</strong>
-        </button>
-
-        <button
-          onClick={() => handlePillClick('pro_plan')}
-          className={`px-3 py-1.5 rounded-full text-[12px] transition-all cursor-pointer border ${
-            activeFilter === 'pro_plan'
-              ? 'bg-[#0A0A0A] text-white border-[#0A0A0A] shadow-xs font-bold'
-              : 'bg-white border-[#0A0A0A]/30 text-black hover:bg-[#F4F4F5] hover:border-[#0A0A0A] font-bold shadow-2xs'
-          }`}
-          title="Filter Pro Plan subscribed shops"
-        >
-          Pro Plan <strong className={`ml-1 font-mono tabular-nums ${activeFilter === 'pro_plan' ? 'text-white' : 'text-black'}`}>{totalProPlan.toLocaleString()}</strong>
-        </button>
-
-        <button
-          onClick={() => handlePillClick('positive')}
-          className={`px-3 py-1.5 rounded-full text-[12px] transition-all cursor-pointer border ${
-            activeFilter === 'positive'
-              ? 'bg-[#0A0A0A] text-white border-[#0A0A0A] shadow-xs font-bold'
-              : 'bg-white border-neutral-200 text-neutral-950 hover:bg-neutral-100 hover:border-neutral-400 font-bold shadow-2xs'
-          }`}
-          title="Filter shops with positive response"
-        >
-          Positive <strong className={`ml-1 font-mono tabular-nums ${activeFilter === 'positive' ? 'text-white' : 'text-neutral-950'}`}>{positivePct}%</strong>{' '}
-          <span className={`font-mono tabular-nums text-[11px] ${activeFilter === 'positive' ? 'text-white/90' : 'text-neutral-950/80'}`}>({totalPositive.toLocaleString()})</span>
-        </button>
-
-        <button
-          onClick={() => handlePillClick('hot_deal')}
-          className={`px-3 py-1.5 rounded-full text-[12px] transition-all cursor-pointer border inline-flex items-center gap-1 ${
-            activeFilter === 'hot_deal'
-              ? 'bg-neutral-950 text-white border-neutral-900 shadow-xs font-bold'
-              : 'bg-white border-neutral-300 text-neutral-950 hover:bg-neutral-100 hover:-800 font-bold shadow-2xs'
-          }`}
-          title="Filter persons marked under Hot Deal"
-        >
-          <Flame className="w-3.5 h-3.5" />
-          <span>Hot Deal</span>
-          <strong className={`ml-0.5 font-mono tabular-nums ${activeFilter === 'hot_deal' ? 'text-white' : 'text-neutral-950'}`}>
-            {totalHotDeal.toLocaleString()}
-          </strong>
-        </button>
-
-        <button
-          onClick={() => handlePillClick('negative')}
-          className={`px-3 py-1.5 rounded-full text-[12px] transition-all cursor-pointer border ${
-            activeFilter === 'negative'
-              ? 'bg-neutral-950 text-white border-neutral-900 shadow-xs font-bold'
-              : 'bg-white border-neutral-200 text-neutral-950 hover:bg-neutral-100 hover:border-neutral-400 font-bold shadow-2xs'
-          }`}
-          title="Filter shops with negative response"
-        >
-          Negative <strong className={`ml-1 font-mono tabular-nums ${activeFilter === 'negative' ? 'text-white' : 'text-neutral-950'}`}>{negativePct}%</strong>{' '}
-          <span className={`font-mono tabular-nums text-[11px] ${activeFilter === 'negative' ? 'text-white/90' : 'text-neutral-950/80'}`}>({totalNegative.toLocaleString()})</span>
-        </button>
-
-        <button
-          onClick={() => handlePillClick('responded')}
-          className={`px-3 py-1.5 rounded-full text-[12px] transition-all cursor-pointer border ${
-            activeFilter === 'responded'
-              ? 'bg-[#0A0A0A] text-white border-[#0A0A0A] shadow-xs font-bold'
-              : 'bg-white border-[#0A0A0A]/30 text-black hover:bg-[#F4F4F5] hover:border-[#0A0A0A] font-bold shadow-2xs'
-          }`}
-          title="Filter shops that responded (Positive or Negative)"
-        >
-          Responded <strong className={`ml-1 font-mono tabular-nums ${activeFilter === 'responded' ? 'text-white' : 'text-black'}`}>{totalResponded.toLocaleString()}</strong>
-        </button>
-
-        <button
-          onClick={() => handlePillClick('yet_to_call')}
-          className={`px-3 py-1.5 rounded-full text-[12px] transition-all cursor-pointer border ${
-            activeFilter === 'yet_to_call'
-              ? 'bg-[#0A0A0A] text-white border-[#0A0A0A] shadow-xs font-bold'
-              : 'bg-white border-[#0A0A0A]/30 text-black hover:bg-[#F4F4F5] hover:border-[#0A0A0A] font-bold shadow-2xs'
-          }`}
-          title="Filter shops yet to call"
-        >
-          Yet to call <strong className={`ml-1 font-mono tabular-nums ${activeFilter === 'yet_to_call' ? 'text-white' : 'text-black'}`}>{totalYetToCall.toLocaleString()}</strong>
-        </button>
-
-        <button
-          onClick={() => handlePillClick('no_response')}
-          className={`px-3 py-1.5 rounded-full text-[12px] transition-all cursor-pointer border ${
-            activeFilter === 'no_response'
-              ? 'bg-neutral-800 text-white border-neutral-800 shadow-xs font-bold'
-              : 'bg-white border-neutral-300 text-neutral-800 hover:bg-neutral-100 hover:border-neutral-500 font-bold shadow-2xs'
-          }`}
-          title="Filter calls with no response / not answered / not reachable"
-        >
-          No Response <strong className={`ml-1 font-mono tabular-nums ${activeFilter === 'no_response' ? 'text-white' : 'text-neutral-900'}`}>{totalNoResponse.toLocaleString()}</strong>
-        </button>
-
-        <button
-          onClick={() => handlePillClick('follow_ups')}
-          className={`px-3 py-1.5 rounded-full text-[12px] transition-all cursor-pointer border ${
-            activeFilter === 'follow_ups'
-              ? 'bg-[#0A0A0A] text-white border-[#0A0A0A] shadow-xs font-bold'
-              : 'bg-white border-[#0A0A0A]/30 text-black hover:bg-[#F4F4F5] hover:border-[#0A0A0A] font-bold shadow-2xs'
-          }`}
-          title="Filter shops with scheduled follow-ups"
-        >
-          Follow-ups <strong className={`ml-1 font-mono tabular-nums ${activeFilter === 'follow_ups' ? 'text-white' : 'text-black'}`}>{totalFollowUps.toLocaleString()}</strong>
-        </button>
-
-        <button
-          onClick={() => handlePillClick('with_customers')}
-          className={`px-3 py-1.5 rounded-full text-[12px] transition-all cursor-pointer border ${
-            activeFilter === 'with_customers'
-              ? 'bg-[#0A0A0A] text-white border-[#0A0A0A] shadow-xs font-bold'
-              : 'bg-white border-[#0A0A0A]/30 text-black hover:bg-[#F4F4F5] hover:border-[#0A0A0A] font-bold shadow-2xs'
-          }`}
-          title="Filter shops with added customers"
-        >
-          Customers Added <strong className={`ml-1 font-mono tabular-nums ${activeFilter === 'with_customers' ? 'text-white' : 'text-black'}`}>{totalCustomersAdded.toLocaleString()}</strong>
-        </button>
-
-        <button
-          onClick={() => handlePillClick('with_bills')}
-          className={`px-3 py-1.5 rounded-full text-[12px] transition-all cursor-pointer border ${
-            activeFilter === 'with_bills'
-              ? 'bg-[#0A0A0A] text-white border-[#0A0A0A] shadow-xs font-bold'
-              : 'bg-white border-[#0A0A0A]/30 text-black hover:bg-[#F4F4F5] hover:border-[#0A0A0A] font-bold shadow-2xs'
-          }`}
-          title="Filter shops that have recorded bills"
-        >
-          Shops w/ Bills <strong className={`ml-1 font-mono tabular-nums ${activeFilter === 'with_bills' ? 'text-white' : 'text-black'}`}>{shopsWithBills.toLocaleString()}</strong>
-        </button>
-
-        <button
-          onClick={() => handlePillClick('zero_bills')}
-          className={`px-3 py-1.5 rounded-full text-[12px] transition-all cursor-pointer border ${
-            activeFilter === 'zero_bills'
-              ? 'bg-[#0A0A0A] text-white border-[#0A0A0A] shadow-xs font-bold'
-              : 'bg-white border-[#0A0A0A]/30 text-black hover:bg-[#F4F4F5] hover:border-[#0A0A0A] font-bold shadow-2xs'
-          }`}
-          title="Filter shops with zero transactions"
-        >
-          Zero Bills <strong className={`ml-1 font-mono tabular-nums ${activeFilter === 'zero_bills' ? 'text-white' : 'text-black'}`}>{shopsZeroBills.toLocaleString()}</strong>
-        </button>
-
-        <button
-          onClick={() => handlePillClick('lt_10_bills')}
-          className={`px-3 py-1.5 rounded-full text-[12px] transition-all cursor-pointer border ${
-            activeFilter === 'lt_10_bills'
-              ? 'bg-[#0A0A0A] text-white border-[#0A0A0A] shadow-xs font-bold'
-              : 'bg-white border-[#0A0A0A]/30 text-black hover:bg-[#F4F4F5] hover:border-[#0A0A0A] font-bold shadow-2xs'
-          }`}
-          title="Filter shops with fewer than 10 bills"
-        >
-          &lt; 10 Bills <strong className={`ml-1 font-mono tabular-nums ${activeFilter === 'lt_10_bills' ? 'text-white' : 'text-black'}`}>{shopsLt10Bills.toLocaleString()}</strong>
-        </button>
-
-        <button
-          onClick={() => handlePillClick('near_limit')}
-          className={`px-3 py-1.5 rounded-full text-[12px] transition-all cursor-pointer border ${
-            activeFilter === 'near_limit'
-              ? 'bg-[#0A0A0A] text-white border-[#0A0A0A] shadow-xs font-bold'
-              : 'bg-white border-[#0A0A0A]/30 text-black hover:bg-[#F4F4F5] hover:border-[#0A0A0A] font-bold shadow-2xs'
-          }`}
-          title="Filter shops nearing 100 sales limit (>= 80 bills)"
-        >
-          Near Limit (&gt;80) <strong className={`ml-1 font-mono tabular-nums ${activeFilter === 'near_limit' ? 'text-white' : 'text-black'}`}>{shopsNearLimit.toLocaleString()}</strong>
-        </button>
-      </div>
-
-      {/* 5. Live Search Input */}
-      <Input
-        allowClear
-        size="middle"
-        prefix={<Search className="w-4 h-4 text-neutral-400" />}
-        placeholder="Search shop name, owner, phone, city, or ID..."
-        value={searchQuery}
-        onChange={(e) => setSearchQuery(e.target.value)}
-      />
-
-      {/* 6. Action Filter Bar */}
-      <div className="flex items-center justify-between flex-wrap gap-2 text-xs">
-        <div className="flex items-center gap-2 flex-wrap">
-          {/* Shop View Presets Dropdown (Ant Select) */}
-          <Select
-            size="small"
-            value={activeFilter}
-            onChange={(val) => handlePillClick(val as OverviewFilterType)}
-            style={{ minWidth: 210 }}
-            options={[
-              { value: 'all', label: `All shops (${totalRegistered})` },
-              { value: 'using_now', label: 'Using now (Live / Today)' },
-              { value: 'new_signups', label: 'New signups (Last 7 days)' },
-              { value: 'active', label: `Active (${totalActive})` },
-              { value: 'inactive', label: `Inactive (${totalInactive})` },
-              { value: 'pro_plan', label: `Pro Plan (${totalProPlan})` },
-              { value: 'free_plan', label: `Free Plan (${totalFreePlan})` },
-              { value: 'lt_10_bills', label: `< 10 Bills (${shopsLt10Bills})` },
-              { value: 'high_orders', label: `10+ Bills (${shopsHighOrders})` },
-              { value: 'with_bills', label: `With Bills (${shopsWithBills})` },
-              { value: 'zero_bills', label: `Zero Bills (${shopsZeroBills})` },
-              { value: 'near_limit', label: `Near Limit >80 (${shopsNearLimit})` },
-              { value: 'responded', label: `Responded (${totalResponded})` },
-              { value: 'yet_to_call', label: `Yet to call (${totalYetToCall})` },
-              { value: 'positive', label: `Positive (${totalPositive})` },
-              { value: 'hot_deal', label: `Hot Deal (${totalHotDeal})` },
-              { value: 'negative', label: `Negative (${totalNegative})` },
-              { value: 'no_response', label: `No Response (${totalNoResponse})` },
-              { value: 'follow_ups', label: `Follow-ups (${totalFollowUps})` },
-              { value: 'with_customers', label: `Has Customers (${shopsWithCustomersCount})` },
-              { value: 'printer_enabled', label: `Thermal Printer (${totalPrintersSetup})` },
-              { value: 'gst_enabled', label: `GST Enabled (${totalGstEnabled})` },
-            ]}
-          />
-
-          <Button
-            size="small"
-            type="primary"
-            icon={<RotateCcw className="w-3.5 h-3.5" />}
-            onClick={() => {
-              setActiveFilter('all');
-              setSelectedGeography('all');
-              setSearchQuery('');
+        <div className="flex flex-wrap items-center gap-2.5">
+          {/* Month / All Dropdown Filter */}
+          <select
+            value={selectedMonth === 'preset' ? 'custom_preset' : selectedMonth}
+            onChange={(e) => {
+              const val = e.target.value;
+              if (val === 'custom_preset') return;
+              handleSelectMonth(val);
             }}
+            aria-label="Filter by month"
+            className="h-8 px-3 rounded-lg border border-black/20 hover:border-black focus:border-black bg-white text-xs font-medium text-black focus:outline-none transition-colors cursor-pointer"
           >
-            Reset filters
-          </Button>
+            <option value="all">All months</option>
+            {availableMonths.map((ym) => (
+              <option key={ym} value={ym}>
+                {formatMonthShort(ym)}
+              </option>
+            ))}
+            {selectedMonth === 'preset' && (
+              <option value="custom_preset" disabled>
+                Range: {rangePreset === 'today' ? 'Today' : rangePreset.toUpperCase()}
+              </option>
+            )}
+          </select>
 
-          <Button
-            size="small"
-            icon={<Download className="w-3.5 h-3.5 text-[#0A0A0A]" />}
-            onClick={handleExportExcel}
-          >
-            Export Excel
-          </Button>
-
-          {/* Geography Filter */}
-          <Select
-            size="small"
-            value={selectedGeography}
-            onChange={(val) => {
-              setSelectedGeography(val);
-              const matched = geographyOptions.find((g) => g.id === val);
-              onShowToast?.(`Filtered to ${matched?.label || val}`);
-            }}
-            style={{ minWidth: 165 }}
-            options={geographyOptions.map((opt) => ({
-              value: opt.id,
-              label: opt.id === 'all' ? 'Geography: All Regions' : opt.label,
-            }))}
-          />
-        </div>
-
-        <div className="flex items-center gap-3 flex-wrap">
-          <div className="text-xs text-neutral-500 font-medium">
-            Showing <strong className="text-neutral-900 font-mono tabular-nums">{filteredShops.length}</strong> of <span className="font-mono tabular-nums">{totalRegistered}</span> shops
-          </div>
-        </div>
-      </div>
-
-      {/* 7. The Data Table (Real Counter 365 Columns) */}
-      <div className="crm-panel overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
-            <thead>
-              <tr className="border-b border-neutral-200/80 bg-neutral-50/60 text-neutral-500 text-[11.5px] font-medium">
-                <th
-                  onClick={() => handleSort('name')}
-                  className="py-2.5 px-3.5 cursor-pointer hover:text-neutral-900 whitespace-nowrap font-medium"
-                >
-                  <div className="flex items-center gap-1">
-                    <span>Owner</span>
-                    {sortCol === 'name' ? (sortDirection === 'desc' ? <ArrowDown className="w-3 h-3 text-[#0A0A0A]" /> : <ArrowUp className="w-3 h-3 text-[#0A0A0A]" />) : null}
-                  </div>
-                </th>
-                <th
-                  onClick={() => handleSort('shop')}
-                  className="py-2.5 px-3.5 cursor-pointer hover:text-neutral-900 whitespace-nowrap font-medium"
-                >
-                  <div className="flex items-center gap-1">
-                    <span>Shop name</span>
-                    {sortCol === 'shop' ? (sortDirection === 'desc' ? <ArrowDown className="w-3 h-3 text-[#0A0A0A]" /> : <ArrowUp className="w-3 h-3 text-[#0A0A0A]" />) : null}
-                  </div>
-                </th>
-                <th
-                  onClick={() => handleSort('type')}
-                  className="py-2.5 px-3.5 cursor-pointer hover:text-neutral-900 whitespace-nowrap font-medium"
-                >
-                  <div className="flex items-center gap-1">
-                    <span>Type</span>
-                    {sortCol === 'type' ? (sortDirection === 'desc' ? <ArrowDown className="w-3 h-3 text-[#0A0A0A]" /> : <ArrowUp className="w-3 h-3 text-[#0A0A0A]" />) : null}
-                  </div>
-                </th>
-                <th
-                  onClick={() => handleSort('phone')}
-                  className="py-2.5 px-3.5 cursor-pointer hover:text-neutral-900 whitespace-nowrap font-medium"
-                >
-                  <div className="flex items-center gap-1">
-                    <span>Phone</span>
-                    {sortCol === 'phone' ? (sortDirection === 'desc' ? <ArrowDown className="w-3 h-3 text-[#0A0A0A]" /> : <ArrowUp className="w-3 h-3 text-[#0A0A0A]" />) : null}
-                  </div>
-                </th>
-                <th
-                  onClick={() => handleSort('location')}
-                  className="py-2.5 px-3.5 cursor-pointer hover:text-neutral-900 whitespace-nowrap font-medium"
-                >
-                  <div className="flex items-center gap-1">
-                    <span>Location</span>
-                    {sortCol === 'location' ? (sortDirection === 'desc' ? <ArrowDown className="w-3 h-3 text-[#0A0A0A]" /> : <ArrowUp className="w-3 h-3 text-[#0A0A0A]" />) : null}
-                  </div>
-                </th>
-                <th
-                  onClick={() => handleSort('registered')}
-                  className="py-2.5 px-3.5 cursor-pointer hover:text-neutral-900 whitespace-nowrap font-medium"
-                >
-                  <div className="flex items-center gap-1">
-                    <span>Registered</span>
-                    {sortCol === 'registered' ? (
-                      sortDirection === 'desc' ? (
-                        <ArrowDown className="w-3 h-3 text-[#0A0A0A]" />
-                      ) : (
-                        <ArrowUp className="w-3 h-3 text-[#0A0A0A]" />
-                      )
-                    ) : null}
-                  </div>
-                </th>
-                <th
-                  onClick={() => handleSort('platform')}
-                  className="py-2.5 px-3.5 cursor-pointer hover:text-neutral-900 whitespace-nowrap font-medium"
-                >
-                  <div className="flex items-center gap-1">
-                    <span>Platform</span>
-                    {sortCol === 'platform' ? (sortDirection === 'desc' ? <ArrowDown className="w-3 h-3 text-[#0A0A0A]" /> : <ArrowUp className="w-3 h-3 text-[#0A0A0A]" />) : null}
-                  </div>
-                </th>
-                <th
-                  onClick={() => handleSort('activity')}
-                  className="py-2.5 px-3.5 cursor-pointer hover:text-neutral-900 whitespace-nowrap font-medium"
-                >
-                  <div className="flex items-center gap-1">
-                    <span>Activity</span>
-                    {sortCol === 'activity' ? (sortDirection === 'desc' ? <ArrowDown className="w-3 h-3 text-[#0A0A0A]" /> : <ArrowUp className="w-3 h-3 text-[#0A0A0A]" />) : null}
-                  </div>
-                </th>
-                <th
-                  onClick={() => handleSort('response')}
-                  className="py-2.5 px-3.5 cursor-pointer hover:text-neutral-900 whitespace-nowrap text-center font-medium"
-                >
-                  <div className="flex items-center justify-center gap-1">
-                    <span>Response</span>
-                    {sortCol === 'response' ? (sortDirection === 'desc' ? <ArrowDown className="w-3 h-3 text-[#0A0A0A]" /> : <ArrowUp className="w-3 h-3 text-[#0A0A0A]" />) : null}
-                  </div>
-                </th>
-                <th
-                  onClick={() => handleSort('quota')}
-                  className="py-2.5 px-3.5 cursor-pointer hover:text-neutral-900 whitespace-nowrap font-medium"
-                >
-                  <div className="flex items-center gap-1">
-                    <span>Quota (100)</span>
-                    {sortCol === 'quota' ? (sortDirection === 'desc' ? <ArrowDown className="w-3 h-3 text-[#0A0A0A]" /> : <ArrowUp className="w-3 h-3 text-[#0A0A0A]" />) : null}
-                  </div>
-                </th>
-                <th
-                  onClick={() => handleSort('orders')}
-                  className="py-2.5 px-3.5 cursor-pointer hover:text-neutral-900 whitespace-nowrap text-center font-medium"
-                >
-                  <div className="flex items-center justify-center gap-1">
-                    <span>Bills</span>
-                    {sortCol === 'orders' ? (sortDirection === 'desc' ? <ArrowDown className="w-3 h-3 text-[#0A0A0A]" /> : <ArrowUp className="w-3 h-3 text-[#0A0A0A]" />) : null}
-                  </div>
-                </th>
-                <th
-                  onClick={() => handleSort('revenue')}
-                  className="py-2.5 px-3.5 cursor-pointer hover:text-neutral-900 whitespace-nowrap text-right font-medium"
-                >
-                  <div className="flex items-center justify-end gap-1">
-                    <span>Total revenue (₹)</span>
-                    {sortCol === 'revenue' ? (sortDirection === 'desc' ? <ArrowDown className="w-3 h-3 text-[#0A0A0A]" /> : <ArrowUp className="w-3 h-3 text-[#0A0A0A]" />) : null}
-                  </div>
-                </th>
-                <th
-                  onClick={() => handleSort('customers')}
-                  className="py-2.5 px-3.5 cursor-pointer hover:text-neutral-900 whitespace-nowrap text-center font-medium"
-                >
-                  <div className="flex items-center justify-center gap-1">
-                    <span>Customers</span>
-                    {sortCol === 'customers' ? (sortDirection === 'desc' ? <ArrowDown className="w-3 h-3 text-[#0A0A0A]" /> : <ArrowUp className="w-3 h-3 text-[#0A0A0A]" />) : null}
-                  </div>
-                </th>
-                <th className="py-2.5 px-3.5 whitespace-nowrap text-center font-medium">
-                  Actions
-                </th>
-              </tr>
-            </thead>
-
-            <tbody className="divide-y divide-neutral-100">
-              {filteredShops.length === 0 ? (
-                <tr>
-                  <td colSpan={14} className="py-12 text-center text-neutral-400 text-xs">
-                    <div className="flex flex-col items-center justify-center gap-1.5">
-                      <span className="font-medium text-neutral-600">No shops match the selected criteria.</span>
-                      <span className="text-[11px] text-neutral-400">
-                        {shops.length === 0
-                          ? 'No merchant stores registered in Supabase database yet.'
-                          : 'Try clicking "Registered" or "Reset filters" above.'}
-                      </span>
-                    </div>
-                  </td>
-                </tr>
-              ) : (
-                filteredShops.map((item, rowIdx) => {
-                  const isMenuOpen = openMenuShopId === item.shop.id;
-                  const openUpward = filteredShops.length > 2 && rowIdx >= filteredShops.length - 2;
-                  return (
-                  <tr
-                    key={item.shop.id}
-                    onClick={() => onOpenShopDrawer(item.shop)}
-                    className="hover:bg-neutral-50/70 cursor-pointer transition-colors"
-                  >
-                    {/* 1. NAME */}
-                    <td className="py-2.5 px-3.5 font-medium text-neutral-900 whitespace-nowrap group">
-                      <span className="inline-flex items-center gap-1.5">
-                        <span className="underline decoration-neutral-300 underline-offset-2 group-hover:text-[#0A0A0A] group-hover:decoration-[#0A0A0A] transition-colors">
-                          {item.ownerName && item.ownerName.toLowerCase() !== 'shop owner' ? item.ownerName : '-'}
-                        </span>
-                        <SubscriptionStatusIcon state={item.subState} size="sm" />
-                      </span>
-                    </td>
-
-                    {/* 2. SHOP */}
-                    <td
-                      className="py-2.5 px-3.5 font-normal text-neutral-800 whitespace-nowrap max-w-[200px] group"
-                      title={item.shopName}
-                    >
-                      <div className="flex items-center gap-1.5">
-                        <span className="truncate underline decoration-neutral-300 underline-offset-2 group-hover:text-[#0A0A0A] group-hover:decoration-[#0A0A0A] transition-colors">
-                          {item.shopName && item.shopName.trim() ? item.shopName : '-'}
-                        </span>
-                        <SubscriptionStatusIcon state={item.subState} size="xs" />
-                      </div>
-                    </td>
-
-                    {/* 2b. SHOP TYPE */}
-                    <td className="py-2.5 px-3.5 whitespace-nowrap">
-                      <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-neutral-100 text-neutral-700">
-                        {item.shopType}
-                      </span>
-                    </td>
-
-                    {/* 3. PHONE with WhatsApp link */}
-                    <td className="py-2.5 px-3.5 whitespace-nowrap">
-                      {item.phone ? (
-                        <a
-                          href={`https://wa.me/91${item.phone.replace(/[^0-9]/g, '')}`}
-                          target="_blank"
-                          rel="noreferrer"
-                          onClick={(e) => e.stopPropagation()}
-                          className="inline-flex items-center gap-1 text-neutral-600 hover:text-neutral-900 transition-colors font-mono tabular-nums text-xs"
-                        >
-                          <span>{item.phone}</span>
-                        </a>
-                      ) : (
-                        <span className="text-neutral-400 font-mono">-</span>
-                      )}
-                    </td>
-
-                    {/* 4. LOCATION */}
-                    <td className="py-2.5 px-3.5 whitespace-nowrap">
-                      <div className="font-normal text-neutral-800">{item.city}</div>
-                      <div className="text-[10.5px] text-neutral-400">{item.state}</div>
-                    </td>
-
-                    {/* 5. REGISTERED */}
-                    <td className="py-2.5 px-3.5 text-neutral-600 whitespace-nowrap font-normal">
-                      {item.registeredFormatted}
-                    </td>
-
-                    {/* 6. PLATFORM */}
-                    <td className="py-2.5 px-3.5 whitespace-nowrap text-neutral-600">
-                      <span>{item.platform}</span>
-                    </td>
-
-                    {/* 7. ACTIVITY */}
-                    <td className="py-2.5 px-3.5 whitespace-nowrap">
-                      {item.isLive ? (
-                        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-semibold bg-neutral-950 text-white">
-                          <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
-                          <span>Live</span>
-                        </span>
-                      ) : item.activityLabel === 'Today' ? (
-                        <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-neutral-200 text-neutral-950">
-                          Today
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-normal bg-neutral-100 text-neutral-600">
-                          {item.activityLabel}
-                        </span>
-                      )}
-                    </td>
-
-                    {/* 8. RESPONSE */}
-                    <td className="py-2.5 px-3.5 whitespace-nowrap text-center">
-                      {item.latestResponse ? (
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setResponseModalShop({
-                              shop: item.shop,
-                              ownerName: item.ownerName,
-                              responses: item.shopResponses,
-                            });
-                          }}
-                          className="inline-flex items-center justify-center gap-1 hover:bg-neutral-100 px-2 py-1 rounded-lg transition-colors cursor-pointer"
-                          title="View latest call response & admin notes"
-                        >
-                          <span
-                            className={`px-2 py-0.5 rounded text-[10px] font-semibold border ${
-                              item.responseCategory === 'Positive'
-                                ? 'bg-neutral-950 text-white border-neutral-950'
-                                : item.responseCategory === 'No Response'
-                                ? 'bg-neutral-100 text-neutral-700 border-neutral-300'
-                                : 'bg-white text-neutral-700 border-neutral-400 border-dashed'
-                            }`}
-                          >
-                            {item.responseCategory || item.latestResponse.outcome}
-                          </span>
-                          {item.dealTier && (
-                            <span
-                              className={`px-1.5 py-0.5 rounded text-[9.5px] font-bold ${
-                                item.dealTier === 'Hot Deal'
-                                  ? 'bg-neutral-950 text-white'
-                                  : item.dealTier === 'Average'
-                                  ? 'bg-neutral-200 text-neutral-950'
-                                  : 'bg-neutral-100 text-neutral-700 border border-neutral-300'
-                              }`}
-                            >
-                              {item.dealTier}
-                            </span>
-                          )}
-                        </button>
-                      ) : (
-                        <span className="text-neutral-300 font-mono text-xs">—</span>
-                      )}
-                    </td>
-
-                    {/* 9. FREE 100 SALES QUOTA PROGRESS */}
-                    <td className="py-2.5 px-3.5 whitespace-nowrap min-w-[150px]">
-                      {item.isPro ? (
-                        <span className="inline-flex items-center gap-1 text-[11px] text-neutral-500 font-normal">
-                          <Sparkles className="w-3 h-3 -800" />
-                          <span>Unlimited Pro</span>
-                        </span>
-                      ) : (
-                        <div className="space-y-1">
-                          <div className="flex items-center justify-between text-[11px]">
-                            <span className="font-mono tabular-nums text-neutral-700">
-                              {item.freeBillsUsed} / 100
-                            </span>
-                            <span
-                              className={`font-mono text-[10.5px] tabular-nums ${
-                                item.isLimitReached
-                                  ? 'text-neutral-800 font-medium'
-                                  : item.isNearLimit
-                                  ? 'text-neutral-800 font-medium'
-                                  : 'text-neutral-500'
-                              }`}
-                            >
-                              {item.freeQuotaPct}%
-                            </span>
-                          </div>
-                          <div className="w-full bg-neutral-100 rounded-full h-1 overflow-hidden">
-                            <div
-                              className={`h-full rounded-full transition-all ${
-                                item.isLimitReached
-                                  ? '-900'
-                                  : item.isNearLimit
-                                  ? '-900'
-                                  : 'bg-neutral-700'
-                              }`}
-                              style={{ width: `${item.freeQuotaPct}%` }}
-                            />
-                          </div>
-                        </div>
-                      )}
-                    </td>
-
-                    {/* 10. BILLS / ORDERS */}
-                    <td className="py-2.5 px-3.5 whitespace-nowrap text-center">
-                      <span className="font-mono tabular-nums text-xs text-neutral-800">
-                        {item.orderCount}
-                      </span>
-                    </td>
-
-                    {/* 11. TOTAL REVENUE */}
-                    <td className="py-2.5 px-3.5 whitespace-nowrap text-right font-mono tabular-nums font-medium text-neutral-900">
-                      {formatINR(item.totalRevenue)}
-                    </td>
-
-                    {/* 12. CUSTOMERS */}
-                    <td className="py-2.5 px-3.5 whitespace-nowrap text-center">
-                      <span className="font-mono tabular-nums text-xs text-neutral-700">
-                        {item.customerCount}
-                      </span>
-                    </td>
-
-                    {/* 13. THREE-DOT ACTIONS MENU (Edit / Delete) */}
-                    <td
-                      className="py-2.5 px-3.5 whitespace-nowrap text-center"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <div className="relative inline-block text-left">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setOpenMenuShopId((prev) =>
-                              prev === item.shop.id ? null : item.shop.id
-                            )
-                          }
-                          aria-label={`Actions for ${item.shopName}`}
-                          title="Edit or Delete"
-                          className="p-1.5 rounded-lg border border-neutral-200 bg-white hover:border-[#0A0A0A]/50 hover:bg-[#F4F4F5]/40 text-neutral-600 hover:text-neutral-900 transition-colors cursor-pointer shadow-2xs"
-                        >
-                          <MoreVertical className="w-4 h-4" />
-                        </button>
-
-                        {isMenuOpen && (
-                          <div
-                            className={`absolute right-0 w-36 bg-white rounded-xl border border-neutral-200 shadow-lg z-40 py-1 ${
-                              openUpward ? 'bottom-full mb-1.5' : 'top-full mt-1.5'
-                            }`}
-                          >
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setOpenMenuShopId(null);
-                                openEditShopModal(item);
-                              }}
-                              className="w-full px-3 py-2 text-left text-xs font-semibold text-neutral-700 hover:bg-[#F4F4F5]/50 hover:text-[#262626] flex items-center gap-2 cursor-pointer"
-                            >
-                              <Pencil className="w-3.5 h-3.5 text-[#0A0A0A]" />
-                              <span>Edit</span>
-                            </button>
-
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setOpenMenuShopId(null);
-                                setDeleteError(null);
-                                setDeleteModalShop(item.shop);
-                              }}
-                              className="w-full px-3 py-2 text-left text-xs font-semibold text-neutral-800 hover:bg-neutral-100 flex items-center gap-2 cursor-pointer"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                              <span>Delete</span>
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-
-        {/* Footer Pagination Bar */}
-        <div className="px-4 py-2.5 bg-neutral-50/50 border-t border-neutral-200/80 flex items-center justify-between text-xs text-neutral-500">
-          <div>
-            Showing <span className="font-mono tabular-nums">1 - {filteredShops.length}</span> of <span className="font-mono tabular-nums">{filteredShops.length}</span> shops
-          </div>
-          <div className="flex items-center gap-1 font-mono text-xs">
-            <span className="px-2 py-0.5 rounded bg-white border border-neutral-200 text-neutral-900 font-medium">1</span>
-          </div>
-        </div>
-      </div>
-
-      {/* Response History Quick Modal (stays inside Overview) */}
-      {responseModalShop && (
-        <div
-          className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-4"
-          onClick={() => setResponseModalShop(null)}
-        >
-          <div
-            className="w-full max-w-2xl bg-white rounded-2xl border border-neutral-200 shadow-2xl overflow-hidden flex flex-col max-h-[85vh]"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="px-5 py-3.5 bg-[#0A0A0A] text-white flex items-center justify-between">
-              <div>
-                <h3 className="text-sm font-bold m-0">
-                  Call Responses — {responseModalShop.shop.name}
-                </h3>
-                <p className="text-[11px] text-neutral-300 m-0">
-                  Owner: {responseModalShop.ownerName} • {responseModalShop.shop.phone || 'No phone'}
-                </p>
-              </div>
+          <div className="inline-flex flex-wrap items-center bg-neutral-100 p-1 rounded-lg border border-neutral-200 gap-0.5">
+            {(
+              [
+                { id: 'today', label: 'Today' },
+                { id: '7d', label: '7D' },
+                { id: '30d', label: '30D' },
+                { id: '90d', label: '90D' },
+                { id: 'custom', label: 'Custom' },
+              ] as const
+            ).map((opt) => (
               <button
-                type="button"
-                onClick={() => setResponseModalShop(null)}
-                className="p-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="p-4 overflow-y-auto space-y-2.5 flex-1 bg-[#FAFAFA]">
-              {responseModalShop.responses.map((resp) => {
-                const cat = normalizeResponseCategory(resp);
-                const tier = extractDealTier(resp);
-                const waSched = extractWhatsappDemoSchedule(resp);
-                return (
-                  <div
-                    key={resp.id}
-                    className="bg-white rounded-xl border border-neutral-200 p-3.5 space-y-1.5 shadow-2xs"
-                  >
-                    <div className="flex items-center justify-between gap-2 flex-wrap">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <span
-                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase font-mono ${
-                            cat === 'Positive'
-                              ? 'bg-[#0A0A0A] text-white'
-                              : cat === 'No Response'
-                              ? 'bg-neutral-700 text-white'
-                              : 'bg-neutral-100 text-neutral-950'
-                          }`}
-                        >
-                          {cat || resp.outcome}
-                        </span>
-                        {tier && (
-                          <span
-                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase font-mono ${
-                              tier === 'Hot Deal'
-                                ? 'bg-neutral-950 text-white'
-                                : tier === 'Average'
-                                ? 'bg-neutral-100 text-neutral-950'
-                                : 'bg-neutral-200 text-neutral-800'
-                            }`}
-                          >
-                            {tier}
-                          </span>
-                        )}
-                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-neutral-700 bg-neutral-100 px-2 py-0.5 rounded border border-neutral-200">
-                          <User className="w-3 h-3 text-[#0A0A0A]" />
-                          <span>{resp.employee_name || 'Admin'}</span>
-                        </span>
-                      </div>
-                      <span className="text-[10.5px] font-mono text-neutral-500">
-                        {new Date(resp.created_at).toLocaleString('en-IN', {
-                          day: '2-digit',
-                          month: 'short',
-                          year: 'numeric',
-                          hour: '2-digit',
-                          minute: '2-digit',
-                          hour12: true,
-                        })}
-                      </span>
-                    </div>
-                    {resp.demo_status && resp.demo_status !== 'No Demo' && (
-                      <div className="text-[11px] font-semibold text-neutral-950">
-                        Demo: {resp.demo_status}
-                        {waSched ? ` (${waSched})` : ''}
-                      </div>
-                    )}
-                    <p className="text-xs text-neutral-800 leading-relaxed m-0">{resp.notes || '—'}</p>
-                  </div>
-                );
-              })}
-            </div>
-
-            <div className="px-5 py-3 bg-white border-t border-neutral-200 flex items-center justify-end gap-2">
-              <button
+                key={opt.id}
                 type="button"
                 onClick={() => {
-                  const targetShop = responseModalShop.shop;
-                  setResponseModalShop(null);
-                  onOpenShopDrawer(targetShop);
+                  setSelectedMonth('preset');
+                  setRangePreset(opt.id);
                 }}
-                className="px-3.5 py-1.5 rounded-lg bg-[#0A0A0A] hover:bg-[#262626] text-white text-xs font-bold cursor-pointer"
+                className={`px-2.5 py-1 rounded-md text-xs font-medium border transition-colors cursor-pointer ${
+                  rangePreset === opt.id && selectedMonth === 'preset'
+                    ? 'bg-neutral-900 text-white border-neutral-900'
+                    : 'border-transparent text-neutral-600 hover:text-black hover:border-black/30 hover:bg-white'
+                }`}
               >
-                Open Shop Detail &amp; Add Response
+                {opt.label}
               </button>
-              <button
-                type="button"
-                onClick={() => setResponseModalShop(null)}
-                className="px-3.5 py-1.5 rounded-lg border border-neutral-200 text-neutral-700 hover:bg-neutral-100 text-xs font-semibold cursor-pointer"
-              >
-                Close
-              </button>
-            </div>
+            ))}
           </div>
-        </div>
-      )}
 
-      {/* Edit Shop Details Modal */}
-      {editModalShop && (
-        <div
-          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
-          onClick={() => !savingEdit && setEditModalShop(null)}
-        >
-          <div
-            className="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-neutral-200 overflow-hidden"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="px-5 py-3.5 bg-[#0A0A0A] text-white flex items-center justify-between">
-              <div>
-                <h3 className="text-sm font-bold m-0">Edit Shop Details</h3>
-                <p className="text-[11px] text-neutral-300 m-0">{editModalShop.name}</p>
-              </div>
+          {rangePreset === 'custom' && selectedMonth === 'preset' && (
+            <div className="flex items-center gap-1.5 border border-neutral-200 rounded-lg px-2.5 py-1 bg-white">
+              <input
+                type="date"
+                value={customStart}
+                onChange={(e) => setCustomStart(e.target.value)}
+                className="text-xs bg-transparent focus:outline-none"
+                aria-label="Custom start date"
+              />
+              <span className="text-neutral-400 text-xs">–</span>
+              <input
+                type="date"
+                value={customEnd}
+                onChange={(e) => setCustomEnd(e.target.value)}
+                className="text-xs bg-transparent focus:outline-none"
+                aria-label="Custom end date"
+              />
+            </div>
+          )}
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleRefreshOnly}
+              disabled={isRefreshing}
+              title="Refresh live data"
+              aria-label="Refresh"
+              className="w-8 h-8 inline-flex items-center justify-center rounded-lg border border-neutral-300 bg-white text-neutral-800 hover:bg-neutral-50 transition-colors disabled:opacity-50 cursor-pointer"
+            >
+              <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
+            </button>
+
+            <div className="relative" ref={downloadMenuRef}>
               <button
                 type="button"
-                disabled={savingEdit}
-                onClick={() => setEditModalShop(null)}
-                className="p-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white cursor-pointer"
+                onClick={() => setDownloadMenuOpen((v) => !v)}
+                disabled={isExportingPdf}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-black text-white px-3.5 py-1.5 text-xs font-medium hover:bg-neutral-800 transition-colors disabled:opacity-60 cursor-pointer"
               >
-                <X className="w-4 h-4" />
+                <Download className="w-3.5 h-3.5" />
+                <span>{isExportingPdf ? 'Exporting...' : 'Download'}</span>
+                <ChevronDown className="w-3.5 h-3.5 opacity-80" />
               </button>
-            </div>
 
-            <form onSubmit={handleSaveShopEdit} className="p-5 space-y-3.5 text-xs">
-              {editError && (
-                <div className="p-2.5 rounded-lg bg-neutral-100 border border-neutral-200 text-neutral-950 font-semibold">
-                  {editError}
-                </div>
-              )}
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <label className="font-bold text-neutral-700 block">Shop Name *</label>
-                  <input
-                    type="text"
-                    required
-                    value={editShopName}
-                    onChange={(e) => setEditShopName(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-neutral-200 focus:outline-none focus:border-[#0A0A0A]"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="font-bold text-neutral-700 block">Owner Name</label>
-                  <input
-                    type="text"
-                    value={editOwnerName}
-                    onChange={(e) => setEditOwnerName(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-neutral-200 focus:outline-none focus:border-[#0A0A0A]"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="font-bold text-neutral-700 block">Phone</label>
-                  <input
-                    type="text"
-                    value={editPhone}
-                    onChange={(e) => setEditPhone(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-neutral-200 focus:outline-none focus:border-[#0A0A0A]"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="font-bold text-neutral-700 block">Business Type</label>
-                  <input
-                    type="text"
-                    value={editBusinessType}
-                    onChange={(e) => setEditBusinessType(e.target.value)}
-                    placeholder="e.g. Tea Shop, Cafe"
-                    className="w-full px-3 py-2 rounded-lg border border-neutral-200 focus:outline-none focus:border-[#0A0A0A]"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="font-bold text-neutral-700 block">City</label>
-                  <input
-                    type="text"
-                    value={editCity}
-                    onChange={(e) => setEditCity(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-neutral-200 focus:outline-none focus:border-[#0A0A0A]"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="font-bold text-neutral-700 block">State</label>
-                  <input
-                    type="text"
-                    value={editState}
-                    onChange={(e) => setEditState(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-neutral-200 focus:outline-none focus:border-[#0A0A0A]"
-                  />
-                </div>
-              </div>
-
-              <div className="pt-2 flex items-center justify-between gap-2 border-t border-neutral-100">
-                <button
-                  type="button"
-                  onClick={() => {
-                    const target = editModalShop;
-                    setEditModalShop(null);
-                    onOpenShopDrawer(target);
-                  }}
-                  className="text-xs font-semibold text-[#0A0A0A] hover:underline cursor-pointer"
-                >
-                  Open Full Shop Profile →
-                </button>
-
-                <div className="flex items-center gap-2">
+              {downloadMenuOpen && (
+                <div className="absolute right-0 mt-1.5 w-40 rounded-xl border border-neutral-200 bg-white shadow-lg p-1 z-30">
                   <button
                     type="button"
-                    disabled={savingEdit}
-                    onClick={() => setEditModalShop(null)}
-                    className="px-4 py-1.5 rounded-lg border border-neutral-200 bg-white text-neutral-700 font-semibold cursor-pointer disabled:opacity-50"
+                    onClick={handleDownloadCsv}
+                    className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium text-neutral-800 hover:bg-neutral-100 transition-colors cursor-pointer"
                   >
-                    Cancel
+                    <FileSpreadsheet className="w-3.5 h-3.5 text-neutral-600" />
+                    <span>CSV</span>
                   </button>
                   <button
-                    type="submit"
-                    disabled={savingEdit}
-                    className="px-4 py-1.5 rounded-lg bg-[#0A0A0A] hover:bg-[#262626] text-white font-bold cursor-pointer disabled:opacity-50"
+                    type="button"
+                    onClick={handleDownloadPdf}
+                    className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium text-neutral-800 hover:bg-neutral-100 transition-colors cursor-pointer"
                   >
-                    {savingEdit ? 'Saving...' : 'Save Changes'}
+                    <FileText className="w-3.5 h-3.5 text-neutral-600" />
+                    <span>PDF</span>
                   </button>
                 </div>
-              </div>
-            </form>
+              )}
+            </div>
           </div>
         </div>
-      )}
+      </header>
 
-      {/* Delete Shop Confirmation Modal */}
-      {deleteModalShop && (
-        <div
-          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
-          onClick={() => {
-            if (!isDeletingShop) {
-              setDeleteModalShop(null);
-              setDeleteError(null);
-            }
-          }}
-        >
-          <div
-            className="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-neutral-200 p-6 space-y-4"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between pb-3 border-b border-neutral-100">
-              <div className="flex items-center gap-2 text-neutral-800 font-bold text-sm">
-                <AlertTriangle className="w-4 h-4" />
-                <span>Delete Shop &amp; Account from Supabase</span>
-              </div>
+      {/* 2. 4-Card Prototype KPI Strip */}
+      <section className="rounded-xl border border-black/15 hover:border-black transition-colors bg-white grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-black/10 overflow-hidden">
+        {topStripCells.map((cell) => (
+          <div key={cell.label} className="px-5 py-4 hover:bg-neutral-50/50 transition-colors">
+            <div className="text-[10px] font-semibold uppercase tracking-[0.08em] text-neutral-500">
+              {cell.label}
+            </div>
+            <div className="text-2xl sm:text-3xl font-bold tracking-tight text-black mt-1.5 tabular-nums leading-none">
+              {cell.value}
+            </div>
+            <div className="text-[11px] text-neutral-500 mt-1.5 truncate">{cell.sub}</div>
+          </div>
+        ))}
+      </section>
+
+      {/* 3. Feature Filters & System Trends Strip */}
+      <section className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {FEATURE_FILTER_PILLS.map((pill) => {
+            const isActive = featureFilter === pill.id;
+            const count = capabilityCounts[pill.id] ?? 0;
+            return (
               <button
+                key={pill.id}
                 type="button"
-                disabled={isDeletingShop}
-                onClick={() => {
-                  setDeleteModalShop(null);
-                  setDeleteError(null);
-                }}
-                className="p-1 rounded-md text-neutral-400 hover:text-neutral-600 cursor-pointer"
+                onClick={() => setFeatureFilter(pill.id)}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] border transition-colors cursor-pointer ${
+                  isActive
+                    ? 'bg-neutral-100 text-black border-black font-semibold'
+                    : 'bg-white text-neutral-600 border-black/15 hover:border-black hover:text-black'
+                }`}
               >
-                <X className="w-4 h-4" />
+                <span>{pill.label}</span>
+                <span className={`text-[10px] tabular-nums ${isActive ? 'text-black font-bold' : 'text-neutral-400'}`}>
+                  {count}
+                </span>
               </button>
+            );
+          })}
+          {(statusFilter !== 'all' || featureFilter !== 'all' || stateFilter !== 'all' || searchQuery) && (
+            <button
+              type="button"
+              onClick={() => {
+                setStatusFilter('all');
+                setFeatureFilter('all');
+                setStateFilter('all');
+                setSearchQuery('');
+              }}
+              className="ml-1 text-[11px] font-medium text-neutral-500 hover:text-black underline underline-offset-2 cursor-pointer"
+            >
+              Clear
+            </button>
+          )}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setFeatureFilter(featureFilter === 'system_health' ? 'all' : 'system_health')}
+          className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium border transition-colors cursor-pointer ${
+            featureFilter === 'system_health'
+              ? 'bg-neutral-100 text-black border-black font-semibold'
+              : 'bg-white text-neutral-700 border-black/15 hover:border-black hover:text-black'
+          }`}
+        >
+          System &amp; Trends
+        </button>
+      </section>
+
+      {/* 4. Master-Detail Workspace (Top-Aligned Cards) */}
+      {featureFilter === 'system_health' ? (
+        <section className="rounded-xl border border-neutral-200 bg-white p-6 space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-neutral-200">
+            <div>
+              <h2 className="text-lg font-bold tracking-tight text-black m-0">
+                Platform Activity &amp; Usage Trends
+              </h2>
+              <p className="text-xs text-neutral-500 mt-0.5 mb-0">{summary.platformSummary.statusSummary}</p>
+            </div>
+            <div className="flex items-center gap-3">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-neutral-200 text-xs font-medium text-black">
+                <span
+                  className={`w-2 h-2 rounded-full ${
+                    summary.platformSummary.overallStatus === 'verified_healthy'
+                      ? 'bg-black'
+                      : 'bg-neutral-400'
+                  }`}
+                />
+                {summary.platformSummary.overallStatus === 'verified_healthy'
+                  ? 'Live Supabase Data'
+                  : 'Awaiting Transactions'}
+              </span>
+              {onNavigate && (
+                <button
+                  type="button"
+                  onClick={() => onNavigate('daily_bills')}
+                  className="rounded-lg border border-neutral-300 px-3 py-1 text-xs font-medium text-black hover:bg-neutral-50 cursor-pointer"
+                >
+                  Daily Order Metrics &rarr;
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 divide-x divide-neutral-200 border border-neutral-200 rounded-xl py-3">
+            <div className="px-4">
+              <div className="text-[10px] font-semibold uppercase tracking-wider text-neutral-400">VALID BILLS</div>
+              <div className="text-2xl font-bold text-black mt-1 tabular-nums">
+                {summary.platformSummary.totalBills.toLocaleString('en-IN')}
+              </div>
+            </div>
+            <div className="px-4">
+              <div className="text-[10px] font-semibold uppercase tracking-wider text-neutral-400">BILLED VOLUME</div>
+              <div className="text-2xl font-bold text-black mt-1 tabular-nums">
+                ₹{Math.round(summary.platformSummary.totalRevenue).toLocaleString('en-IN')}
+              </div>
+            </div>
+            <div className="px-4">
+              <div className="text-[10px] font-semibold uppercase tracking-wider text-neutral-400">LINE ITEMS SOLD</div>
+              <div className="text-2xl font-bold text-black mt-1 tabular-nums">
+                {summary.platformSummary.totalBillItems.toLocaleString('en-IN')}
+              </div>
+            </div>
+            <div className="px-4">
+              <div className="text-[10px] font-semibold uppercase tracking-wider text-neutral-400">PUSH DEVICES</div>
+              <div className="text-2xl font-bold text-black mt-1 tabular-nums">
+                {summary.platformSummary.activePushDevices.toLocaleString('en-IN')}
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div className="lg:col-span-7">
+              <div className="text-[10px] font-semibold uppercase tracking-wider text-neutral-400 mb-3">
+                DAILY SHOP ACTIVITY ({summary.rangeLabel.toUpperCase()})
+              </div>
+              <div className="h-56 w-full">
+                {mounted && (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <AreaChart data={summary.usageTrend} margin={{ top: 6, right: 8, left: -18, bottom: 0 }}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#EFEFEF" vertical={false} />
+                      <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#9CA3AF' }} axisLine={false} tickLine={false} minTickGap={22} />
+                      <YAxis tick={{ fontSize: 11, fill: '#9CA3AF' }} axisLine={false} tickLine={false} allowDecimals={false} />
+                      <Tooltip content={<ChartTooltipBox />} />
+                      <Area type="monotone" dataKey="interactions" name="Actions" stroke="#000000" strokeWidth={2} fill="#000000" fillOpacity={0.07} />
+                      <Area type="monotone" dataKey="dau" name="Active Shops" stroke="#6B7280" strokeWidth={1.5} fill="none" />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                )}
+              </div>
             </div>
 
-            <p className="text-xs text-neutral-600 leading-relaxed m-0">
-              Are you sure you want to delete{' '}
-              <strong className="text-neutral-900">{deleteModalShop.name}</strong>? This will
-              permanently remove the shop, bills, customers, payments, subscriptions, and orphaned
-              owner profile from Supabase. This cannot be undone.
-            </p>
+            <div className="lg:col-span-5">
+              <div className="text-[10px] font-semibold uppercase tracking-wider text-neutral-400 mb-3">
+                PAYMENT MODES ({summary.platformSummary.totalBills.toLocaleString('en-IN')} BILLS)
+              </div>
+              {summary.paymentModeBreakdown.length === 0 ? (
+                <p className="text-xs text-neutral-400 py-6">No bills recorded in selected range.</p>
+              ) : (
+                <div className="space-y-3">
+                  {summary.paymentModeBreakdown.map((mode) => (
+                    <div key={mode.label} className="flex items-center gap-3 text-xs">
+                      <span className="w-28 text-neutral-700 truncate">{mode.label}</span>
+                      <div className="flex-1 h-1.5 bg-neutral-200 rounded-full overflow-hidden">
+                        <div className="h-full bg-black rounded-full" style={{ width: `${mode.count > 0 ? Math.max(4, mode.pct) : 0}%` }} />
+                      </div>
+                      <span className="w-12 text-right text-neutral-500 tabular-nums">{mode.count.toLocaleString('en-IN')}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </section>
+      ) : (
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          {/* LEFT COLUMN: Single Unified Container (Status Pills + Search/State/Sort + Divided Shop List) */}
+          <div className="lg:col-span-5 rounded-xl border border-black/15 hover:border-black transition-colors bg-white overflow-hidden">
+            {/* Top Header Inside Left Container */}
+            <div className="p-3.5 border-b border-neutral-200 bg-white space-y-2.5">
+              {/* Row 1: All, Active, Moderate, Rarely, Nearing 100 orders */}
+              <div className="flex flex-wrap items-center gap-1.5">
+                {STATUS_FILTER_PILLS.map((pill) => {
+                  const isActive = statusFilter === pill.id;
+                  const count = statusCounts[pill.id] ?? 0;
+                  return (
+                    <button
+                      key={pill.id}
+                      type="button"
+                      onClick={() => setStatusFilter(pill.id)}
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] border transition-colors cursor-pointer ${
+                        isActive
+                          ? 'bg-neutral-100 text-black border-black font-semibold'
+                          : 'bg-white text-neutral-700 border-black/15 hover:border-black hover:text-black'
+                      }`}
+                    >
+                      <span>{pill.label}</span>
+                      <span className={`text-[10px] tabular-nums ${isActive ? 'text-black font-bold' : 'text-neutral-400'}`}>
+                        {count}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
 
-            {deleteError && (
-              <div className="p-2.5 rounded-lg bg-neutral-100 border border-neutral-200 text-neutral-950 text-xs font-medium">
-                {deleteError}
+              {/* Row 2: Search by shop..., All states, Latest click */}
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search by shop..."
+                  aria-label="Search by shop"
+                  className="flex-1 min-w-0 px-3 py-1.5 rounded-lg border border-black/15 hover:border-black/40 focus:border-black bg-white text-xs text-black placeholder:text-neutral-400 focus:outline-none transition-colors"
+                />
+                <select
+                  value={stateFilter}
+                  onChange={(e) => setStateFilter(e.target.value)}
+                  aria-label="Filter by state"
+                  className="shrink-0 px-2.5 py-1.5 rounded-lg border border-black/15 hover:border-black/40 focus:border-black bg-white text-xs font-medium text-black focus:outline-none transition-colors cursor-pointer"
+                >
+                  <option value="all">All states</option>
+                  {summary.availableStates.map((st) => (
+                    <option key={st} value={st}>
+                      {st}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value as SortOption)}
+                  aria-label="Sort shops"
+                  className="shrink-0 px-2.5 py-1.5 rounded-lg border border-black/15 hover:border-black/40 focus:border-black bg-white text-xs font-medium text-black focus:outline-none transition-colors cursor-pointer"
+                >
+                  <option value="latest">Latest click</option>
+                  <option value="most_activity">Most clicks</option>
+                  <option value="most_bills">Most orders</option>
+                  <option value="quietest">Quietest first</option>
+                </select>
+              </div>
+            </div>
+
+            {/* Clean Divider-Separated Shops List inside the Same Container */}
+            <div>
+              {filteredShops.length === 0 ? (
+                <div className="py-14 px-4 text-center">
+                  <p className="text-xs font-medium text-neutral-700">No shops match the selected filter</p>
+                  <p className="text-[11px] text-neutral-400 mt-1">
+                    Try clearing search or switching to All.
+                  </p>
+                </div>
+              ) : (
+                <div className="max-h-[640px] overflow-y-auto divide-y divide-neutral-200">
+                  {filteredShops.map((p) => {
+                    const isSelected = activeShopProfile?.shopId === p.shopId;
+                    return (
+                      <button
+                        key={p.shopId}
+                        type="button"
+                        onClick={() => setSelectedShopId(p.shopId)}
+                        className={`w-full text-left px-4 py-3.5 transition-colors border-l-[3px] cursor-pointer ${
+                          isSelected
+                            ? 'bg-neutral-50 border-l-black'
+                            : 'bg-white hover:bg-neutral-50/70 border-l-transparent'
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="flex items-center gap-3 min-w-0">
+                            <span className="w-9 h-9 rounded-full border border-neutral-300 bg-white flex items-center justify-center text-xs font-semibold text-neutral-800 shrink-0">
+                              {p.initial}
+                            </span>
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1.5 min-w-0">
+                                <span className="text-xs font-semibold truncate text-black">
+                                  {p.shopName}
+                                </span>
+                                <SubscriptionStatusIcon state={p.subState} size="xs" />
+                              </div>
+                              <div className="text-[11px] truncate mt-0.5 text-neutral-500">
+                                {p.city} · {p.lastActiveLabel}
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="text-right shrink-0">
+                            <div className="text-xs font-semibold tabular-nums text-black">
+                              {p.totalInteractions.toLocaleString('en-IN')}{' '}
+                              <span className="text-[10px] font-normal text-neutral-400">clicks</span>
+                            </div>
+                            <div className="text-[9px] font-semibold uppercase tracking-wider mt-0.5 text-neutral-400">
+                              {p.statusLabel}
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* 4-segment horizontal breadth bar */}
+                        <div className="mt-3 grid grid-cols-4 gap-1.5">
+                          {[0, 1, 2, 3].map((segIdx) => (
+                            <span
+                              key={segIdx}
+                              className={`h-[2.5px] rounded-full transition-colors ${
+                                segIdx < p.progressSegments ? 'bg-black' : 'bg-neutral-200'
+                              }`}
+                            />
+                          ))}
+                        </div>
+
+                        {(featureFilter === 'thermal_printer' || featureFilter === 'gst_billing') && (
+                          <div className="mt-2 flex flex-wrap gap-1.5">
+                            {p.printerEnabled && (
+                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-black/15 bg-white text-[10px] font-medium text-neutral-800">
+                                <Printer className="w-2.5 h-2.5" /> Printer Ready
+                              </span>
+                            )}
+                            {p.gstEnabled && (
+                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-black/15 bg-white text-[10px] font-medium text-neutral-800">
+                                GST Enabled
+                              </span>
+                            )}
+                          </div>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* RIGHT COLUMN: Top-Aligned Shop Detail Card */}
+          <div className="lg:col-span-7">
+            {activeShopProfile ? (
+              <div className="rounded-xl border border-black/15 hover:border-black transition-colors bg-white p-6 space-y-5">
+                {/* 1. Shop Profile Header */}
+                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 pb-4 border-b border-neutral-100">
+                  <div className="flex items-start gap-3.5 min-w-0">
+                    <span className="w-11 h-11 rounded-full border border-neutral-300 bg-white flex items-center justify-center text-sm font-semibold text-neutral-800 shrink-0 mt-0.5">
+                      {activeShopProfile.initial}
+                    </span>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <button
+                          type="button"
+                          onClick={() => onOpenShopDrawer(activeShopProfile.shop)}
+                          className="text-xl font-bold tracking-tight text-black uppercase truncate underline decoration-black/40 underline-offset-4 hover:decoration-black transition-colors cursor-pointer text-left"
+                        >
+                          {activeShopProfile.shopName}
+                        </button>
+                        <SubscriptionStatusIcon state={activeShopProfile.subState} size="md" />
+                      </div>
+                      <p className="text-xs text-neutral-500 mt-0.5 mb-0">
+                        {activeShopProfile.ownerName} · {activeShopProfile.phone} · {activeShopProfile.city}, {activeShopProfile.state}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="sm:text-right shrink-0 space-y-1">
+                    <div className="flex sm:justify-end items-center gap-2">
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border border-neutral-300 text-[10px] font-semibold uppercase tracking-wider text-black">
+                        <span className="w-1.5 h-1.5 rounded-full bg-black" />
+                        {activeShopProfile.statusLabel}
+                      </span>
+                    </div>
+                    <div className="text-[11px] text-neutral-400">
+                      Joined {formatDateShort(activeShopProfile.joinedAt)} · {activeShopProfile.lastActiveLabel}
+                    </div>
+                  </div>
+                </div>
+
+                {/* 2. Shop KPI Strip — All 6 in One Row */}
+                <div className="rounded-xl border border-neutral-200 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 divide-y sm:divide-y-0 divide-x divide-neutral-200 overflow-hidden">
+                  <div className="px-3 py-3.5 border-neutral-200">
+                    <div className="text-xl font-bold tracking-tight text-black tabular-nums">
+                      {activeShopProfile.totalInteractions.toLocaleString('en-IN')}
+                    </div>
+                    <div className="text-[10px] font-semibold uppercase tracking-[0.06em] text-neutral-400 mt-1">CLICKS</div>
+                  </div>
+                  <div className="px-3 py-3.5 border-neutral-200">
+                    <div className="text-xl font-bold tracking-tight text-black tabular-nums">
+                      {activeShopProfile.billsCount.toLocaleString('en-IN')}
+                    </div>
+                    <div className="text-[10px] font-semibold uppercase tracking-[0.06em] text-neutral-400 mt-1">ORDERS</div>
+                  </div>
+                  <div className="px-3 py-3.5 border-neutral-200">
+                    <div className="text-xl font-bold tracking-tight text-black tabular-nums">
+                      {activeShopProfile.areasUsed}{' '}
+                      <span className="text-xs font-medium text-neutral-400">/ {activeShopProfile.totalAreas}</span>
+                    </div>
+                    <div className="text-[10px] font-semibold uppercase tracking-[0.06em] text-neutral-400 mt-1">AREAS USED</div>
+                  </div>
+                  <div className="px-3 py-3.5 border-neutral-200">
+                    <div className="text-xl font-bold tracking-tight text-black tabular-nums">
+                      {activeShopProfile.featuresTried}{' '}
+                      <span className="text-xs font-medium text-neutral-400">/ {activeShopProfile.totalFeatures}</span>
+                    </div>
+                    <div className="text-[10px] font-semibold uppercase tracking-[0.06em] text-neutral-400 mt-1">FEATURES</div>
+                  </div>
+                  <div className="px-3 py-3.5 border-neutral-200">
+                    <div className="text-xl font-bold tracking-tight text-black tabular-nums">
+                      {activeShopProfile.extraStaffCount.toLocaleString('en-IN')}
+                    </div>
+                    <div className="text-[10px] font-semibold uppercase tracking-[0.06em] text-neutral-400 mt-1">STAFF</div>
+                  </div>
+                  <div className="px-3 py-3.5 border-neutral-200">
+                    <div className="text-xl font-bold tracking-tight text-black tabular-nums truncate">
+                      {activeShopProfile.printerEnabled ? 'Yes' : 'No'}
+                    </div>
+                    <div className="text-[10px] font-semibold uppercase tracking-[0.06em] text-neutral-400 mt-1">PRINTER</div>
+                  </div>
+                </div>
+
+                {/* 3. Order Flow Stepper */}
+                <div className="pt-1">
+                  <div className="text-[10px] font-semibold uppercase tracking-[0.08em] text-neutral-400 mb-3.5">
+                    ORDER FLOW
+                  </div>
+                  <div className="relative grid grid-cols-4 gap-2">
+                    <div className="absolute top-3.5 left-[12%] right-[12%] h-px bg-neutral-200 z-0" />
+                    {activeShopProfile.flowSteps.map((step) => (
+                      <div key={step.label} className="relative z-10 flex flex-col items-center text-center">
+                        <span
+                          className={`w-7 h-7 rounded-full flex items-center justify-center border transition-colors ${
+                            step.completed
+                              ? 'bg-black border-black text-white'
+                              : 'bg-white border-neutral-300 text-neutral-300'
+                          }`}
+                        >
+                          <Check className="w-3.5 h-3.5" strokeWidth={2.5} />
+                        </span>
+                        <span className="text-xs font-medium text-black mt-2">{step.label}</span>
+                        <span className="text-[11px] text-neutral-400 tabular-nums">
+                          {step.count} {step.unit}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* 4. Dual Monochrome Horizontal Bars: WHERE THEY SPEND TIME & TOP ACTIONS */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-4 border-t border-neutral-100">
+                  <div>
+                    <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-[0.08em] text-neutral-400 mb-3">
+                      <span>WHERE THEY SPEND TIME</span>
+                      <span>CLICKS</span>
+                    </div>
+                    <div className="space-y-2.5">
+                      {activeShopProfile.whereTheySpendTime.map((item) => {
+                        const pct = item.count > 0 ? Math.max(6, Math.round((item.count / maxSpendTime) * 100)) : 0;
+                        return (
+                          <div key={item.label} className="flex items-center gap-3 text-xs">
+                            <span className="w-28 text-neutral-700 truncate shrink-0">{item.label}</span>
+                            <div className="flex-1 h-1.5 bg-neutral-200 rounded-full overflow-hidden">
+                              <div className="h-full bg-black rounded-full transition-all" style={{ width: `${pct}%` }} />
+                            </div>
+                            <span className="w-9 text-right text-neutral-500 tabular-nums shrink-0">
+                              {item.count.toLocaleString('en-IN')}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-[0.08em] text-neutral-400 mb-3">
+                      <span>TOP ACTIONS</span>
+                      <span>CLICKS</span>
+                    </div>
+                    <div className="space-y-2.5">
+                      {activeShopProfile.topActions.map((item) => {
+                        const pct = item.count > 0 ? Math.max(6, Math.round((item.count / maxTopAction) * 100)) : 0;
+                        return (
+                          <div key={item.label} className="flex items-center gap-3 text-xs">
+                            <span className="w-28 text-neutral-700 truncate shrink-0">{item.label}</span>
+                            <div className="flex-1 h-1.5 bg-neutral-200 rounded-full overflow-hidden">
+                              <div className="h-full bg-black rounded-full transition-all" style={{ width: `${pct}%` }} />
+                            </div>
+                            <span className="w-9 text-right text-neutral-500 tabular-nums shrink-0">
+                              {item.count.toLocaleString('en-IN')}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+
+                {/* 5. Clean Section Usage Matrix (Used vs Not Used at a Glance) */}
+                {(() => {
+                  const s = activeShopProfile.sectionUsage;
+                  const sections = [
+                    { label: 'POS Bills', count: s.billsCount },
+                    { label: 'Payments', count: s.paymentsCount },
+                    { label: 'Menu Items', count: s.menuItemsCount },
+                    { label: 'Categories', count: s.categoriesCount },
+                    { label: 'Customers', count: s.customersCount },
+                    { label: 'Vendors', count: s.vendorsCount },
+                    { label: 'Expenses', count: s.expensesCount },
+                    { label: 'Cash Register', count: s.cashSessionsCount },
+                    { label: 'Pending Dues', count: s.pendingDuesCount },
+                    { label: 'Thermal Printer', count: s.printerConfigured },
+                    { label: 'GST Setup', count: s.gstConfigured },
+                    { label: 'Tables', count: s.tableConfigured },
+                  ];
+                  const usedCount = sections.filter((sec) => sec.count > 0).length;
+                  return (
+                    <div className="pt-4 border-t border-neutral-100 space-y-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="text-[10px] font-semibold uppercase tracking-[0.08em] text-neutral-400">
+                          APP SECTION USAGE
+                        </div>
+                        <span className="text-[11px] font-medium tabular-nums text-neutral-500">
+                          <span className="font-semibold text-black">{usedCount}</span> / {sections.length} used
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
+                        {sections.map((sec) => {
+                          const used = sec.count > 0;
+                          return (
+                            <div
+                              key={sec.label}
+                              className={`flex items-center justify-between gap-2 rounded-lg border px-3 py-2.5 transition-colors ${
+                                used
+                                  ? 'bg-white border-black/25 hover:border-black'
+                                  : 'bg-neutral-50/60 border-neutral-200/80'
+                              }`}
+                            >
+                              <div className="flex items-center gap-2 min-w-0">
+                                <span
+                                  className={`w-4 h-4 rounded-full flex items-center justify-center shrink-0 border ${
+                                    used
+                                      ? 'bg-black border-black text-white'
+                                      : 'bg-white border-neutral-300'
+                                  }`}
+                                >
+                                  {used && <Check className="w-2.5 h-2.5" strokeWidth={3} />}
+                                </span>
+                                <div className="min-w-0">
+                                  <div
+                                    className={`text-xs truncate leading-tight ${
+                                      used ? 'font-semibold text-black' : 'font-medium text-neutral-400'
+                                    }`}
+                                  >
+                                    {sec.label}
+                                  </div>
+                                  <div className="text-[9.5px] leading-tight mt-0.5 text-neutral-400">
+                                    {used ? 'Used' : 'Not used'}
+                                  </div>
+                                </div>
+                              </div>
+                              <span
+                                className={`text-xs font-bold tabular-nums shrink-0 ${
+                                  used ? 'text-black' : 'text-neutral-300'
+                                }`}
+                              >
+                                {sec.count.toLocaleString('en-IN')}
+                              </span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })()}
+              </div>
+            ) : (
+              <div className="rounded-xl border border-neutral-200 bg-white p-12 text-center">
+                <p className="text-sm font-medium text-neutral-700">Select a shop from the left list</p>
+                <p className="text-xs text-neutral-400 mt-1">
+                  Detailed workflow adoption, bills, and module usage will appear here.
+                </p>
               </div>
             )}
-
-            <div className="pt-2 flex items-center justify-end gap-2">
-              <button
-                type="button"
-                disabled={isDeletingShop}
-                onClick={() => {
-                  setDeleteModalShop(null);
-                  setDeleteError(null);
-                }}
-                className="px-4 py-2 rounded-lg border border-neutral-200 bg-white text-neutral-700 text-xs font-semibold cursor-pointer disabled:opacity-50"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                disabled={isDeletingShop}
-                onClick={handleConfirmDeleteShop}
-                className="px-4 py-2 rounded-lg bg-neutral-950 hover:bg-neutral-950 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
-              >
-                {isDeletingShop ? 'Deleting...' : 'Confirm Delete'}
-              </button>
-            </div>
           </div>
-        </div>
+        </section>
       )}
     </div>
   );

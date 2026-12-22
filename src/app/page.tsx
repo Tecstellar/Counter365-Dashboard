@@ -775,6 +775,8 @@ function MainDashboardContent() {
                 <DailyBillsView
                   bills={productionBills}
                   shops={productionShops}
+                  profiles={productionProfiles}
+                  shopMembers={productionShopMembers}
                   payments={productionPayments}
                   customers={productionCustomers}
                   subscriptions={productionSubscriptions}
@@ -818,7 +820,9 @@ function MainDashboardContent() {
                   customers={productionCustomers}
                   profiles={productionProfiles}
                   shopMembers={productionShopMembers}
+                  staff={productionStaff}
                   period="Month"
+                  loading={loading || isRefreshing}
                   testAccountIds={testAccountIds}
                   testPhoneNumbers={testPhoneSet}
                   onOpenShopDrawer={(shop) => setPopupShopDetail(shop)}

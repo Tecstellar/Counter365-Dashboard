@@ -2,26 +2,22 @@
 
 import React, { useState, useMemo, useEffect } from 'react';
 import { Shop, Profile, ShopMember, Subscription, Bill, AccountDeletion, TelemetryRecord } from '../../types/database';
-import { formatINR } from '../../lib/adminData';
 import {
   RotateCw,
-  X,
   Store,
   Download,
-  MapPin,
-  Phone,
-  Receipt,
-  Users,
 } from 'lucide-react';
 import {
   getShopSubscriptionState,
   resolveShopOwnerName,
   SubscriptionBadgeState,
 } from '../../utils/subscriptionStatus';
+import { SubscriptionStatusIcon } from '../common/SubscriptionStatusIcon';
 import {
-  SubscriptionStatusIcon,
-  SubscriptionBadgeLegend,
-} from '../common/SubscriptionStatusIcon';
+  fetchDeviceMetaByShop,
+  formatIstDateTime,
+  ShopDeviceMeta,
+} from '../../utils/shopDeviceMeta';
 import { SortableTh } from '../common/SortableTh';
 import { nextSortState, sortByAccessors, TableSortState } from '../../utils/tableSort';
 import { Button } from 'antd';
@@ -44,12 +40,15 @@ export interface SalonItem {
   name: string;
   phone: string;
   city: string;
+  state: string;
+  language: string;
   ownerName: string;
   ordersCount: number;
   revenue: number;
   isActive: boolean;
   subscriptionState: SubscriptionBadgeState;
   registeredAt: string;
+  registeredIst: string;
 }
 
 interface DailyMetricRow {
@@ -105,6 +104,17 @@ export function DailyUserMetricsView({
     count: number;
     salons: SalonItem[];
   } | null>(null);
+  const [deviceMetaByShop, setDeviceMetaByShop] = useState<Map<string, ShopDeviceMeta>>(() => new Map());
+
+  useEffect(() => {
+    let mounted = true;
+    fetchDeviceMetaByShop().then((map) => {
+      if (mounted) setDeviceMetaByShop(map);
+    });
+    return () => {
+      mounted = false;
+    };
+  }, [shops.length]);
 
   // Close modal on Escape key
   useEffect(() => {
@@ -177,7 +187,9 @@ export function DailyUserMetricsView({
         id: s.id,
         name: s.name,
         phone: s.phone || '—',
-        city: s.city || 'Tamil Nadu',
+        city: s.city || '—',
+        state: s.state || '—',
+        language: (s as any).language || '—',
         ownerName: resolveShopOwnerName(s, profiles, shopMembers, bills),
         ordersCount: count,
         revenue,
@@ -186,6 +198,7 @@ export function DailyUserMetricsView({
         registeredAt: s.created_at
           ? new Date(s.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
           : '—',
+        registeredIst: formatIstDateTime(s.created_at),
       };
     };
 
@@ -399,7 +412,9 @@ export function DailyUserMetricsView({
         id: s.id,
         name: s.name,
         phone: s.phone || '—',
-        city: s.city || 'Tamil Nadu',
+        city: s.city || '—',
+        state: s.state || '—',
+        language: (s as any).language || '—',
         ownerName: resolveShopOwnerName(s, profiles, shopMembers, bills),
         ordersCount: shopBills.length,
         revenue: rev,
@@ -408,6 +423,7 @@ export function DailyUserMetricsView({
         registeredAt: s.created_at
           ? new Date(s.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
           : '—',
+        registeredIst: formatIstDateTime(s.created_at),
       };
     };
 
@@ -968,48 +984,40 @@ export function DailyUserMetricsView({
         </div>
       </div>
 
-      {/* 4. Interactive Drilldown Modal when touching or clicking any metric */}
+      {/* 4. Interactive Drilldown Modal matching Image 1 UI in Monochrome B&W */}
       {selectedDrilldown && (
         <div
           onClick={() => setSelectedDrilldown(null)}
-          className="fixed inset-0 bg-black/60 flex items-center justify-center z-[100] p-4 backdrop-blur-xs animate-in fade-in duration-150"
+          className="fixed inset-0 bg-black/50 flex items-center justify-center z-[100] p-4 backdrop-blur-xs animate-in fade-in duration-150"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bg-white rounded-2xl border border-neutral-200 shadow-2xl w-full max-w-xl overflow-hidden animate-in zoom-in-95 duration-150"
+            className="bg-white rounded-2xl border border-neutral-200 shadow-2xl w-full max-w-5xl max-h-[85vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-150"
           >
             {/* Modal Header */}
-            <div className="p-4 px-5 border-b border-neutral-100 flex items-center justify-between bg-neutral-50/70 gap-3">
+            <div className="px-6 py-4 border-b border-neutral-100 flex items-start justify-between gap-4 bg-white">
               <div className="min-w-0">
-                <span className="text-[11px] font-mono font-bold uppercase text-[#0A0A0A]">
-                  {selectedDrilldown.dateFormatted}
-                </span>
-                <h4 className="text-base font-bold text-neutral-900 m-0">
-                  {selectedDrilldown.metricLabel} ({selectedDrilldown.count})
+                <h4 className="text-[17px] font-bold text-[#0A0A0A] m-0 tracking-tight">
+                  {selectedDrilldown.metricLabel} — {selectedDrilldown.dateFormatted}
                 </h4>
+                <p className="text-xs text-neutral-500 mt-0.5 m-0">
+                  {selectedDrilldown.salons.length} shop{selectedDrilldown.salons.length === 1 ? '' : 's'}
+                </p>
               </div>
               <button
                 type="button"
                 onClick={() => setSelectedDrilldown(null)}
-                className="p-1.5 rounded-lg text-neutral-400 hover:text-neutral-700 hover:bg-neutral-100 transition-colors cursor-pointer shrink-0"
+                className="px-3.5 py-1.5 rounded-lg border border-neutral-200 bg-white text-xs font-semibold text-neutral-800 hover:bg-neutral-50 hover:border-neutral-300 transition-colors cursor-pointer shrink-0"
                 title="Close modal (Esc)"
               >
-                <X className="w-5 h-5" />
+                Close
               </button>
             </div>
 
-            {/* Subscription Status Key */}
-            <div className="px-5 py-2 border-b border-neutral-100 bg-white flex items-center justify-between flex-wrap gap-2">
-              <span className="text-[11px] font-mono uppercase tracking-wider text-neutral-400 font-semibold">
-                Subscription Legend
-              </span>
-              <SubscriptionBadgeLegend />
-            </div>
-
-            {/* Modal Content: 100% Real Shops from Database */}
-            <div className="p-5 max-h-[420px] overflow-y-auto space-y-3">
+            {/* Modal Table Content: 100% Real Shops from Supabase */}
+            <div className="flex-1 overflow-auto bg-white">
               {selectedDrilldown.salons.length === 0 ? (
-                <div className="text-center py-12 text-neutral-400 text-xs space-y-2">
+                <div className="text-center py-14 text-neutral-400 text-xs space-y-2">
                   <Store className="w-8 h-8 text-neutral-300 mx-auto" />
                   <div>
                     {selectedDrilldown.count === 0
@@ -1018,64 +1026,68 @@ export function DailyUserMetricsView({
                   </div>
                 </div>
               ) : (
-                selectedDrilldown.salons.map((s, i) => (
-                  <div
-                    key={`${s.id}-${i}`}
-                    className="p-4 rounded-xl border border-neutral-200 bg-white hover:border-[#0A0A0A] transition-all shadow-2xs flex items-center justify-between text-xs gap-3"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <div className="font-bold text-neutral-900 truncate flex items-center gap-1.5 text-[13px]">
-                        <Store className="w-4 h-4 text-[#0A0A0A] shrink-0" />
-                        <span className="truncate">{s.name}</span>
-                        <SubscriptionStatusIcon state={s.subscriptionState} size="sm" />
-                      </div>
-                      <div className="text-[11px] text-neutral-500 mt-1 flex items-center gap-2 flex-wrap">
-                        <span className="flex items-center gap-1">
-                          <MapPin className="w-3 h-3 text-neutral-400" />
-                          <span>{s.city}</span>
-                        </span>
-                        <span>&bull;</span>
-                        <span className="inline-flex items-center gap-1">
-                          <span>Owner: <strong className="text-neutral-700">{s.ownerName}</strong></span>
-                          <SubscriptionStatusIcon state={s.subscriptionState} size="xs" />
-                        </span>
-                      </div>
-                    </div>
-                    <div className="text-right shrink-0">
-                      <a
-                        href={`tel:${s.phone}`}
-                        className="font-mono text-[#0A0A0A] hover:underline font-bold text-xs block"
-                        title="Click to call"
-                      >
-                        +91 {s.phone}
-                      </a>
-                      <div className="text-[11px] text-neutral-700 font-medium mt-1">
-                        {s.ordersCount > 0 ? (
-                          <span className="text-black font-bold">
-                            {s.ordersCount} bill{s.ordersCount === 1 ? '' : 's'} &bull; {formatINR(s.revenue)}
-                          </span>
-                        ) : (
-                          <span className="text-neutral-400">Registered {s.registeredAt}</span>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                ))
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead className="sticky top-0 bg-neutral-50/95 backdrop-blur-xs border-b border-neutral-200 z-10">
+                    <tr className="text-[10.5px] font-semibold uppercase tracking-wider text-neutral-500">
+                      <th className="py-3 pl-6 pr-3 whitespace-nowrap">BUSINESS &amp; USER</th>
+                      <th className="py-3 px-3 whitespace-nowrap">MOBILE</th>
+                      <th className="py-3 px-3 whitespace-nowrap">CITY</th>
+                      <th className="py-3 px-3 whitespace-nowrap">STATE</th>
+                      <th className="py-3 px-3 whitespace-nowrap">VERSION</th>
+                      <th className="py-3 px-3 whitespace-nowrap">LANGUAGE</th>
+                      <th className="py-3 pl-3 pr-6 whitespace-nowrap">REGISTERED (IST)</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-neutral-100">
+                    {selectedDrilldown.salons.map((s, i) => {
+                      const versionLabel = deviceMetaByShop.get(s.id)?.versionLabel || '—';
+                      return (
+                        <tr key={`${s.id}-${i}`} className="hover:bg-neutral-50/70 transition-colors">
+                          <td className="py-3 pl-6 pr-3 max-w-[240px]">
+                            <div className="flex items-center gap-1.5 min-w-0">
+                              <SubscriptionStatusIcon state={s.subscriptionState} size="xs" />
+                              <span className="font-semibold text-[#0A0A0A] truncate">
+                                {s.name}
+                              </span>
+                            </div>
+                            <div className="text-[11px] text-neutral-500 truncate mt-0.5">
+                              {s.ownerName && s.ownerName !== '—' ? s.ownerName : s.name}
+                            </div>
+                          </td>
+                          <td className="py-3 px-3 whitespace-nowrap tabular-nums text-neutral-700">
+                            {s.phone && s.phone !== '—' ? (
+                              <a
+                                href={`tel:${s.phone}`}
+                                className="hover:text-[#0A0A0A] hover:underline"
+                                title="Click to call"
+                              >
+                                {s.phone}
+                              </a>
+                            ) : (
+                              '—'
+                            )}
+                          </td>
+                          <td className="py-3 px-3 text-neutral-700 max-w-[140px] truncate" title={s.city}>
+                            {s.city}
+                          </td>
+                          <td className="py-3 px-3 text-neutral-700 whitespace-nowrap">
+                            {s.state}
+                          </td>
+                          <td className="py-3 px-3 text-neutral-700 whitespace-nowrap tabular-nums">
+                            {versionLabel}
+                          </td>
+                          <td className="py-3 px-3 text-neutral-500 whitespace-nowrap">
+                            {s.language}
+                          </td>
+                          <td className="py-3 pl-3 pr-6 text-neutral-600 whitespace-nowrap tabular-nums">
+                            {s.registeredIst}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
               )}
-            </div>
-
-            {/* Modal Footer */}
-            <div className="p-3.5 px-5 bg-neutral-50 border-t border-neutral-100 flex items-center justify-between">
-              <span className="text-[11px] text-neutral-400 font-mono">
-                {selectedDrilldown.salons.length} shop{selectedDrilldown.salons.length === 1 ? '' : 's'} listed
-              </span>
-              <button
-                type="button"
-                onClick={() => setSelectedDrilldown(null)}
-                className="px-4 py-2 rounded-xl bg-[#0A0A0A] hover:bg-[#262626] text-white text-xs font-bold transition-colors cursor-pointer shadow-xs"
-              >
-                Close
-              </button>
             </div>
           </div>
         </div>

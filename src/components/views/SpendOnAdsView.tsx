@@ -19,6 +19,7 @@ import { isShopTestAccount } from '../../services/testAccountsService';
 import { resolveShopOwnerName } from '../../utils/subscriptionStatus';
 import { SortableTh } from '../common/SortableTh';
 import { nextSortState, sortByAccessors, TableSortState } from '../../utils/tableSort';
+import { InlineAdSpendCell } from '../common/InlineAdSpendCell';
 import { Button } from 'antd';
 
 interface SpendOnAdsViewProps {
@@ -109,23 +110,22 @@ export function SpendOnAdsView({
   const [appliedToDate, setAppliedToDate] = useState<string>('');
   const [tableSort, setTableSort] = useState<TableSortState<string>>({ key: 'date', dir: 'desc' });
 
-  // Inline row editing drafts & active saving state
-  const [rowDrafts, setRowDrafts] = useState<Record<string, string>>({});
+  // Active saving state for inline row edits
   const [savingDateKey, setSavingDateKey] = useState<string | null>(null);
 
-  const loadSpendEntries = useCallback(async () => {
-    setLoading(true);
+  const loadSpendEntries = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const list = await fetchAdSpendEntries();
       setEntries(list);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
     loadSpendEntries();
-    const onUpdate = () => loadSpendEntries();
+    const onUpdate = () => loadSpendEntries(true);
     window.addEventListener('counterpro_ad_spend_updated', onUpdate);
     return () => window.removeEventListener('counterpro_ad_spend_updated', onUpdate);
   }, [loadSpendEntries]);
@@ -281,9 +281,7 @@ export function SpendOnAdsView({
       };
       const saved = entryByDate.get(dk);
       const savedAmount = saved ? Number(saved.total_amount || 0) : 0;
-      const draftStr = rowDrafts[dk];
-      const effectiveAmount =
-        draftStr !== undefined ? Math.max(0, Number(draftStr) || 0) : savedAmount;
+      const effectiveAmount = savedAmount;
 
       return {
         date: dk,
@@ -294,12 +292,6 @@ export function SpendOnAdsView({
         andhraTelangana: counts.andhra_telangana,
         others: counts.others,
         savedAmount,
-        draftValue:
-          draftStr !== undefined
-            ? draftStr
-            : savedAmount > 0
-            ? String(savedAmount)
-            : '',
         effectiveAmount,
         cprFormatted: formatCprNumber(effectiveAmount, counts.total),
         hasSavedRecord: savedAmount > 0,
@@ -323,7 +315,6 @@ export function SpendOnAdsView({
     entries,
     matchesActiveDateFilter,
     entryByDate,
-    rowDrafts,
     tableSort,
   ]);
 
@@ -396,23 +387,15 @@ export function SpendOnAdsView({
     setAppliedToDate(pendingToDate);
   };
 
-  // Commit inline row spend change on Enter or blur
-  const commitRowSpend = async (dateKey: string) => {
-    if (!(dateKey in rowDrafts)) return;
+  // Save row spend amount explicitly when user clicks the Tick button
+  const handleSaveRowSpend = async (dateKey: string, rawNextAmount: number) => {
     if (savingDateKey === dateKey) return;
 
-    const rawDraft = (rowDrafts[dateKey] ?? '').trim();
     const saved = entryByDate.get(dateKey);
     const prevAmount = saved ? Number(saved.total_amount || 0) : 0;
-    const nextAmount = rawDraft === '' ? 0 : Math.max(0, Number(rawDraft) || 0);
+    const nextAmount = Math.max(0, Number(rawNextAmount) || 0);
 
-    // No net change -> just clean draft if equal
     if (Math.abs(nextAmount - prevAmount) < 0.001) {
-      setRowDrafts((prev) => {
-        const copy = { ...prev };
-        delete copy[dateKey];
-        return copy;
-      });
       return;
     }
 
@@ -442,12 +425,7 @@ export function SpendOnAdsView({
         }
       }
 
-      setRowDrafts((prev) => {
-        const copy = { ...prev };
-        delete copy[dateKey];
-        return copy;
-      });
-      await loadSpendEntries();
+      await loadSpendEntries(true);
     } finally {
       setSavingDateKey(null);
     }
@@ -714,7 +692,7 @@ export function SpendOnAdsView({
             <Button
               size="small"
               icon={<RefreshCw className={`w-3.5 h-3.5 text-[#0A0A0A] ${loading ? 'animate-spin' : ''}`} />}
-              onClick={loadSpendEntries}
+              onClick={() => loadSpendEntries()}
             >
               Refresh
             </Button>
@@ -791,33 +769,13 @@ export function SpendOnAdsView({
                         {row.totalUsers}
                       </td>
 
-                      {/* 3. AMOUNT SPENT (₹) inline input with Enter / Blur save */}
+                      {/* 3. AMOUNT SPENT (₹): Button -> Input + Tick save + always-visible Edit button */}
                       <td className="py-2.5 px-4 whitespace-nowrap">
-                        <input
-                          type="number"
-                          min="0"
-                          step="any"
-                          aria-busy={isSaving}
-                          placeholder="Enter amount"
-                          value={row.draftValue}
-                          onChange={(e) =>
-                            setRowDrafts((prev) => ({
-                              ...prev,
-                              [row.date]: e.target.value,
-                            }))
-                          }
-                          onBlur={() => commitRowSpend(row.date)}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter') {
-                              e.preventDefault();
-                              (e.currentTarget as HTMLInputElement).blur();
-                            }
-                          }}
-                          className={`w-36 px-3 py-1.5 text-xs rounded-lg border tabular-nums transition-colors focus:outline-none ${
-                            isSaving
-                              ? 'border-[#0A0A0A] bg-[#F4F4F5]/40 text-neutral-900'
-                              : 'border-neutral-200 bg-white text-neutral-900 placeholder:text-neutral-400 focus:border-[#0A0A0A]'
-                          }`}
+                        <InlineAdSpendCell
+                          dateKey={row.date}
+                          amount={row.savedAmount}
+                          isSaving={isSaving}
+                          onSave={handleSaveRowSpend}
                         />
                       </td>
 
