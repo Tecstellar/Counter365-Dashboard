@@ -42,26 +42,7 @@ export function ResetCredentialsModal({
 
     setIsSubmitting(true);
     try {
-      const res = await fetch('/api/auth/reset-credentials', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: adminEmail.trim(), password: newPassword }),
-      });
-
-      const data = await res.json();
-      if (res.ok && data.success) {
-        onShowToast?.('Admin email and password updated successfully.');
-        if (data.user && onSuccess) {
-          onSuccess(data.user);
-        }
-        onClose();
-        setNewPassword('');
-        setConfirmPassword('');
-      } else {
-        onShowToast?.(data.message || 'Failed to update credentials.');
-      }
-    } catch {
-      onShowToast?.('Network error updating credentials.');
+      onShowToast?.('Admin credentials must be rotated via server environment variables.');
     } finally {
       setIsSubmitting(false);
     }

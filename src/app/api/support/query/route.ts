@@ -1,17 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabase } from '../../../../lib/supabase';
 import { readSafeJsonArray, writeSafeJsonArray } from '../../../../lib/safeJsonStore';
+import { getSessionFromRequest } from '../../../../lib/session';
+import { getCorsHeaders } from '../../../../lib/cors';
 
 export const dynamic = 'force-dynamic';
 
 const SUPPORT_QUERIES_FILE = 'support-queries.json';
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-const CORS_HEADERS = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type, Authorization',
-};
 
 function normalizePhone10(phone?: string | null): string {
   if (!phone) return '';
@@ -212,11 +208,16 @@ async function loadMergedTickets() {
   return { tickets: enriched, shops, profiles, members };
 }
 
-export async function OPTIONS() {
-  return new NextResponse(null, { status: 204, headers: CORS_HEADERS });
+export async function OPTIONS(req: NextRequest) {
+  return new NextResponse(null, { status: 204, headers: getCorsHeaders(req) });
 }
 
 export async function GET(req: NextRequest) {
+  const corsHeaders = getCorsHeaders(req);
+  const session = await getSessionFromRequest(req);
+  if (!session) {
+    return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401, headers: corsHeaders });
+  }
   try {
     const { searchParams } = new URL(req.url);
     const phoneParam = normalizePhone10(searchParams.get('phone'));
@@ -241,18 +242,23 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json(
       { success: true, count: filtered.length, tickets: filtered },
-      { headers: CORS_HEADERS }
+      { headers: corsHeaders }
     );
   } catch (err: any) {
     console.error('GET /api/support/query error:', err);
     return NextResponse.json(
       { success: false, error: err.message || 'Failed to load support queries' },
-      { status: 500, headers: CORS_HEADERS }
+      { status: 500, headers: corsHeaders }
     );
   }
 }
 
 export async function POST(req: NextRequest) {
+  const corsHeaders = getCorsHeaders(req);
+  const session = await getSessionFromRequest(req);
+  if (!session) {
+    return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401, headers: corsHeaders });
+  }
   try {
     const body = await req.json();
     const rawPhone = String(body.phone || body.contact_info || '').trim();
@@ -265,14 +271,14 @@ export async function POST(req: NextRequest) {
     if (!cleanPhone || cleanPhone.length < 10) {
       return NextResponse.json(
         { success: false, error: 'A valid 10-digit phone number is required.' },
-        { status: 400, headers: CORS_HEADERS }
+        { status: 400, headers: corsHeaders }
       );
     }
 
     if (!message) {
       return NextResponse.json(
         { success: false, error: 'Support query message cannot be empty.' },
-        { status: 400, headers: CORS_HEADERS }
+        { status: 400, headers: corsHeaders }
       );
     }
 
@@ -362,18 +368,23 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json(
       { success: true, ticket: enriched },
-      { status: 201, headers: CORS_HEADERS }
+      { status: 201, headers: corsHeaders }
     );
   } catch (err: any) {
     console.error('POST /api/support/query error:', err);
     return NextResponse.json(
       { success: false, error: err.message || 'Failed to submit support query' },
-      { status: 500, headers: CORS_HEADERS }
+      { status: 500, headers: corsHeaders }
     );
   }
 }
 
 export async function PATCH(req: NextRequest) {
+  const corsHeaders = getCorsHeaders(req);
+  const session = await getSessionFromRequest(req);
+  if (!session) {
+    return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401, headers: corsHeaders });
+  }
   try {
     const body = await req.json();
     const ticketId = String(body.ticket_id || body.id || '').trim();
@@ -385,7 +396,7 @@ export async function PATCH(req: NextRequest) {
     if (!ticketId) {
       return NextResponse.json(
         { success: false, error: 'ticket_id is required' },
-        { status: 400, headers: CORS_HEADERS }
+        { status: 400, headers: corsHeaders }
       );
     }
 
@@ -395,7 +406,7 @@ export async function PATCH(req: NextRequest) {
     if (!existing) {
       return NextResponse.json(
         { success: false, error: 'Support ticket not found' },
-        { status: 404, headers: CORS_HEADERS }
+        { status: 404, headers: corsHeaders }
       );
     }
 
@@ -559,25 +570,30 @@ export async function PATCH(req: NextRequest) {
         ticket: { ...existing, status: nextStatus, answers: nextAnswers, updated_at: nowIso },
         notificationResult,
       },
-      { headers: CORS_HEADERS }
+      { headers: corsHeaders }
     );
   } catch (err: any) {
     console.error('PATCH /api/support/query error:', err);
     return NextResponse.json(
       { success: false, error: err.message || 'Failed to update support ticket' },
-      { status: 500, headers: CORS_HEADERS }
+      { status: 500, headers: corsHeaders }
     );
   }
 }
 
 export async function DELETE(req: NextRequest) {
+  const corsHeaders = getCorsHeaders(req);
+  const session = await getSessionFromRequest(req);
+  if (!session) {
+    return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401, headers: corsHeaders });
+  }
   try {
     const { searchParams } = new URL(req.url);
     const id = searchParams.get('id');
     if (!id) {
       return NextResponse.json(
         { success: false, error: 'id query param is required' },
-        { status: 400, headers: CORS_HEADERS }
+        { status: 400, headers: corsHeaders }
       );
     }
 
@@ -596,11 +612,11 @@ export async function DELETE(req: NextRequest) {
       current.filter((r) => r.id !== id)
     );
 
-    return NextResponse.json({ success: true }, { headers: CORS_HEADERS });
+    return NextResponse.json({ success: true }, { headers: corsHeaders });
   } catch (err: any) {
     return NextResponse.json(
       { success: false, error: err.message || 'Delete failed' },
-      { status: 500, headers: CORS_HEADERS }
+      { status: 500, headers: corsHeaders }
     );
   }
 }

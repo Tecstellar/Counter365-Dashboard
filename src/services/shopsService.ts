@@ -463,18 +463,10 @@ export async function createShopAccount(
 export const createSalonAccount = createShopAccount;
 
 export async function resetAccountPassword(
-  email: string
+  _email: string
 ): Promise<{ success: boolean; error: string | null }> {
-  try {
-    const cleanEmail = email.trim().toLowerCase();
-    const res = await fetch('/api/auth/reset-credentials', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: cleanEmail }),
-    });
-    if (res.ok) return { success: true, error: null };
-    return { success: false, error: 'Could not reset credentials' };
-  } catch (err: any) {
-    return { success: false, error: err.message || 'Failed to send password reset request' };
-  }
+  return {
+    success: false,
+    error: 'Credential resets via API are disabled. Update credentials via server environment variables.',
+  };
 }

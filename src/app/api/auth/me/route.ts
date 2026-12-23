@@ -1,22 +1,23 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getAdminCredentials } from '../../../../lib/adminAuthStore';
+import { getSessionFromRequest } from '../../../../lib/session';
 
 export async function GET(req: NextRequest) {
-  const session365 = req.cookies.get('counter365_admin_session');
-  const sessionPro = req.cookies.get('counterpro_admin_session');
-  const session = session365 || sessionPro;
+  const session = await getSessionFromRequest(req);
 
-  if (session && session.value === 'authenticated_admin_session_valid') {
-    const creds = getAdminCredentials();
-    return NextResponse.json({
-      authenticated: true,
-      user: {
-        email: creds.email,
-        role: 'Super Admin',
-        name: creds.name || 'Counter365 Admin',
-      },
-    });
+  if (!session) {
+    return NextResponse.json({ authenticated: false, user: null }, { status: 401 });
   }
 
-  return NextResponse.json({ authenticated: false, user: null }, { status: 200 });
+  return NextResponse.json({
+    authenticated: true,
+    user: {
+      id: session.sub,
+      email: session.email,
+      role: session.role,
+      name: session.name,
+      access_type: session.access_type || 'full',
+      allowed_modules: session.allowed_modules || [],
+      loginAt: new Date(session.iat * 1000).toISOString(),
+    },
+  });
 }

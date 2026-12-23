@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
+import { getSessionFromRequest } from '../../../../lib/session';
 
 export const dynamic = 'force-dynamic';
 
@@ -32,6 +33,10 @@ async function bestEffortDeleteEq(
 }
 
 export async function PATCH(req: NextRequest) {
+  const session = await getSessionFromRequest(req);
+  if (!session) {
+    return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
+  }
   try {
     const supabase = createServerSupabase();
     const body = await req.json();
@@ -141,6 +146,10 @@ export async function PATCH(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
+  const session = await getSessionFromRequest(req);
+  if (!session) {
+    return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
+  }
   try {
     const supabase = createServerSupabase();
     const { searchParams } = new URL(req.url);

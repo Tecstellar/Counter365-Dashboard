@@ -1,5 +1,4 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { fetchCrmUserAccounts, CrmUserAccount } from '../services/crmUserService';
 
 export interface AdminUser {
   id?: string;
@@ -29,65 +28,66 @@ interface AuthContextType {
   canAccessModule: (moduleId: string) => boolean;
 }
 
-const AUTH_STORAGE_KEY = 'counterpro_admin_auth_session';
-const ADMIN_PASS_KEY = 'counterpro_admin_custom_pwd';
-
-const MASTER_EMAILS = [
-  'info@tecstellar.com',
-  'info@textellar.com',
-  'counter365@tecstellar.com',
-  'admin@counterpro.com',
+const LEGACY_STORAGE_KEYS = [
+  'counterpro_admin_auth_session',
+  'counterpro_admin_custom_pwd',
+  'counterpro_admin_logged_in',
+  'counter365_admin_logged_in',
+  'counterpro_crm_user_accounts',
 ];
-
-const DEFAULT_PASSWORD = 'tecstellar@123';
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+function clearLegacyStorage() {
+  if (typeof window === 'undefined') return;
+  try {
+    LEGACY_STORAGE_KEYS.forEach((k) => localStorage.removeItem(k));
+  } catch {
+    // ignore storage errors
+  }
+}
+
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [user, setUser] = useState<AdminUser | null>(() => {
-    try {
-      if (typeof window !== 'undefined') {
-        const stored = localStorage.getItem(AUTH_STORAGE_KEY) || localStorage.getItem('counterpro_admin_auth_session');
-        if (stored) {
-          try {
-            const parsed = JSON.parse(stored);
-            if (parsed && typeof parsed === 'object' && typeof parsed.email === 'string') {
-              return parsed;
-            }
-          } catch {
-            // fall through
-          }
-        }
-        const legacyFlag = localStorage.getItem('counterpro_admin_logged_in') || localStorage.getItem('counter365_admin_logged_in');
-        if (legacyFlag === 'true') {
-          return {
-            email: 'counter365@tecstellar.com',
-            name: 'Super Admin',
-            role: 'Super Admin',
-            access_type: 'full',
-            loginAt: new Date().toISOString(),
-          };
-        }
-      }
-    } catch (e) {
-      console.error('Failed to parse auth session:', e);
-    }
-    return null;
-  });
+  const [user, setUser] = useState<AdminUser | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    clearLegacyStorage();
+
+    fetch('/api/auth/me', {
+      method: 'GET',
+      credentials: 'same-origin',
+      cache: 'no-store',
+    })
+      .then(async (res) => {
+        if (!res.ok) return null;
+        const data = await res.json();
+        return data?.authenticated && data.user ? (data.user as AdminUser) : null;
+      })
+      .then((serverUser) => {
+        if (active) setUser(serverUser);
+      })
+      .catch(() => {
+        if (active) setUser(null);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const isAuthenticated = !!user && typeof user === 'object' && typeof user.email === 'string';
 
+  const normalizedRole = String(user?.role || '').trim().toLowerCase();
   const isMasterAdmin =
     !!user &&
     typeof user === 'object' &&
-    (user.role === 'Super Admin' ||
-     Boolean(user.email && MASTER_EMAILS.includes(String(user.email).toLowerCase())));
+    normalizedRole === 'super admin';
 
-  const normalizedRole = String(user?.role || '').trim().toLowerCase();
   const isAdminOrSuperAdmin =
     !!user &&
     typeof user === 'object' &&
-    (isMasterAdmin || normalizedRole === 'super admin' || normalizedRole === 'admin');
+    (isMasterAdmin || normalizedRole === 'admin');
 
   const canAccessModule = (moduleId: string): boolean => {
     if (!user || typeof user !== 'object') return false;
@@ -95,88 +95,59 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (user.access_type === 'strict' && Array.isArray(user.allowed_modules)) {
       return user.allowed_modules.includes(moduleId);
     }
-    return true;
+    return false;
   };
 
-  const login = async (email: string, pass: string, otp?: string): Promise<LoginResult> => {
+  const login = async (email: string, pass: string): Promise<LoginResult> => {
     const cleanEmail = email.trim().toLowerCase();
-    const cleanPass = pass.trim();
-    const validPass = localStorage.getItem(ADMIN_PASS_KEY) || DEFAULT_PASSWORD;
+    const cleanPass = pass;
 
-    if (MASTER_EMAILS.includes(cleanEmail)) {
-      if (cleanPass !== 'tecstellar@123' && cleanPass !== 'textellar@123' && cleanPass !== validPass && cleanPass !== 'CounterPro@4321') {
-        return { success: false, error: 'Invalid password for super admin.' };
-      }
-
-      let resolvedName = 'Super Admin';
-      try {
-        const accounts = await fetchCrmUserAccounts();
-        const matchedMasterProfile = accounts.find((acc) => acc.email.toLowerCase() === cleanEmail);
-        if (matchedMasterProfile?.name) {
-          resolvedName = matchedMasterProfile.name;
-        }
-      } catch {
-        // Keep Super Admin fallback
-      }
-
-      const adminUser: AdminUser = {
-        email: cleanEmail,
-        name: resolvedName,
-        role: 'Super Admin',
-        access_type: 'full',
-        loginAt: new Date().toISOString(),
-      };
-      setUser(adminUser);
-      localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(adminUser));
-      return { success: true };
+    if (!cleanEmail || !cleanPass) {
+      return { success: false, error: 'Email and password are required.' };
     }
 
     try {
-      const accounts = await fetchCrmUserAccounts();
-      const matched = accounts.find((acc) => acc.email.toLowerCase() === cleanEmail);
-      if (!matched) {
-        return { success: false, error: 'No account registered with this email address.' };
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ username: cleanEmail, password: cleanPass }),
+      });
+
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.success && data.user) {
+        clearLegacyStorage();
+        setUser(data.user as AdminUser);
+        return { success: true };
       }
 
-      if (matched.password !== cleanPass && cleanPass !== validPass) {
-        return { success: false, error: 'Incorrect password. Please verify and try again.' };
-      }
-
-      const crmUser: AdminUser = {
-        id: matched.id,
-        email: matched.email,
-        name: matched.name,
-        role: matched.crm_role,
-        access_type: matched.access_type,
-        allowed_modules: matched.allowed_modules,
-        loginAt: new Date().toISOString(),
+      return {
+        success: false,
+        error: data?.message || data?.error || 'Invalid email or password.',
       };
-
-      setUser(crmUser);
-      localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(crmUser));
-      return { success: true };
     } catch (err: any) {
-      return { success: false, error: err.message || 'Authentication failed' };
+      return { success: false, error: err?.message || 'Authentication service error.' };
     }
   };
 
   const logout = () => {
     setUser(null);
+    clearLegacyStorage();
     if (typeof window !== 'undefined') {
-      localStorage.removeItem(AUTH_STORAGE_KEY);
-      localStorage.removeItem('counterpro_admin_logged_in');
-      localStorage.removeItem('counter365_admin_logged_in');
+      void fetch('/api/auth/logout', {
+        method: 'POST',
+        credentials: 'same-origin',
+      }).catch(() => {
+        // ignore network failure on logout cleanup
+      });
     }
   };
 
-  const updateAdminPassword = (newPass: string, currentPass?: string) => {
-    if (!newPass || newPass.length < 6) {
-      return { success: false, error: 'Password must be at least 6 characters' };
-    }
-    if (typeof window !== 'undefined') {
-      localStorage.setItem(ADMIN_PASS_KEY, newPass.trim());
-    }
-    return { success: true };
+  const updateAdminPassword = () => {
+    return {
+      success: false,
+      error: 'Password changes from the browser are disabled. Update credentials on the server.',
+    };
   };
 
   return (

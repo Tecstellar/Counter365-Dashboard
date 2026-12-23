@@ -1,8 +1,8 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
+import { clearSessionCookie } from '../../../../lib/session';
 
-export async function POST(req: NextRequest) {
+export async function POST() {
   const response = NextResponse.json({ success: true, message: 'Logged out successfully' });
-  response.cookies.delete('counter365_admin_session');
-  response.cookies.delete('counterpro_admin_session');
+  clearSessionCookie(response);
   return response;
 }
