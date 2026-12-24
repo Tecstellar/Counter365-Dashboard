@@ -1,4 +1,8 @@
-import { supabase } from './supabase';
+import {
+  fetchAllPaged,
+  fetchAdminDashboardTotals,
+  AdminDashboardTotals,
+} from './supabase';
 import {
   Shop,
   Profile,
@@ -27,6 +31,7 @@ export interface AdminDataState {
   subscriptions: Subscription[];
   customers: Customer[];
   accountDeletions: AccountDeletion[];
+  serverTotals?: AdminDashboardTotals | null;
   lastFetched: Date;
 }
 
@@ -44,19 +49,21 @@ export async function fetchAdminData(): Promise<AdminDataState> {
     subsRes,
     customersRes,
     deletionsRes,
+    serverTotals,
   ] = await Promise.all([
-    supabase.from('shops').select('*').order('created_at', { ascending: false }),
-    supabase.from('profiles').select('*'),
-    supabase.from('shop_members').select('*'),
-    supabase.from('bills').select('*').order('created_at', { ascending: false }),
-    supabase.from('bill_items').select('*').order('created_at', { ascending: false }),
-    supabase.from('payments').select('*').order('created_at', { ascending: false }),
-    supabase.from('menu_items').select('*'),
-    supabase.from('menu_categories').select('*'),
-    supabase.from('expenses').select('*').order('expense_date', { ascending: false }),
-    supabase.from('subscriptions').select('*'),
-    supabase.from('customers').select('*'),
-    supabase.from('account_deletions').select('*').order('deleted_at', { ascending: false }),
+    fetchAllPaged<Shop>('shops', { orderBy: 'created_at', ascending: false, secondaryOrderBy: 'id' }),
+    fetchAllPaged<Profile>('profiles', { orderBy: 'created_at', ascending: false, secondaryOrderBy: 'id' }),
+    fetchAllPaged<ShopMember>('shop_members', { orderBy: 'created_at', ascending: false, secondaryOrderBy: 'id' }),
+    fetchAllPaged<Bill>('bills', { orderBy: 'created_at', ascending: false, secondaryOrderBy: 'id' }),
+    fetchAllPaged<BillItem>('bill_items', { orderBy: 'created_at', ascending: false, secondaryOrderBy: 'id' }),
+    fetchAllPaged<Payment>('payments', { orderBy: 'created_at', ascending: false, secondaryOrderBy: 'id' }),
+    fetchAllPaged<MenuItem>('menu_items', { orderBy: 'created_at', ascending: false, secondaryOrderBy: 'id' }),
+    fetchAllPaged<MenuCategory>('menu_categories', { orderBy: 'created_at', ascending: false, secondaryOrderBy: 'id' }),
+    fetchAllPaged<Expense>('expenses', { orderBy: 'expense_date', ascending: false, secondaryOrderBy: 'id' }),
+    fetchAllPaged<Subscription>('subscriptions', { orderBy: 'updated_at', ascending: false, secondaryOrderBy: 'id' }),
+    fetchAllPaged<Customer>('customers', { orderBy: 'created_at', ascending: false, secondaryOrderBy: 'id' }),
+    fetchAllPaged<AccountDeletion>('account_deletions', { orderBy: 'deleted_at', ascending: false, secondaryOrderBy: 'id' }),
+    fetchAdminDashboardTotals(),
   ]);
 
   if (shopsRes.error) console.error('Error fetching shops:', shopsRes.error);
@@ -76,6 +83,7 @@ export async function fetchAdminData(): Promise<AdminDataState> {
     subscriptions: subsRes.data || [],
     customers: customersRes.data || [],
     accountDeletions: deletionsRes.data || [],
+    serverTotals,
     lastFetched: new Date(),
   };
 }

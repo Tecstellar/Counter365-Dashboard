@@ -5,12 +5,21 @@ import {
   supabase as libSupabase,
   createServiceSupabase,
   createPublicAnonSupabase,
+  fetchAllPaged,
+  fetchAdminDashboardTotals,
 } from '../lib/supabase';
+export type { AdminDashboardTotals } from '../lib/supabase';
 
 export const SUPABASE_URL = LIB_URL;
 export const SUPABASE_PUBLISHABLE_KEY = LIB_KEY;
 export const supabase = libSupabase;
-export { createClient, createServiceSupabase, createPublicAnonSupabase };
+export {
+  createClient,
+  createServiceSupabase,
+  createPublicAnonSupabase,
+  fetchAllPaged,
+  fetchAdminDashboardTotals,
+};
 
 export async function checkSupabaseConnection(): Promise<{ ok: boolean; latencyMs: number; error?: string }> {
   const start = performance.now();

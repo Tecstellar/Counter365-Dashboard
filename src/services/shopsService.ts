@@ -1,4 +1,4 @@
-import { supabase } from './supabase';
+import { supabase, fetchAllPaged } from './supabase';
 import { membersToStaff } from './usersService';
 import { Shop, Staff, Customer, Service, ServiceCategory, Bill, Payment, ShopSettings, SupportMessage, AccountDeletion, StaffPermissions, DEFAULT_STAFF_PERMISSIONS, StylistPermissions, DEFAULT_STYLIST_PERMISSIONS } from '../types/database';
 
@@ -48,10 +48,10 @@ function isRealShop(shop: Shop): boolean {
 export async function fetchShops(): Promise<{ data: Shop[]; error: string | null }> {
   try {
     const [shopsRes, staffRes, customersRes, billsRes] = await Promise.all([
-      supabase.from('shops').select('*').order('created_at', { ascending: false }),
-      supabase.from('shop_members').select('id, shop_id'),
-      supabase.from('customers').select('id, shop_id'),
-      supabase.from('bills').select('id, shop_id'),
+      fetchAllPaged<any>('shops', { orderBy: 'created_at', ascending: false, secondaryOrderBy: 'id' }),
+      fetchAllPaged<any>('shop_members', { select: 'id, shop_id', secondaryOrderBy: 'id' }),
+      fetchAllPaged<any>('customers', { select: 'id, shop_id', secondaryOrderBy: 'id' }),
+      fetchAllPaged<any>('bills', { select: 'id, shop_id', secondaryOrderBy: 'id' }),
     ]);
 
     if (shopsRes.error) throw shopsRes.error;
