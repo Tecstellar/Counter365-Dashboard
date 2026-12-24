@@ -1,46 +1,106 @@
 import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'crypto';
+import { createServiceSupabase } from '@/lib/supabase';
 
 export const dynamic = 'force-dynamic';
 
 const PAYU_KEY = process.env.PAYU_KEY || 'pb2hmj';
-const PAYU_SALT = process.env.PAYU_SALT || 'LluTPRmL5rsyPyjyqouIotZIR8JbyCWy';
-const PAYU_BASE_URL = 'https://secure.payu.in/_payment';
+const PAYU_SALT = process.env.PAYU_SALT || 'VDuaf8T1VyvlXyrn63BTsIKsJKuCZev7';
+const PAYU_BASE_URL =
+  (process.env.PAYU_ENV || 'PROD').toUpperCase() === 'TEST'
+    ? 'https://test.payu.in/_payment'
+    : 'https://secure.payu.in/_payment';
 
-const PLAN_PRICES: Record<string, { price: number; name: string }> = {
-  '1_month': { price: 588.82, name: '1Month' },
-  '3_months': { price: 3538.82, name: '3Months' },
-  '6_months': { price: 6488.82, name: '6Months' },
-  '1_year': { price: 11798.82, name: '12Months' },
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const PLAN_PRICES: Record<string, { price: number; offerPrice: number; name: string }> = {
+  '1_month': { price: 1178.82, offerPrice: 588.82, name: '1Month' },
+  '3_months': { price: 3538.82, offerPrice: 1768.82, name: '3Months' },
+  '6_months': { price: 6488.82, offerPrice: 3538.82, name: '6Months' },
+  '1_year': { price: 11798.82, offerPrice: 5898.82, name: '12Months' },
 };
 
 function calculateSha512(text: string): string {
   return crypto.createHash('sha512').update(text).digest('hex').toLowerCase();
 }
 
+function escapeHtml(str: string): string {
+  return (str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
 export async function GET(request: NextRequest) {
   const url = new URL(request.url);
-  const planId = url.searchParams.get('planId') || '1_year';
-  const shopId = url.searchParams.get('shopId') || 'shop';
+  const rawPlanId = url.searchParams.get('planId') || url.searchParams.get('plan') || '1_year';
+  const planId = PLAN_PRICES[rawPlanId] ? rawPlanId : '1_year';
+  const shopId = (url.searchParams.get('shopId') || '').trim();
   const shopName = url.searchParams.get('shopName') || 'Counter365';
   const customerPhone = url.searchParams.get('phone') || '9999999999';
   const customerEmail = url.searchParams.get('email') || 'billing@counterpro.app';
-  const customAmount = url.searchParams.get('amount');
+  const offerParam = url.searchParams.get('offer');
 
-  const plan = PLAN_PRICES[planId] || PLAN_PRICES['1_year'];
-  const timestamp = Date.now();
+  if (!shopId || !UUID_REGEX.test(shopId)) {
+    return NextResponse.json(
+      { success: false, error: 'A valid shopId UUID is required.' },
+      { status: 400 }
+    );
+  }
+
+  // Authoritative server-side shop validation & 30-day launch offer check (NEVER trust URL amount!)
+  const supabase = createServiceSupabase();
+  const { data: shopRow, error: shopErr } = await supabase
+    .from('shops')
+    .select('id, name, created_at')
+    .eq('id', shopId)
+    .maybeSingle();
+
+  if (shopErr || !shopRow?.id) {
+    return NextResponse.json(
+      { success: false, error: 'Shop not found.' },
+      { status: 404 }
+    );
+  }
+
+  const plan = PLAN_PRICES[planId];
+  const regMs = shopRow.created_at ? new Date(shopRow.created_at).getTime() : NaN;
+  const isOfferEligible = !isNaN(regMs) && Date.now() < regMs + 30 * 24 * 60 * 60 * 1000;
+  const useOffer = isOfferEligible && offerParam !== 'false';
+  const authoritativePrice = Number((useOffer ? plan.offerPrice : plan.price).toFixed(2));
+  const formattedAmount = authoritativePrice.toFixed(2);
+
+  const randHex = crypto.randomBytes(3).toString('hex');
+  const safeTxnId = `cpro_${shopId.replace(/[^a-zA-Z0-9]/g, '').slice(0, 8)}_${Date.now()}_${randHex}`;
+
+  const { error: orderInsertErr } = await supabase.from('payment_orders').insert({
+    txnid: safeTxnId,
+    shop_id: shopId,
+    plan_id: planId,
+    expected_amount: authoritativePrice,
+    is_launch_offer: useOffer,
+    currency: 'INR',
+    status: 'created',
+    source: 'dashboard_pay',
+  });
+
+  if (orderInsertErr) {
+    return NextResponse.json(
+      { success: false, error: 'Failed to create payment order.' },
+      { status: 500 }
+    );
+  }
+
   const cleanPhone = customerPhone.replace(/[^0-9]/g, '').slice(-10) || '9999999999';
-  const shopPrefix = shopId.replace(/[^a-zA-Z0-9]/g, '').slice(0, 8);
-  const safeTxnId = `cpro_${shopPrefix}_${timestamp}`;
-
-  const formattedAmount = customAmount
-    ? Number(customAmount).toFixed(2)
-    : plan.price.toFixed(2);
-
   const email = customerEmail.includes('@') ? customerEmail.trim() : 'billing@counterpro.app';
-  const cleanName = shopName.replace(/[^a-zA-Z0-9 ]/g, '').trim().slice(0, 50) || 'Counter365 Customer';
+  const cleanName = (shopRow.name || shopName || 'Counter365')
+    .replace(/[^a-zA-Z0-9 ]/g, '')
+    .trim()
+    .slice(0, 50) || 'Counter365 Customer';
   const productInfo = `Counter365_${plan.name}_Subscription`;
-  const returnUrl = `https://counter365.tecstellar.com/payment-return?order_id=${safeTxnId}`;
+  const returnUrl = `${url.origin}/payment-return?order_id=${encodeURIComponent(safeTxnId)}`;
 
   const udf1 = shopId;
   const udf2 = planId;
@@ -48,8 +108,6 @@ export async function GET(request: NextRequest) {
   const udf4 = 'Counter365';
   const udf5 = '';
 
-  // Standard PayU Hash sequence:
-  // sha512(key|txnid|amount|productinfo|firstname|email|udf1|udf2|udf3|udf4|udf5||||||SALT)
   const hashString = [
     PAYU_KEY,
     safeTxnId,
@@ -114,25 +172,25 @@ export async function GET(request: NextRequest) {
 <body>
   <div class="spinner"></div>
   <h2 style="margin: 0 0 8px 0;">Connecting to PayU...</h2>
-  <p style="color: #A3A3A3; margin: 0 0 16px 0;">Opening secure checkout for &#8377;${formattedAmount}</p>
+  <p style="color: #A3A3A3; margin: 0 0 16px 0;">Opening secure checkout for &#8377;${escapeHtml(formattedAmount)}</p>
 
-  <form id="payu_checkout_form" method="POST" action="${PAYU_BASE_URL}">
-    <input type="hidden" name="key" value="${PAYU_KEY}" />
-    <input type="hidden" name="txnid" value="${safeTxnId}" />
-    <input type="hidden" name="amount" value="${formattedAmount}" />
-    <input type="hidden" name="productinfo" value="${productInfo}" />
-    <input type="hidden" name="firstname" value="${cleanName}" />
-    <input type="hidden" name="email" value="${email}" />
-    <input type="hidden" name="phone" value="${cleanPhone}" />
-    <input type="hidden" name="surl" value="${returnUrl}" />
-    <input type="hidden" name="furl" value="${returnUrl}" />
+  <form id="payu_checkout_form" method="POST" action="${escapeHtml(PAYU_BASE_URL)}">
+    <input type="hidden" name="key" value="${escapeHtml(PAYU_KEY)}" />
+    <input type="hidden" name="txnid" value="${escapeHtml(safeTxnId)}" />
+    <input type="hidden" name="amount" value="${escapeHtml(formattedAmount)}" />
+    <input type="hidden" name="productinfo" value="${escapeHtml(productInfo)}" />
+    <input type="hidden" name="firstname" value="${escapeHtml(cleanName)}" />
+    <input type="hidden" name="email" value="${escapeHtml(email)}" />
+    <input type="hidden" name="phone" value="${escapeHtml(cleanPhone)}" />
+    <input type="hidden" name="surl" value="${escapeHtml(returnUrl)}" />
+    <input type="hidden" name="furl" value="${escapeHtml(returnUrl)}" />
     <input type="hidden" name="service_provider" value="payu_paisa" />
-    <input type="hidden" name="hash" value="${hash}" />
-    <input type="hidden" name="udf1" value="${udf1}" />
-    <input type="hidden" name="udf2" value="${udf2}" />
-    <input type="hidden" name="udf3" value="${udf3}" />
-    <input type="hidden" name="udf4" value="${udf4}" />
-    <input type="hidden" name="udf5" value="${udf5}" />
+    <input type="hidden" name="hash" value="${escapeHtml(hash)}" />
+    <input type="hidden" name="udf1" value="${escapeHtml(udf1)}" />
+    <input type="hidden" name="udf2" value="${escapeHtml(udf2)}" />
+    <input type="hidden" name="udf3" value="${escapeHtml(udf3)}" />
+    <input type="hidden" name="udf4" value="${escapeHtml(udf4)}" />
+    <input type="hidden" name="udf5" value="${escapeHtml(udf5)}" />
     <noscript>
       <button type="submit" class="btn">Proceed to Pay</button>
     </noscript>

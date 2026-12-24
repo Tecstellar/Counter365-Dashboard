@@ -4,13 +4,6 @@ import { createServiceSupabase } from '@/lib/supabase';
 
 export const dynamic = 'force-dynamic';
 
-const PLAN_MONTHS: Record<string, number> = {
-  '1_month': 1,
-  '3_months': 3,
-  '6_months': 6,
-  '1_year': 12,
-};
-
 const PAYU_KEY = process.env.PAYU_KEY || 'pb2hmj';
 const PAYU_SALT = process.env.PAYU_SALT || 'VDuaf8T1VyvlXyrn63BTsIKsJKuCZev7';
 const PAYU_VERIFY_URL =
@@ -18,8 +11,60 @@ const PAYU_VERIFY_URL =
     ? 'https://test.payu.in/merchant/postservice?form=2'
     : 'https://info.payu.in/merchant/postservice?form=2';
 
-async function verifyPayUS2S(orderId: string, shopId: string): Promise<boolean> {
-  if (!orderId) return false;
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function escapeHtml(str: string): string {
+  return (str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function verifyPayUResponseHash(fields: Record<string, string>): boolean {
+  const receivedHash = String(fields.hash || '').trim().toLowerCase();
+  if (!receivedHash || !fields.txnid || !fields.status) return false;
+
+  const additionalCharges = fields.additionalCharges ? `${fields.additionalCharges}|` : '';
+  const reverseStr = [
+    PAYU_SALT,
+    String(fields.status || ''),
+    String(fields.udf10 || ''),
+    String(fields.udf9 || ''),
+    String(fields.udf8 || ''),
+    String(fields.udf7 || ''),
+    String(fields.udf6 || ''),
+    String(fields.udf5 || ''),
+    String(fields.udf4 || ''),
+    String(fields.udf3 || ''),
+    String(fields.udf2 || ''),
+    String(fields.udf1 || ''),
+    String(fields.email || ''),
+    String(fields.firstname || ''),
+    String(fields.productinfo || ''),
+    String(fields.amount || ''),
+    String(fields.txnid || ''),
+    PAYU_KEY,
+  ].join('|');
+
+  const expected = crypto
+    .createHash('sha512')
+    .update(`${additionalCharges}${reverseStr}`)
+    .digest('hex')
+    .toLowerCase();
+
+  if (expected.length !== receivedHash.length) return false;
+  return crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(receivedHash));
+}
+
+async function verifyPayUS2S(orderId: string, shopId: string): Promise<{
+  isPaid: boolean;
+  amount: number;
+  mihpayid?: string;
+  raw?: any;
+}> {
+  if (!orderId) return { isPaid: false, amount: 0 };
   try {
     const hash = crypto
       .createHash('sha512')
@@ -31,72 +76,32 @@ async function verifyPayUS2S(orderId: string, shopId: string): Promise<boolean> 
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams({ key: PAYU_KEY, command: 'verify_payment', var1: orderId, hash }).toString(),
     });
-    if (!res.ok) return false;
+    if (!res.ok) return { isPaid: false, amount: 0 };
     const data = await res.json();
     const details = data?.transaction_details?.[orderId];
-    if (!details) return false;
-    return String(details.status || '').toLowerCase() === 'success' && (!details.udf1 || String(details.udf1) === shopId);
-  } catch {
-    return false;
-  }
-}
-
-async function activateSubscriptionInDb(shopId: string, planId: string, orderId: string, amount?: number) {
-  try {
-    if (!shopId || !orderId) return;
-    const verified = await verifyPayUS2S(orderId, shopId);
-    if (!verified) {
-      console.warn(`[PayU Return] Rejected unverified activation for shop ${shopId}, order ${orderId}`);
-      return;
-    }
-
-    const months = PLAN_MONTHS[planId] || 12;
-    const now = new Date();
-    const startDate = now.toISOString();
-    const endDate = new Date(now.getTime() + months * 30 * 24 * 60 * 60 * 1000).toISOString();
-
-    const payload = {
-      shop_id: shopId,
-      plan: 'pro',
-      status: 'active',
-      amount: amount || 0,
-      interval: `${months} Months`,
-      current_period_start: startDate,
-      current_period_end: endDate,
-      subscription_start_at: startDate,
-      subscription_end_at: endDate,
-      payment_reference: orderId,
-      cashfree_order_id: orderId,
-      currency: 'INR',
-      duration_months: months,
-      updated_at: startDate,
+    if (!details) return { isPaid: false, amount: 0 };
+    const ok =
+      String(details.status || '').toLowerCase() === 'success' &&
+      (!details.udf1 || String(details.udf1) === shopId);
+    const amount = parseFloat(String(details.amt || details.amount || '0')) || 0;
+    return {
+      isPaid: ok,
+      amount,
+      mihpayid: details.mihpayid ? String(details.mihpayid) : undefined,
+      raw: details,
     };
-
-    const supabase = createServiceSupabase();
-    await (supabase.from('subscriptions') as any).upsert(payload, { onConflict: 'shop_id' });
-    console.log(`[PayU Return] Successfully activated ${months} months subscription for shop ${shopId}`);
-  } catch (err) {
-    console.error('[PayU Return] Failed to activate subscription in DB:', err);
+  } catch {
+    return { isPaid: false, amount: 0 };
   }
 }
 
-export async function GET(request: NextRequest) {
-  const url = new URL(request.url);
-  const orderId = url.searchParams.get('order_id') || url.searchParams.get('txnid') || '';
-  const shopId = url.searchParams.get('udf1') || '';
-  const planId = url.searchParams.get('udf2') || '1_year';
-  const status = (url.searchParams.get('status') || '').toLowerCase();
-
-  if (status === 'success' && shopId) {
-    await activateSubscriptionInDb(shopId, planId, orderId);
-  }
-
+function renderStatusHtml(orderId: string, isSuccess: boolean): NextResponse {
   const html = `<!DOCTYPE html>
 <html>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Payment Successful - Counter365</title>
+  <title>${isSuccess ? 'Payment Successful' : 'Payment Verification Pending'} - Counter365</title>
   <style>
     body {
       background-color: #0A0A0A;
@@ -115,8 +120,8 @@ export async function GET(request: NextRequest) {
       width: 64px;
       height: 64px;
       border-radius: 50%;
-      background: #FFFFFF;
-      color: #0A0A0A;
+      background: ${isSuccess ? '#10B981' : '#EF4444'};
+      color: #FFFFFF;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -137,14 +142,16 @@ export async function GET(request: NextRequest) {
   </style>
 </head>
 <body>
-  <div class="check-icon">&#10003;</div>
-  <h2 style="margin: 0 0 8px 0;">Payment Successful!</h2>
-  <p style="color: #A3A3A3; margin: 0 0 16px 0;">Your subscription is now active. Returning to Counter365 app...</p>
+  <div class="check-icon">${isSuccess ? '&#10003;' : '&#10007;'}</div>
+  <h2 style="margin: 0 0 8px 0;">${isSuccess ? 'Payment Successful!' : 'Payment Not Verified'}</h2>
+  <p style="color: #A3A3A3; margin: 0 0 16px 0;">
+    ${isSuccess ? 'Your subscription is now active. Returning to Counter365 app...' : 'We could not verify this payment. Please check status inside the app.'}
+  </p>
   <a id="app_link" class="btn" href="counter365://payment-return?order_id=${encodeURIComponent(orderId)}">Open Counter365 App</a>
 
   <script>
     setTimeout(function() {
-      window.location.href = "counter365://payment-return?order_id=" + encodeURIComponent("${orderId}");
+      window.location.href = "counter365://payment-return?order_id=" + encodeURIComponent("${escapeHtml(orderId)}");
     }, 400);
   </script>
 </body>
@@ -152,43 +159,66 @@ export async function GET(request: NextRequest) {
 
   return new NextResponse(html, {
     status: 200,
-    headers: {
-      'Content-Type': 'text/html; charset=utf-8',
-    },
+    headers: { 'Content-Type': 'text/html; charset=utf-8' },
   });
 }
 
-export async function POST(request: NextRequest) {
-  let orderId = '';
-  let status = '';
-  let shopId = '';
-  let planId = '';
-  let amount = 0;
+// GET never activates or mutates subscriptions (prevents handmade query string bypasses)
+export async function GET(request: NextRequest) {
+  const url = new URL(request.url);
+  const orderId = (url.searchParams.get('order_id') || url.searchParams.get('txnid') || '').trim();
+  let isSuccess = false;
 
+  if (orderId) {
+    try {
+      const supabase = createServiceSupabase();
+      const { data: processed } = await supabase
+        .from('processed_payu_transactions')
+        .select('txnid')
+        .eq('txnid', orderId)
+        .maybeSingle();
+      isSuccess = Boolean(processed?.txnid);
+    } catch {}
+  }
+
+  return renderStatusHtml(orderId, isSuccess);
+}
+
+// POST verifies PayU reverse hash + PayU S2S verify_payment + server payment_orders + atomic dedupe
+export async function POST(request: NextRequest) {
+  const fields: Record<string, string> = {};
   try {
     const formData = await request.formData();
-    orderId = (formData.get('txnid') as string) || '';
-    status = ((formData.get('status') as string) || '').toLowerCase();
-    shopId = (formData.get('udf1') as string) || '';
-    planId = (formData.get('udf2') as string) || '1_year';
-    amount = parseFloat((formData.get('amount') as string) || '0');
-  } catch (_) {
+    formData.forEach((value, key) => {
+      fields[key] = typeof value === 'string' ? value : '';
+    });
+  } catch {
     const url = new URL(request.url);
-    orderId = url.searchParams.get('order_id') || url.searchParams.get('txnid') || '';
-    status = (url.searchParams.get('status') || '').toLowerCase();
-    shopId = url.searchParams.get('udf1') || '';
-    planId = url.searchParams.get('udf2') || '1_year';
+    return renderStatusHtml(url.searchParams.get('order_id') || '', false);
   }
 
-  if (status === 'success' && shopId) {
-    await activateSubscriptionInDb(shopId, planId, orderId, amount);
+  const orderId = (fields.txnid || '').trim();
+  const status = (fields.status || '').toLowerCase();
+  const shopId = (fields.udf1 || '').trim();
+
+  let isSuccess = false;
+  if (status === 'success' && orderId && shopId && UUID_REGEX.test(shopId)) {
+    const hashOk = verifyPayUResponseHash(fields);
+    if (hashOk) {
+      const s2s = await verifyPayUS2S(orderId, shopId);
+      if (s2s.isPaid) {
+        const supabase = createServiceSupabase();
+        const { data: rpcData, error: rpcErr } = await supabase.rpc('process_payu_payment_atomic', {
+          p_txnid: orderId,
+          p_shop_id: shopId,
+          p_paid_amount: s2s.amount,
+          p_mihpayid: s2s.mihpayid || null,
+          p_gateway_payload: s2s.raw || null,
+        });
+        isSuccess = Boolean(!rpcErr && rpcData?.success);
+      }
+    }
   }
 
-  return GET(
-    new NextRequest(
-      new URL(
-        `https://counter365.tecstellar.com/payment-return?order_id=${encodeURIComponent(orderId)}&status=${encodeURIComponent(status)}&udf1=${encodeURIComponent(shopId)}&udf2=${encodeURIComponent(planId)}`
-      )
-    )
-  );
+  return renderStatusHtml(orderId, isSuccess);
 }
