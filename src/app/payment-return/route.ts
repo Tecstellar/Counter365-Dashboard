@@ -4,8 +4,8 @@ import { createServiceSupabase } from '@/lib/supabase';
 
 export const dynamic = 'force-dynamic';
 
-const PAYU_KEY = process.env.PAYU_KEY || 'pb2hmj';
-const PAYU_SALT = process.env.PAYU_SALT || 'VDuaf8T1VyvlXyrn63BTsIKsJKuCZev7';
+const PAYU_KEY = (process.env.PAYU_KEY || '').trim();
+const PAYU_SALT = (process.env.PAYU_SALT || '').trim();
 const PAYU_VERIFY_URL =
   (process.env.PAYU_ENV || 'PROD').toUpperCase() === 'TEST'
     ? 'https://test.payu.in/merchant/postservice?form=2'
@@ -23,6 +23,7 @@ function escapeHtml(str: string): string {
 }
 
 function verifyPayUResponseHash(fields: Record<string, string>): boolean {
+  if (!PAYU_KEY || !PAYU_SALT) return false;
   const receivedHash = String(fields.hash || '').trim().toLowerCase();
   if (!receivedHash || !fields.txnid || !fields.status) return false;
 
@@ -64,7 +65,7 @@ async function verifyPayUS2S(orderId: string, shopId: string): Promise<{
   mihpayid?: string;
   raw?: any;
 }> {
-  if (!orderId) return { isPaid: false, amount: 0 };
+  if (!orderId || !PAYU_KEY || !PAYU_SALT) return { isPaid: false, amount: 0 };
   try {
     const hash = crypto
       .createHash('sha512')

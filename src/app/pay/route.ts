@@ -4,8 +4,8 @@ import { createServiceSupabase } from '@/lib/supabase';
 
 export const dynamic = 'force-dynamic';
 
-const PAYU_KEY = process.env.PAYU_KEY || 'pb2hmj';
-const PAYU_SALT = process.env.PAYU_SALT || 'VDuaf8T1VyvlXyrn63BTsIKsJKuCZev7';
+const PAYU_KEY = (process.env.PAYU_KEY || '').trim();
+const PAYU_SALT = (process.env.PAYU_SALT || '').trim();
 const PAYU_BASE_URL =
   (process.env.PAYU_ENV || 'PROD').toUpperCase() === 'TEST'
     ? 'https://test.payu.in/_payment'
@@ -34,6 +34,13 @@ function escapeHtml(str: string): string {
 }
 
 export async function GET(request: NextRequest) {
+  if (!PAYU_KEY || !PAYU_SALT) {
+    return NextResponse.json(
+      { success: false, error: 'PAYU_KEY and PAYU_SALT must be configured in server environment.' },
+      { status: 500 }
+    );
+  }
+
   const url = new URL(request.url);
   const rawPlanId = url.searchParams.get('planId') || url.searchParams.get('plan') || '1_year';
   const planId = PLAN_PRICES[rawPlanId] ? rawPlanId : '1_year';
