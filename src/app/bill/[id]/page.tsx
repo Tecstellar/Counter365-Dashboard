@@ -44,7 +44,8 @@ export default function BillViewerPage({
   const [isLoading, setIsLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const billParam = params?.id ? decodeURIComponent(params.id) : '';
+  const billParam = params?.id ? decodeURIComponent(params.id).trim() : '';
+  const tokenParam = String(searchParams?.t || searchParams?.token || '').trim();
   const fallbackPayload = (searchParams?.d || searchParams?.data || searchParams?.b) as string | undefined;
 
   useEffect(() => {
@@ -53,10 +54,17 @@ export default function BillViewerPage({
       setErrorMsg(null);
 
       try {
-        // 1. Try fetching authoritative bill via scoped public RPC (strict RLS safe)
+        if (!tokenParam && !fallbackPayload) {
+          setErrorMsg('A valid receipt link token is required to open this receipt.');
+          setIsLoading(false);
+          return;
+        }
+
+        // 1. Try fetching authoritative bill via token-gated scoped public RPC
         const publicSupabase = createPublicAnonSupabase();
         const { data: rpcData, error: rpcErr } = await publicSupabase.rpc('get_public_receipt', {
           p_bill_id: billParam,
+          p_token: tokenParam || null,
         });
 
         if (!rpcErr && rpcData && rpcData.bill) {
@@ -148,7 +156,7 @@ export default function BillViewerPage({
     }
 
     loadBill();
-  }, [billParam, fallbackPayload]);
+  }, [billParam, tokenParam, fallbackPayload]);
 
   const handlePrint = () => {
     if (typeof window !== 'undefined') {

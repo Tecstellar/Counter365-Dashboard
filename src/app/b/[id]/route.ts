@@ -1,7 +1,16 @@
+import crypto from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
-import { createPublicAnonSupabase } from '@/lib/supabase';
+import { createServiceSupabase } from '@/lib/supabase';
 
 export const dynamic = 'force-dynamic';
+
+function timingSafeEqualToken(a: string, b: string): boolean {
+  if (!a || !b) return false;
+  const bufA = Buffer.from(a, 'utf8');
+  const bufB = Buffer.from(b, 'utf8');
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
 
 export async function GET(
   request: NextRequest,
@@ -9,68 +18,80 @@ export async function GET(
 ) {
   const rawId = params?.id ? decodeURIComponent(params.id).trim() : '';
   const cleanId = rawId.replace(/[^a-zA-Z0-9_-]/g, '');
+  const token = (
+    request.nextUrl.searchParams.get('t') ||
+    request.nextUrl.searchParams.get('token') ||
+    ''
+  ).trim();
 
   if (!cleanId) {
     return NextResponse.redirect(new URL('/', request.url));
   }
 
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://tziqjkklqtmjlncoraba.supabase.co';
-  const getStorageUrl = (filename: string) =>
-    `${supabaseUrl}/storage/v1/object/public/receipts/${filename}.pdf`;
-
-  // 1. Try fetching PDF directly by cleanId
-  try {
-    const directUrl = getStorageUrl(cleanId);
-    const res = await fetch(directUrl, { cache: 'no-store' });
-    if (res.ok) {
-      const pdfBuffer = await res.arrayBuffer();
-      return new NextResponse(pdfBuffer, {
-        status: 200,
-        headers: {
-          'Content-Type': 'application/pdf',
-          'Content-Disposition': `inline; filename="receipt-${cleanId}.pdf"`,
-          'Cache-Control': 'public, max-age=86400, s-maxage=86400',
-        },
-      });
-    }
-  } catch (err) {
-    console.warn('Direct PDF proxy notice for', cleanId, err);
+  // Enforce link token presence before looking up or serving any receipt
+  if (!token) {
+    return NextResponse.json(
+      { success: false, error: 'Receipt link token is required.' },
+      { status: 403, headers: { 'Cache-Control': 'private, no-store' } }
+    );
   }
 
-  // 2. If cleanId might be a bill number (not a standard UUID), resolve its UUID from the DB
+  const supabase = createServiceSupabase();
   const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(cleanId);
-  if (!isUuid) {
-    try {
-      const publicSupabase = createPublicAnonSupabase();
-      const { data: rpcData } = await publicSupabase.rpc('get_public_receipt', {
-        p_bill_id: cleanId,
-      });
 
-      if (rpcData?.bill?.id) {
-        const resolvedId = rpcData.bill.id;
-        const resolvedUrl = getStorageUrl(resolvedId);
-        const resResolved = await fetch(resolvedUrl, { cache: 'no-store' });
-        if (resResolved.ok) {
-          const pdfBuffer = await resResolved.arrayBuffer();
-          return new NextResponse(pdfBuffer, {
-            status: 200,
-            headers: {
-              'Content-Type': 'application/pdf',
-              'Content-Disposition': `inline; filename="receipt-${cleanId}.pdf"`,
-              'Cache-Control': 'public, max-age=86400, s-maxage=86400',
-            },
-          });
-        }
+  let query = supabase
+    .from('bills')
+    .select('id, shop_id, receipt_path, receipt_token, status, is_deleted');
+
+  if (isUuid) {
+    query = query.eq('id', cleanId);
+  } else {
+    const formattedNo = cleanId.startsWith('#') ? cleanId : `#${cleanId}`;
+    query = query
+      .or(`bill_number.eq.${formattedNo},bill_number.eq.${cleanId}`)
+      .order('created_at', { ascending: false });
+  }
+
+  const { data: bill, error: billErr } = await query.limit(1).maybeSingle();
+  if (billErr || !bill || bill.is_deleted || bill.status === 'cancelled') {
+    return NextResponse.json(
+      { success: false, error: 'Receipt not found.' },
+      { status: 404, headers: { 'Cache-Control': 'private, no-store' } }
+    );
+  }
+
+  if (!bill.receipt_token || !timingSafeEqualToken(token, String(bill.receipt_token))) {
+    return NextResponse.json(
+      { success: false, error: 'Invalid receipt link token.' },
+      { status: 403, headers: { 'Cache-Control': 'private, no-store' } }
+    );
+  }
+
+  // Serve PDF via short-lived (5 min) signed URL from private 'receipts' bucket
+  if (bill.receipt_path) {
+    try {
+      const { data: signedData, error: signErr } = await supabase.storage
+        .from('receipts')
+        .createSignedUrl(bill.receipt_path, 300);
+
+      if (!signErr && signedData?.signedUrl) {
+        return NextResponse.redirect(signedData.signedUrl, {
+          status: 302,
+          headers: {
+            'Cache-Control': 'private, no-store, no-cache, must-revalidate',
+          },
+        });
       }
-    } catch (dbErr) {
-      console.warn('Failed to resolve bill number to UUID:', dbErr);
+    } catch (err) {
+      console.warn('Signed receipt URL generation notice:', err);
     }
   }
 
-  // 3. Fallback: ALWAYS redirect to the interactive digital web bill viewer (/bill/[id])
-  // NEVER redirect to the raw Supabase Storage URL, which emits a JSON 404 NoSuchKey error
-  const webBillUrl = new URL(`/bill/${cleanId}`, request.url);
-  webBillUrl.search = request.nextUrl.search;
-  return NextResponse.redirect(webBillUrl, { status: 307 });
+  // Fallback to token-verified interactive digital web bill viewer (/bill/[id]?t=...)
+  const webBillUrl = new URL(`/bill/${bill.id}`, request.url);
+  webBillUrl.searchParams.set('t', token);
+  return NextResponse.redirect(webBillUrl, {
+    status: 307,
+    headers: { 'Cache-Control': 'private, no-store' },
+  });
 }
-
