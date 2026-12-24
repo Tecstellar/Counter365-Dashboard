@@ -1,17 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createClient } from '@supabase/supabase-js';
+import { createServiceSupabase, SUPABASE_URL } from '../../../../lib/supabase';
 import { readSafeJsonArray, writeSafeJsonArray } from '../../../../lib/safeJsonStore';
 import { getSessionFromRequest } from '../../../../lib/session';
 import { hashPassword } from '../../../../lib/passwordHash';
 
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
-const SUPABASE_PUBLISHABLE_KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || '';
-
 function getSupabase() {
-  if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) return null;
-  return createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
-    auth: { persistSession: false },
-  });
+  if (!SUPABASE_URL) return null;
+  return createServiceSupabase();
 }
 
 const CRM_USERS_FILE = 'crm-users.json';

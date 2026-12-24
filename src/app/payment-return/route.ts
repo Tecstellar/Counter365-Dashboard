@@ -1,5 +1,6 @@
+import crypto from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
-import { supabase } from '@/lib/supabase';
+import { createServiceSupabase } from '@/lib/supabase';
 
 export const dynamic = 'force-dynamic';
 
@@ -10,9 +11,44 @@ const PLAN_MONTHS: Record<string, number> = {
   '1_year': 12,
 };
 
+const PAYU_KEY = process.env.PAYU_KEY || 'pb2hmj';
+const PAYU_SALT = process.env.PAYU_SALT || 'VDuaf8T1VyvlXyrn63BTsIKsJKuCZev7';
+const PAYU_VERIFY_URL =
+  (process.env.PAYU_ENV || 'PROD').toUpperCase() === 'TEST'
+    ? 'https://test.payu.in/merchant/postservice?form=2'
+    : 'https://info.payu.in/merchant/postservice?form=2';
+
+async function verifyPayUS2S(orderId: string, shopId: string): Promise<boolean> {
+  if (!orderId) return false;
+  try {
+    const hash = crypto
+      .createHash('sha512')
+      .update(`${PAYU_KEY}|verify_payment|${orderId}|${PAYU_SALT}`)
+      .digest('hex')
+      .toLowerCase();
+    const res = await fetch(PAYU_VERIFY_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ key: PAYU_KEY, command: 'verify_payment', var1: orderId, hash }).toString(),
+    });
+    if (!res.ok) return false;
+    const data = await res.json();
+    const details = data?.transaction_details?.[orderId];
+    if (!details) return false;
+    return String(details.status || '').toLowerCase() === 'success' && (!details.udf1 || String(details.udf1) === shopId);
+  } catch {
+    return false;
+  }
+}
+
 async function activateSubscriptionInDb(shopId: string, planId: string, orderId: string, amount?: number) {
   try {
-    if (!shopId) return;
+    if (!shopId || !orderId) return;
+    const verified = await verifyPayUS2S(orderId, shopId);
+    if (!verified) {
+      console.warn(`[PayU Return] Rejected unverified activation for shop ${shopId}, order ${orderId}`);
+      return;
+    }
 
     const months = PLAN_MONTHS[planId] || 12;
     const now = new Date();
@@ -36,6 +72,7 @@ async function activateSubscriptionInDb(shopId: string, planId: string, orderId:
       updated_at: startDate,
     };
 
+    const supabase = createServiceSupabase();
     await (supabase.from('subscriptions') as any).upsert(payload, { onConflict: 'shop_id' });
     console.log(`[PayU Return] Successfully activated ${months} months subscription for shop ${shopId}`);
   } catch (err) {

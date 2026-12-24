@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createClient } from '@supabase/supabase-js';
+import { createServiceSupabase, SUPABASE_URL } from '../../../../lib/supabase';
 import { readSafeJsonArray, writeSafeJsonArray } from '../../../../lib/safeJsonStore';
 import { hashPassword, timingSafeStringEqual, verifyPassword } from '../../../../lib/passwordHash';
 import { setSessionCookie, signSessionToken } from '../../../../lib/session';
@@ -10,15 +10,11 @@ import {
   recordFailedLogin,
 } from '../../../../lib/rateLimit';
 
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
-const SUPABASE_KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || '';
 const CRM_USERS_FILE = 'crm-users.json';
 
 function getSupabase() {
-  if (!SUPABASE_URL || !SUPABASE_KEY) return null;
-  return createClient(SUPABASE_URL, SUPABASE_KEY, {
-    auth: { persistSession: false },
-  });
+  if (!SUPABASE_URL) return null;
+  return createServiceSupabase();
 }
 
 async function findCrmUserByEmail(email: string): Promise<any | null> {

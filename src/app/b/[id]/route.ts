@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { supabase } from '@/lib/supabase';
+import { createPublicAnonSupabase } from '@/lib/supabase';
 
 export const dynamic = 'force-dynamic';
 
@@ -41,15 +41,13 @@ export async function GET(
   const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(cleanId);
   if (!isUuid) {
     try {
-      const formattedNo = cleanId.startsWith('#') ? cleanId : `#${cleanId}`;
-      const { data: billRows } = await supabase
-        .from('bills')
-        .select('id')
-        .or(`bill_number.eq.${formattedNo},bill_number.eq.${cleanId}`)
-        .limit(1);
+      const publicSupabase = createPublicAnonSupabase();
+      const { data: rpcData } = await publicSupabase.rpc('get_public_receipt', {
+        p_bill_id: cleanId,
+      });
 
-      if (billRows && billRows.length > 0 && billRows[0].id) {
-        const resolvedId = billRows[0].id;
+      if (rpcData?.bill?.id) {
+        const resolvedId = rpcData.bill.id;
         const resolvedUrl = getStorageUrl(resolvedId);
         const resResolved = await fetch(resolvedUrl, { cache: 'no-store' });
         if (resResolved.ok) {
