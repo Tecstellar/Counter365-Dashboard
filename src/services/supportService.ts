@@ -39,21 +39,17 @@ export async function fetchSupportMessages(filters?: {
 }
 
 export function subscribeToSupportMessages(callback: () => void) {
-  const channel = supabase
-    .channel('support_audit_changes')
-    .on(
-      'postgres_changes',
-      { event: 'INSERT', schema: 'public', table: 'audit_logs' },
-      (payload) => {
-        if (String((payload.new as any)?.action || '').startsWith('support_query.')) {
-          callback();
-        }
+  let intervalId: ReturnType<typeof setInterval> | null = null;
+  if (typeof window !== 'undefined') {
+    intervalId = setInterval(() => {
+      if (typeof document === 'undefined' || document.visibilityState === 'visible') {
+        callback();
       }
-    )
-    .subscribe();
+    }, 30000);
+  }
 
   return () => {
-    supabase.removeChannel(channel);
+    if (intervalId) clearInterval(intervalId);
   };
 }
 

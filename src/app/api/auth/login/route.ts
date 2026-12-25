@@ -51,39 +51,6 @@ async function findCrmUserByEmail(email: string): Promise<any | null> {
     } catch {
       // ignore if table unavailable
     }
-
-    // 3. Audit logs fallback (for accounts created before table migration; never logs plaintext passwords going forward)
-    if (!mergedMap.has(email)) {
-      try {
-        const { data: logs, error: logsErr } = await supabase
-          .from('audit_logs')
-          .select('*')
-          .in('action', ['crm_user.created', 'crm_user.updated', 'crm_user.deleted'])
-          .order('created_at', { ascending: true });
-
-        if (!logsErr && Array.isArray(logs)) {
-          logs.forEach((log: any) => {
-            const meta = log.metadata || {};
-            const metaEmail = String(meta.email || '').toLowerCase();
-            if (metaEmail !== email) return;
-            if (log.action === 'crm_user.deleted') {
-              mergedMap.delete(email);
-            } else if (log.action === 'crm_user.created' || log.action === 'crm_user.updated') {
-              const prev = mergedMap.get(email) || {};
-              mergedMap.set(email, {
-                ...prev,
-                ...meta,
-                id: meta.id || prev.id || log.entity_id || log.id,
-                email,
-                password: meta.password || prev.password,
-              });
-            }
-          });
-        }
-      } catch {
-        // ignore
-      }
-    }
   }
 
   return mergedMap.get(email) || null;

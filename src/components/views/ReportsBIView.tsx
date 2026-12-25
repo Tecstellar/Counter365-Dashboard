@@ -50,7 +50,7 @@ export function ReportsBIView({
   const shopsReport = shops.map((s) => {
     const shopBills = bills.filter((b) => b.shop_id === s.id);
     const serverShopStats = serverTotals?.per_shop?.[s.id];
-    const shopGMV = serverShopStats?.gmv ?? shopBills.reduce((acc, b) => acc + Number(b.total_amount || 0), 0);
+    const shopGMV = serverShopStats?.total_gmv ?? serverShopStats?.gmv ?? shopBills.reduce((acc, b) => acc + Number(b.total_amount || 0), 0);
     const shopItems = menuItems.filter((m) => m.shop_id === s.id);
     const sub = subscriptions.find((sub) => sub.shop_id === s.id);
     return {

@@ -33,7 +33,18 @@ function escapeHtml(str: string): string {
     .replace(/>/g, '&gt;');
 }
 
-export async function GET(request: NextRequest) {
+function extractParamsFromSearch(url: URL): Record<string, string> {
+  return {
+    planId: url.searchParams.get('planId') || url.searchParams.get('plan') || '1_year',
+    shopId: (url.searchParams.get('shopId') || '').trim(),
+    shopName: url.searchParams.get('shopName') || 'Counter365',
+    phone: url.searchParams.get('phone') || '9999999999',
+    email: url.searchParams.get('email') || 'billing@counterpro.app',
+    offer: url.searchParams.get('offer') || '',
+  };
+}
+
+async function handleCreatePayUCheckout(request: NextRequest, input: Record<string, string>) {
   if (!PAYU_KEY || !PAYU_SALT) {
     return NextResponse.json(
       { success: false, error: 'PAYU_KEY and PAYU_SALT must be configured in server environment.' },
@@ -42,13 +53,13 @@ export async function GET(request: NextRequest) {
   }
 
   const url = new URL(request.url);
-  const rawPlanId = url.searchParams.get('planId') || url.searchParams.get('plan') || '1_year';
+  const rawPlanId = input.planId || '1_year';
   const planId = PLAN_PRICES[rawPlanId] ? rawPlanId : '1_year';
-  const shopId = (url.searchParams.get('shopId') || '').trim();
-  const shopName = url.searchParams.get('shopName') || 'Counter365';
-  const customerPhone = url.searchParams.get('phone') || '9999999999';
-  const customerEmail = url.searchParams.get('email') || 'billing@counterpro.app';
-  const offerParam = url.searchParams.get('offer');
+  const shopId = (input.shopId || '').trim();
+  const shopName = input.shopName || 'Counter365';
+  const customerPhone = input.phone || '9999999999';
+  const customerEmail = input.email || 'billing@counterpro.app';
+  const offerParam = input.offer || '';
 
   if (!shopId || !UUID_REGEX.test(shopId)) {
     return NextResponse.json(
@@ -69,6 +80,21 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(
       { success: false, error: 'Shop not found.' },
       { status: 404 }
+    );
+  }
+
+  // Rate limit order creation per shop (max 5 pending orders within 60 seconds)
+  const oneMinuteAgo = new Date(Date.now() - 60 * 1000).toISOString();
+  const { count: recentCount } = await supabase
+    .from('payment_orders')
+    .select('txnid', { count: 'exact', head: true })
+    .eq('shop_id', shopId)
+    .gte('created_at', oneMinuteAgo);
+
+  if ((recentCount ?? 0) >= 5) {
+    return NextResponse.json(
+      { success: false, error: 'Too many payment attempts. Please wait a minute before trying again.' },
+      { status: 429 }
     );
   }
 
@@ -216,4 +242,39 @@ export async function GET(request: NextRequest) {
       'Cache-Control': 'no-cache, no-store, must-revalidate',
     },
   });
+}
+
+export async function GET(request: NextRequest) {
+  return handleCreatePayUCheckout(request, extractParamsFromSearch(new URL(request.url)));
+}
+
+export async function POST(request: NextRequest) {
+  let body: Record<string, string> = {};
+  try {
+    const contentType = String(request.headers.get('content-type') || '').toLowerCase();
+    if (contentType.includes('application/json')) {
+      const json = await request.json();
+      body = {
+        planId: String(json?.planId || json?.plan || '1_year'),
+        shopId: String(json?.shopId || '').trim(),
+        shopName: String(json?.shopName || 'Counter365'),
+        phone: String(json?.phone || '9999999999'),
+        email: String(json?.email || 'billing@counterpro.app'),
+        offer: String(json?.offer ?? ''),
+      };
+    } else {
+      const formData = await request.formData();
+      body = {
+        planId: String(formData.get('planId') || formData.get('plan') || '1_year'),
+        shopId: String(formData.get('shopId') || '').trim(),
+        shopName: String(formData.get('shopName') || 'Counter365'),
+        phone: String(formData.get('phone') || '9999999999'),
+        email: String(formData.get('email') || 'billing@counterpro.app'),
+        offer: String(formData.get('offer') ?? ''),
+      };
+    }
+  } catch {
+    body = extractParamsFromSearch(new URL(request.url));
+  }
+  return handleCreatePayUCheckout(request, body);
 }

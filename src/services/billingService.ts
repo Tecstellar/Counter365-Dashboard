@@ -186,26 +186,22 @@ export async function fetchSubscriptions(): Promise<{ data: any[]; error: string
 }
 
 export function subscribeToSubscriptions(callback: () => void) {
-  const channel = supabase
-    .channel('subscriptions_changes')
-    .on(
-      'postgres_changes',
-      { event: '*', schema: 'public', table: 'subscriptions' },
-      () => {
-        callback();
-      }
-    )
-    .subscribe();
-
   const handleCustomUpdate = () => {
     callback();
   };
+  let intervalId: ReturnType<typeof setInterval> | null = null;
   if (typeof window !== 'undefined') {
     window.addEventListener('counterpro_subscription_updated', handleCustomUpdate);
+    // Poll via authenticated admin proxy (Realtime WebSockets do not traverse the proxy)
+    intervalId = setInterval(() => {
+      if (typeof document === 'undefined' || document.visibilityState === 'visible') {
+        callback();
+      }
+    }, 30000);
   }
 
   return () => {
-    supabase.removeChannel(channel);
+    if (intervalId) clearInterval(intervalId);
     if (typeof window !== 'undefined') {
       window.removeEventListener('counterpro_subscription_updated', handleCustomUpdate);
     }

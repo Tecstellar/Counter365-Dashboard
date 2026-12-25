@@ -36,23 +36,21 @@ export async function GET(
     );
   }
 
-  const supabase = createServiceSupabase();
   const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(cleanId);
-
-  let query = supabase
-    .from('bills')
-    .select('id, shop_id, receipt_path, receipt_token, status, is_deleted');
-
-  if (isUuid) {
-    query = query.eq('id', cleanId);
-  } else {
-    const formattedNo = cleanId.startsWith('#') ? cleanId : `#${cleanId}`;
-    query = query
-      .or(`bill_number.eq.${formattedNo},bill_number.eq.${cleanId}`)
-      .order('created_at', { ascending: false });
+  if (!isUuid) {
+    return NextResponse.json(
+      { success: false, error: 'Receipt not found.' },
+      { status: 404, headers: { 'Cache-Control': 'private, no-store' } }
+    );
   }
 
-  const { data: bill, error: billErr } = await query.limit(1).maybeSingle();
+  const supabase = createServiceSupabase();
+  const { data: bill, error: billErr } = await supabase
+    .from('bills')
+    .select('id, shop_id, receipt_path, receipt_token, status, is_deleted')
+    .eq('id', cleanId)
+    .limit(1)
+    .maybeSingle();
   if (billErr || !bill || bill.is_deleted || bill.status === 'cancelled') {
     return NextResponse.json(
       { success: false, error: 'Receipt not found.' },

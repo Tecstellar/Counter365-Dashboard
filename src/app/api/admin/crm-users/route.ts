@@ -25,7 +25,7 @@ function sanitizeCrmUser(u: any) {
   return safe;
 }
 
-async function requireAuth(req: NextRequest) {
+async function requireAdminAuth(req: NextRequest) {
   const session = await getSessionFromRequest(req);
   if (!session) {
     return {
@@ -33,11 +33,21 @@ async function requireAuth(req: NextRequest) {
       response: NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 }),
     };
   }
+  const roleLower = String(session.role || '').trim().toLowerCase();
+  if (roleLower !== 'super admin' && roleLower !== 'super_admin' && roleLower !== 'admin') {
+    return {
+      session: null,
+      response: NextResponse.json(
+        { success: false, error: 'Forbidden: admin role required to manage CRM user accounts.' },
+        { status: 403 }
+      ),
+    };
+  }
   return { session, response: null };
 }
 
 export async function GET(req: NextRequest) {
-  const auth = await requireAuth(req);
+  const auth = await requireAdminAuth(req);
   if (auth.response) return auth.response;
 
   try {
@@ -134,7 +144,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const auth = await requireAuth(req);
+  const auth = await requireAdminAuth(req);
   if (auth.response) return auth.response;
 
   try {
@@ -248,7 +258,7 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PUT(req: NextRequest) {
-  const auth = await requireAuth(req);
+  const auth = await requireAdminAuth(req);
   if (auth.response) return auth.response;
 
   try {
@@ -330,7 +340,7 @@ export async function PUT(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
-  const auth = await requireAuth(req);
+  const auth = await requireAdminAuth(req);
   if (auth.response) return auth.response;
 
   try {

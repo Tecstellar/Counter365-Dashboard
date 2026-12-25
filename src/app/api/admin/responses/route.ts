@@ -4,11 +4,17 @@ import {
   getMergedServerResponses,
   persistServerResponse,
 } from '../../../../lib/adminResponsesStore';
-import { supabase } from '../../../../lib/supabase';
+import { createServiceSupabase } from '../../../../lib/supabase';
+import { getSessionFromRequest } from '../../../../lib/session';
 import { readSafeJsonArray } from '../../../../lib/safeJsonStore';
 import { isPermanentTestAccount, isShopTestAccount } from '../../../../services/testAccountsService';
 
 export async function GET(req: NextRequest) {
+  const session = await getSessionFromRequest(req);
+  if (!session) {
+    return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
+  }
+  const supabase = createServiceSupabase();
   const { searchParams } = new URL(req.url);
   const shopId = searchParams.get('shop_id');
 
@@ -76,6 +82,10 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const session = await getSessionFromRequest(req);
+  if (!session) {
+    return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
+  }
   try {
     const body = await req.json();
     if (!body?.shop_id) {
@@ -89,6 +99,14 @@ export async function POST(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
+  const session = await getSessionFromRequest(req);
+  if (!session) {
+    return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
+  }
+  const r = String(session.role || '').trim().toLowerCase();
+  if (r !== 'super admin' && r !== 'super_admin' && r !== 'admin') {
+    return NextResponse.json({ success: false, error: 'Forbidden: admin role required.' }, { status: 403 });
+  }
   try {
     const { searchParams } = new URL(req.url);
     const id = searchParams.get('id');

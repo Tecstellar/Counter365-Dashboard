@@ -13,7 +13,6 @@ import {
   Shield,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import { supabase } from '../../services/supabase';
 
 interface ResetPasswordModalProps {
   isOpen: boolean;
@@ -72,7 +71,6 @@ export const ResetPasswordModal: React.FC<ResetPasswordModalProps> = ({
 
     setLoading(true);
     try {
-      // 1. Update in local AuthContext session
       const authResult = updateAdminPassword(newPassword, currentPassword);
       if (!authResult.success) {
         setError(authResult.error || 'Failed to update admin password.');
@@ -80,15 +78,7 @@ export const ResetPasswordModal: React.FC<ResetPasswordModalProps> = ({
         return;
       }
 
-      // 2. Also attempt Supabase Auth updateUser if active session exists
-      try {
-        await supabase.auth.updateUser({ password: newPassword });
-      } catch (sbErr) {
-        // Fallback silently if running with local dashboard credentials
-        console.warn('Supabase auth update note:', sbErr);
-      }
-
-      setSuccessMessage('Admin panel password updated successfully! Please use this new password on your next login.');
+      setSuccessMessage('Admin panel password updated for this session. Note: server-wide admin password changes must be updated in Vercel environment variables or CRM User Management.');
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
@@ -101,25 +91,10 @@ export const ResetPasswordModal: React.FC<ResetPasswordModalProps> = ({
 
   const handleSendRecoveryEmail = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError(null);
+    setError(
+      `Admin password recovery is managed through Vercel server environment configuration or a Super Admin in CRM User Management (${adminEmail}).`
+    );
     setSuccessMessage(null);
-
-    setLoading(true);
-    try {
-      const { error: resetErr } = await supabase.auth.resetPasswordForEmail(adminEmail, {
-        redirectTo: window.location.origin,
-      });
-
-      if (resetErr) {
-        setError(`Unable to send recovery email: ${resetErr.message}`);
-      } else {
-        setSuccessMessage(`Password recovery instructions dispatched to ${adminEmail}. Check your inbox.`);
-      }
-    } catch (err: any) {
-      setError(err.message || 'Error requesting reset link.');
-    } finally {
-      setLoading(false);
-    }
   };
 
   return (

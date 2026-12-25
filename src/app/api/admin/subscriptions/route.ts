@@ -88,6 +88,13 @@ export async function POST(req: NextRequest) {
   if (!session) {
     return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
   }
+  const roleLower = String(session.role || '').trim().toLowerCase();
+  if (roleLower !== 'super admin' && roleLower !== 'super_admin' && roleLower !== 'admin') {
+    return NextResponse.json(
+      { success: false, error: 'Forbidden: admin role required to modify subscriptions.' },
+      { status: 403 }
+    );
+  }
 
   try {
     const body = await req.json();

@@ -1,4 +1,4 @@
-import { createClient } from '@supabase/supabase-js';
+import { createClient, SupabaseClient } from '@supabase/supabase-js';
 
 export const SUPABASE_URL =
   process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://tziqjkklqtmjlncoraba.supabase.co';
@@ -11,8 +11,11 @@ export function createServiceSupabase() {
   if (typeof window !== 'undefined') {
     throw new Error('createServiceSupabase must only be used on the server.');
   }
-  const serverKey = process.env.SUPABASE_SERVICE_ROLE_KEY || SUPABASE_PUBLISHABLE_KEY;
-  return createClient(SUPABASE_URL, serverKey, {
+  const serverKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+  if (!serverKey) {
+    throw new Error('SUPABASE_SERVICE_ROLE_KEY is not configured on the server.');
+  }
+  return createClient<any>(SUPABASE_URL, serverKey, {
     auth: {
       persistSession: false,
       autoRefreshToken: false,
@@ -21,7 +24,7 @@ export function createServiceSupabase() {
 }
 
 export function createPublicAnonSupabase() {
-  return createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+  return createClient<any>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
     auth: {
       persistSession: false,
       autoRefreshToken: false,
@@ -30,19 +33,21 @@ export function createPublicAnonSupabase() {
 }
 
 const isBrowser = typeof window !== 'undefined';
-const clientUrl = isBrowser
-  ? `${window.location.origin}/api/admin/supabase-proxy`
-  : SUPABASE_URL;
-const clientKey = isBrowser
-  ? SUPABASE_PUBLISHABLE_KEY
-  : process.env.SUPABASE_SERVICE_ROLE_KEY || SUPABASE_PUBLISHABLE_KEY;
 
-export const supabase = createClient(clientUrl, clientKey, {
-  auth: {
-    persistSession: false,
-    autoRefreshToken: false,
-  },
-});
+export const supabase: SupabaseClient<any> = isBrowser
+  ? createClient<any>(`${window.location.origin}/api/admin/supabase-proxy`, SUPABASE_PUBLISHABLE_KEY, {
+      auth: {
+        persistSession: false,
+        autoRefreshToken: false,
+      },
+    })
+  : new Proxy({} as SupabaseClient<any>, {
+      get(_target, prop) {
+        const client = createServiceSupabase() as any;
+        const val = client[prop];
+        return typeof val === 'function' ? val.bind(client) : val;
+      },
+    });
 
 export interface AdminDashboardTotals {
   counts?: {
@@ -52,6 +57,7 @@ export interface AdminDashboardTotals {
     cancelled_bills?: number;
     total_bill_items?: number;
     total_bill_item_units?: number;
+    total_gmv?: number;
     total_revenue?: number;
   };
   bill_item_counts?: Record<string, number>;
@@ -59,10 +65,12 @@ export interface AdminDashboardTotals {
     string,
     {
       total_bills: number;
-      active_bills: number;
-      gmv: number;
-      total_items: number;
-      total_units: number;
+      active_bills?: number;
+      completed_bills?: number;
+      total_gmv?: number;
+      gmv?: number;
+      total_items?: number;
+      total_units?: number;
     }
   >;
   top_items?: Array<{

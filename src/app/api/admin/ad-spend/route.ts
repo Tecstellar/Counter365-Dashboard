@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createServiceSupabase } from '../../../../lib/supabase';
+import { getSessionFromRequest } from '../../../../lib/session';
 import { readSafeJsonArray, writeSafeJsonArray } from '../../../../lib/safeJsonStore';
-
-const supabase = createServiceSupabase();
 
 const AD_SPEND_FILE = 'ad-spend.json';
 
@@ -50,7 +49,12 @@ function normalizeRow(row: any): AdSpendRow | null {
   };
 }
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const session = await getSessionFromRequest(req);
+  if (!session) {
+    return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
+  }
+  const supabase = createServiceSupabase();
   try {
     const byDate = new Map<string, AdSpendRow>();
 
@@ -114,6 +118,11 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  const session = await getSessionFromRequest(req);
+  if (!session) {
+    return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
+  }
+  const supabase = createServiceSupabase();
   try {
     const body = await req.json();
     const spendDate = String(body.spend_date || '').slice(0, 10);
@@ -209,6 +218,15 @@ export async function POST(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
+  const session = await getSessionFromRequest(req);
+  if (!session) {
+    return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
+  }
+  const r = String(session.role || '').trim().toLowerCase();
+  if (r !== 'super admin' && r !== 'super_admin' && r !== 'admin') {
+    return NextResponse.json({ success: false, error: 'Forbidden: admin role required.' }, { status: 403 });
+  }
+  const supabase = createServiceSupabase();
   try {
     const { searchParams } = new URL(req.url);
     const spendDate = searchParams.get('spend_date')?.slice(0, 10);
