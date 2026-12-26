@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createClient } from '@supabase/supabase-js';
+import { createServiceSupabase, SUPABASE_URL } from '../../../../lib/supabase';
 import { readSafeJsonArray, writeSafeJsonArray } from '../../../../lib/safeJsonStore';
 import { hashPassword, timingSafeStringEqual, verifyPassword } from '../../../../lib/passwordHash';
 import { setSessionCookie, signSessionToken } from '../../../../lib/session';
@@ -10,15 +10,11 @@ import {
   recordFailedLogin,
 } from '../../../../lib/rateLimit';
 
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
-const SUPABASE_KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || '';
 const CRM_USERS_FILE = 'crm-users.json';
 
 function getSupabase() {
-  if (!SUPABASE_URL || !SUPABASE_KEY) return null;
-  return createClient(SUPABASE_URL, SUPABASE_KEY, {
-    auth: { persistSession: false },
-  });
+  if (!SUPABASE_URL) return null;
+  return createServiceSupabase();
 }
 
 async function findCrmUserByEmail(email: string): Promise<any | null> {
@@ -54,39 +50,6 @@ async function findCrmUserByEmail(email: string): Promise<any | null> {
       }
     } catch {
       // ignore if table unavailable
-    }
-
-    // 3. Audit logs fallback (for accounts created before table migration; never logs plaintext passwords going forward)
-    if (!mergedMap.has(email)) {
-      try {
-        const { data: logs, error: logsErr } = await supabase
-          .from('audit_logs')
-          .select('*')
-          .in('action', ['crm_user.created', 'crm_user.updated', 'crm_user.deleted'])
-          .order('created_at', { ascending: true });
-
-        if (!logsErr && Array.isArray(logs)) {
-          logs.forEach((log: any) => {
-            const meta = log.metadata || {};
-            const metaEmail = String(meta.email || '').toLowerCase();
-            if (metaEmail !== email) return;
-            if (log.action === 'crm_user.deleted') {
-              mergedMap.delete(email);
-            } else if (log.action === 'crm_user.created' || log.action === 'crm_user.updated') {
-              const prev = mergedMap.get(email) || {};
-              mergedMap.set(email, {
-                ...prev,
-                ...meta,
-                id: meta.id || prev.id || log.entity_id || log.id,
-                email,
-                password: meta.password || prev.password,
-              });
-            }
-          });
-        }
-      } catch {
-        // ignore
-      }
     }
   }
 

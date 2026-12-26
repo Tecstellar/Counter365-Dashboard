@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { Shop, Bill, BillItem, MenuItem, MenuCategory } from '../../types/database';
+import { AdminDashboardTotals } from '../../lib/supabase';
 import { formatINR, formatLakhs, timeAgo } from '../../lib/adminData';
 
 interface OrdersViewProps {
@@ -11,6 +12,7 @@ interface OrdersViewProps {
   menuItems: MenuItem[];
   menuCategories: MenuCategory[];
   period: string;
+  serverTotals?: AdminDashboardTotals | null;
   onOpenShopDrawer: (shop: Shop) => void;
 }
 
@@ -21,6 +23,7 @@ export function OrdersView({
   menuItems,
   menuCategories,
   period,
+  serverTotals,
   onOpenShopDrawer,
 }: OrdersViewProps) {
   const completedBills = bills.filter((b) => b.status === 'completed');
@@ -93,13 +96,16 @@ export function OrdersView({
     avg: data.bills > 0 ? Math.round(data.gmv / data.bills) : 0,
   }));
 
-  // Recent Orders List (from bills, with joined items snapshot)
+  // Recent Orders List (from bills, with joined items snapshot or server SQL count fallback)
   const recentOrders = bills.slice(0, 15).map((b) => {
     const shop = shops.find((s) => s.id === b.shop_id);
     const items = billItems.filter((bi) => bi.bill_id === b.id);
+    const serverItemCount = serverTotals?.bill_item_counts?.[b.id];
     const itemSummary =
       items.length > 0
         ? items.map((bi) => `${bi.item_name} x${bi.quantity}`).join(', ')
+        : typeof serverItemCount === 'number' && serverItemCount > 0
+        ? `${serverItemCount} item${serverItemCount > 1 ? 's' : ''}`
         : b.customer_name
         ? `Customer: ${b.customer_name}`
         : 'Standard Order';

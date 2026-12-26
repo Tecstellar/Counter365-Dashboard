@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { Shop, Bill, BillItem, Subscription, AccountDeletion, Payment, MenuItem } from '../../types/database';
+import { AdminDashboardTotals } from '../../lib/supabase';
 import { formatINR, formatDate, formatTime } from '../../lib/adminData';
 import {
   Download,
@@ -27,6 +28,7 @@ interface ReportsBIViewProps {
   subscriptions: Subscription[];
   accountDeletions: AccountDeletion[];
   menuItems: MenuItem[];
+  serverTotals?: AdminDashboardTotals | null;
   onShowToast: (msg: string) => void;
 }
 
@@ -38,15 +40,17 @@ export function ReportsBIView({
   subscriptions,
   accountDeletions,
   menuItems,
+  serverTotals,
   onShowToast,
 }: ReportsBIViewProps) {
   const [activeTab, setActiveTab] = useState<'shops' | 'bills' | 'items' | 'subscriptions' | 'deletions'>('shops');
   const [search, setSearch] = useState('');
 
-  // 1. Shops Report Data
+  // 1. Shops Report Data (prefer SQL serverTotals where present, fallback to full paged arrays)
   const shopsReport = shops.map((s) => {
     const shopBills = bills.filter((b) => b.shop_id === s.id);
-    const shopGMV = shopBills.reduce((acc, b) => acc + Number(b.total_amount || 0), 0);
+    const serverShopStats = serverTotals?.per_shop?.[s.id];
+    const shopGMV = serverShopStats?.total_gmv ?? serverShopStats?.gmv ?? shopBills.reduce((acc, b) => acc + Number(b.total_amount || 0), 0);
     const shopItems = menuItems.filter((m) => m.shop_id === s.id);
     const sub = subscriptions.find((sub) => sub.shop_id === s.id);
     return {
@@ -55,7 +59,7 @@ export function ReportsBIView({
       type: s.shop_type || 'Retail',
       city: s.city || 'India',
       phone: s.phone,
-      totalOrders: shopBills.length,
+      totalOrders: serverShopStats?.total_bills ?? shopBills.length,
       gmv: shopGMV,
       catalogItems: shopItems.length,
       plan: sub?.plan?.toUpperCase() || 'FREE',
@@ -67,7 +71,11 @@ export function ReportsBIView({
   // 2. Bills Report Data
   const billsReport = bills.map((b) => {
     const shop = shops.find((s) => s.id === b.shop_id);
-    const itemsCount = billItems.filter((bi) => bi.bill_id === b.id).length;
+    const serverCount = serverTotals?.bill_item_counts?.[b.id];
+    const itemsCount =
+      typeof serverCount === 'number'
+        ? serverCount
+        : billItems.filter((bi) => bi.bill_id === b.id).length;
     return {
       id: b.id,
       billNumber: b.bill_number,
@@ -81,17 +89,27 @@ export function ReportsBIView({
     };
   });
 
-  // 3. Items Report Data
+  // 3. Items Report Data (prefer SQL top_items summary when full billItems is unavailable, otherwise full paged billItems)
   const itemFreqMap: { [name: string]: { units: number; gmv: number; occurrences: number } } = {};
-  billItems.forEach((bi) => {
-    const name = bi.item_name || 'Standard Item';
-    if (!itemFreqMap[name]) {
-      itemFreqMap[name] = { units: 0, gmv: 0, occurrences: 0 };
-    }
-    itemFreqMap[name].units += Number(bi.quantity || 1);
-    itemFreqMap[name].gmv += Number(bi.line_total || bi.unit_price || 0);
-    itemFreqMap[name].occurrences += 1;
-  });
+  if (billItems.length === 0 && Array.isArray(serverTotals?.top_items) && serverTotals.top_items.length > 0) {
+    serverTotals.top_items.forEach((ti) => {
+      itemFreqMap[ti.name] = {
+        units: Number(ti.units_sold || 0),
+        gmv: Number(ti.total_gmv || 0),
+        occurrences: Number(ti.times_ordered || 0),
+      };
+    });
+  } else {
+    billItems.forEach((bi) => {
+      const name = bi.item_name || 'Standard Item';
+      if (!itemFreqMap[name]) {
+        itemFreqMap[name] = { units: 0, gmv: 0, occurrences: 0 };
+      }
+      itemFreqMap[name].units += Number(bi.quantity || 1);
+      itemFreqMap[name].gmv += Number(bi.line_total || bi.unit_price || 0);
+      itemFreqMap[name].occurrences += 1;
+    });
+  }
 
   const itemsReport = Object.entries(itemFreqMap).map(([name, data]) => ({
     name,

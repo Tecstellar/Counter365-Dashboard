@@ -1,13 +1,15 @@
-import { supabase } from './supabase';
+import { supabase, fetchAllPaged } from './supabase';
 import { isExcludedDemoShopName } from './shopsService';
 import { Bill, Payment, Expense } from '../types/database';
 
 export async function fetchBills(): Promise<{ data: Bill[]; error: string | null }> {
   try {
-    const { data, error } = await supabase
-      .from('bills')
-      .select('*, shop:shops(id, name, city, phone)')
-      .order('created_at', { ascending: false });
+    const { data, error } = await fetchAllPaged<any>('bills', {
+      select: '*, shop:shops(id, name, city, phone)',
+      orderBy: 'created_at',
+      ascending: false,
+      secondaryOrderBy: 'id',
+    });
 
     if (error) throw error;
 
@@ -67,10 +69,12 @@ export async function fetchBills(): Promise<{ data: Bill[]; error: string | null
 
 export async function fetchPayments(): Promise<{ data: Payment[]; error: string | null }> {
   try {
-    const { data, error } = await supabase
-      .from('payments')
-      .select('*, shop:shops(id, name, city)')
-      .order('created_at', { ascending: false });
+    const { data, error } = await fetchAllPaged<any>('payments', {
+      select: '*, shop:shops(id, name, city)',
+      orderBy: 'created_at',
+      ascending: false,
+      secondaryOrderBy: 'id',
+    });
 
     if (error) throw error;
 
@@ -103,10 +107,11 @@ export async function fetchPayments(): Promise<{ data: Payment[]; error: string 
 
 export async function fetchExpenses(): Promise<{ data: Expense[]; error: string | null }> {
   try {
-    const { data, error } = await supabase
-      .from('expenses')
-      .select('*')
-      .order('expense_date', { ascending: false });
+    const { data, error } = await fetchAllPaged<any>('expenses', {
+      orderBy: 'expense_date',
+      ascending: false,
+      secondaryOrderBy: 'id',
+    });
 
     if (error) throw error;
 
@@ -125,10 +130,12 @@ export async function fetchExpenses(): Promise<{ data: Expense[]; error: string 
 
 export async function fetchSubscriptions(): Promise<{ data: any[]; error: string | null }> {
   try {
-    const { data, error } = await supabase
-      .from('subscriptions')
-      .select('*, shop:shops(id, name, city, created_at)')
-      .order('updated_at', { ascending: false });
+    const { data, error } = await fetchAllPaged<any>('subscriptions', {
+      select: '*, shop:shops(id, name, city, created_at)',
+      orderBy: 'updated_at',
+      ascending: false,
+      secondaryOrderBy: 'id',
+    });
 
     const dbSubs: any[] = (data || [])
       .filter((s: any) => !isExcludedDemoShopName(s.shop?.name))
@@ -179,26 +186,22 @@ export async function fetchSubscriptions(): Promise<{ data: any[]; error: string
 }
 
 export function subscribeToSubscriptions(callback: () => void) {
-  const channel = supabase
-    .channel('subscriptions_changes')
-    .on(
-      'postgres_changes',
-      { event: '*', schema: 'public', table: 'subscriptions' },
-      () => {
-        callback();
-      }
-    )
-    .subscribe();
-
   const handleCustomUpdate = () => {
     callback();
   };
+  let intervalId: ReturnType<typeof setInterval> | null = null;
   if (typeof window !== 'undefined') {
     window.addEventListener('counterpro_subscription_updated', handleCustomUpdate);
+    // Poll via authenticated admin proxy (Realtime WebSockets do not traverse the proxy)
+    intervalId = setInterval(() => {
+      if (typeof document === 'undefined' || document.visibilityState === 'visible') {
+        callback();
+      }
+    }, 30000);
   }
 
   return () => {
-    supabase.removeChannel(channel);
+    if (intervalId) clearInterval(intervalId);
     if (typeof window !== 'undefined') {
       window.removeEventListener('counterpro_subscription_updated', handleCustomUpdate);
     }

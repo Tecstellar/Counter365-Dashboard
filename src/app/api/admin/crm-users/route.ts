@@ -1,17 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createClient } from '@supabase/supabase-js';
+import { createServiceSupabase, SUPABASE_URL } from '../../../../lib/supabase';
 import { readSafeJsonArray, writeSafeJsonArray } from '../../../../lib/safeJsonStore';
 import { getSessionFromRequest } from '../../../../lib/session';
 import { hashPassword } from '../../../../lib/passwordHash';
 
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
-const SUPABASE_PUBLISHABLE_KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || '';
-
 function getSupabase() {
-  if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) return null;
-  return createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
-    auth: { persistSession: false },
-  });
+  if (!SUPABASE_URL) return null;
+  return createServiceSupabase();
 }
 
 const CRM_USERS_FILE = 'crm-users.json';
@@ -30,7 +25,7 @@ function sanitizeCrmUser(u: any) {
   return safe;
 }
 
-async function requireAuth(req: NextRequest) {
+async function requireAdminAuth(req: NextRequest) {
   const session = await getSessionFromRequest(req);
   if (!session) {
     return {
@@ -38,11 +33,21 @@ async function requireAuth(req: NextRequest) {
       response: NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 }),
     };
   }
+  const roleLower = String(session.role || '').trim().toLowerCase();
+  if (roleLower !== 'super admin' && roleLower !== 'super_admin' && roleLower !== 'admin') {
+    return {
+      session: null,
+      response: NextResponse.json(
+        { success: false, error: 'Forbidden: admin role required to manage CRM user accounts.' },
+        { status: 403 }
+      ),
+    };
+  }
   return { session, response: null };
 }
 
 export async function GET(req: NextRequest) {
-  const auth = await requireAuth(req);
+  const auth = await requireAdminAuth(req);
   if (auth.response) return auth.response;
 
   try {
@@ -139,7 +144,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const auth = await requireAuth(req);
+  const auth = await requireAdminAuth(req);
   if (auth.response) return auth.response;
 
   try {
@@ -253,7 +258,7 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PUT(req: NextRequest) {
-  const auth = await requireAuth(req);
+  const auth = await requireAdminAuth(req);
   if (auth.response) return auth.response;
 
   try {
@@ -335,7 +340,7 @@ export async function PUT(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
-  const auth = await requireAuth(req);
+  const auth = await requireAdminAuth(req);
   if (auth.response) return auth.response;
 
   try {

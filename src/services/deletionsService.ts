@@ -55,18 +55,16 @@ export function calculateDeletionReasonStats(deletions: AccountDeletion[]): Dele
 }
 
 export function subscribeToAccountDeletions(onUpdate: () => void) {
-  const channel = supabase
-    .channel('account_deletions_changes')
-    .on(
-      'postgres_changes',
-      { event: '*', schema: 'public', table: 'account_deletions' },
-      () => {
+  let intervalId: ReturnType<typeof setInterval> | null = null;
+  if (typeof window !== 'undefined') {
+    intervalId = setInterval(() => {
+      if (typeof document === 'undefined' || document.visibilityState === 'visible') {
         onUpdate();
       }
-    )
-    .subscribe();
+    }, 30000);
+  }
 
   return () => {
-    supabase.removeChannel(channel);
+    if (intervalId) clearInterval(intervalId);
   };
 }

@@ -1,24 +1,25 @@
 import { createClient } from '@supabase/supabase-js';
+import {
+  SUPABASE_URL as LIB_URL,
+  SUPABASE_PUBLISHABLE_KEY as LIB_KEY,
+  supabase as libSupabase,
+  createServiceSupabase,
+  createPublicAnonSupabase,
+  fetchAllPaged,
+  fetchAdminDashboardTotals,
+} from '../lib/supabase';
+export type { AdminDashboardTotals } from '../lib/supabase';
 
-export const SUPABASE_URL = 
-  process.env.NEXT_PUBLIC_SUPABASE_URL || 
-  'https://tziqjkklqtmjlncoraba.supabase.co';
-
-export const SUPABASE_PUBLISHABLE_KEY = 
-  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || 
-  'sb_publishable_CkIw1TkmOb9qbIVd8Lb0RA_8FCAHfli';
-
-export const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
-  auth: {
-    persistSession: false,
-    autoRefreshToken: false,
-  },
-  realtime: {
-    params: {
-      eventsPerSecond: 10,
-    },
-  },
-});
+export const SUPABASE_URL = LIB_URL;
+export const SUPABASE_PUBLISHABLE_KEY = LIB_KEY;
+export const supabase = libSupabase;
+export {
+  createClient,
+  createServiceSupabase,
+  createPublicAnonSupabase,
+  fetchAllPaged,
+  fetchAdminDashboardTotals,
+};
 
 export async function checkSupabaseConnection(): Promise<{ ok: boolean; latencyMs: number; error?: string }> {
   const start = performance.now();

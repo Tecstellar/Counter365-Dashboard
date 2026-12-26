@@ -126,7 +126,8 @@ export async function fetchProductAnalyticsData(forceRefresh = false): Promise<P
     return cachedPayload;
   }
 
-  // 1. Fetch real Supabase database records in parallel
+  // 1. Fetch ALL Supabase database records via deterministic .range() pagination (no 1000-row cap)
+  const { fetchAllPaged } = await import('./supabase');
   const [
     shopsRes,
     billsRes,
@@ -142,19 +143,19 @@ export async function fetchProductAnalyticsData(forceRefresh = false): Promise<P
     eventsRes,
     testAccountsRes,
   ] = await Promise.all([
-    supabase.from('shops').select('*'),
-    supabase.from('bills').select('*'),
-    supabase.from('bill_items').select('*'),
-    supabase.from('payments').select('*'),
-    supabase.from('customers').select('*'),
-    supabase.from('menu_items').select('*'),
-    supabase.from('subscriptions').select('*'),
-    supabase.from('profiles').select('*'),
-    supabase.from('shop_members').select('*'),
-    supabase.from('audit_logs').select('*'),
-    supabase.from('account_deletions').select('*'),
-    Promise.resolve(supabase.from('events').select('*').limit(2000)).catch(() => ({ data: [] })),
-    Promise.resolve(supabase.from('test_accounts').select('*')).catch(() => ({ data: [] })),
+    fetchAllPaged<Shop>('shops', { orderBy: 'created_at', ascending: false, secondaryOrderBy: 'id' }),
+    fetchAllPaged<Bill>('bills', { orderBy: 'created_at', ascending: false, secondaryOrderBy: 'id' }),
+    fetchAllPaged<any>('bill_items', { orderBy: 'created_at', ascending: false, secondaryOrderBy: 'id' }),
+    fetchAllPaged<any>('payments', { orderBy: 'created_at', ascending: false, secondaryOrderBy: 'id' }),
+    fetchAllPaged<Customer>('customers', { orderBy: 'created_at', ascending: false, secondaryOrderBy: 'id' }),
+    fetchAllPaged<MenuItem>('menu_items', { orderBy: 'created_at', ascending: false, secondaryOrderBy: 'id' }),
+    fetchAllPaged<Subscription>('subscriptions', { orderBy: 'updated_at', ascending: false, secondaryOrderBy: 'id' }),
+    fetchAllPaged<Profile>('profiles', { orderBy: 'created_at', ascending: false, secondaryOrderBy: 'id' }),
+    fetchAllPaged<ShopMember>('shop_members', { orderBy: 'created_at', ascending: false, secondaryOrderBy: 'id' }),
+    fetchAllPaged<any>('audit_logs', { orderBy: 'created_at', ascending: false, secondaryOrderBy: 'id', maxPages: 20 }).catch(() => ({ data: [] })),
+    fetchAllPaged<any>('account_deletions', { orderBy: 'deleted_at', ascending: false, secondaryOrderBy: 'id' }).catch(() => ({ data: [] })),
+    fetchAllPaged<any>('events', { orderBy: 'created_at', ascending: false, secondaryOrderBy: 'id', maxPages: 10 }).catch(() => ({ data: [] })),
+    fetchAllPaged<any>('test_accounts', { maxPages: 5 }).catch(() => ({ data: [] })),
   ]);
 
   const rawShops: Shop[] = shopsRes.data || [];

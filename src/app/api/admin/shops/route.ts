@@ -1,22 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createClient } from '@supabase/supabase-js';
+import { createServiceSupabase } from '../../../../lib/supabase';
 import { getSessionFromRequest } from '../../../../lib/session';
 
 export const dynamic = 'force-dynamic';
 
-const SUPABASE_URL =
-  process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://tziqjkklqtmjlncoraba.supabase.co';
-const SUPABASE_KEY =
-  process.env.SUPABASE_SERVICE_ROLE_KEY ||
-  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
-  'sb_publishable_CkIw1TkmOb9qbIVd8Lb0RA_8FCAHfli';
-
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function createServerSupabase() {
-  return createClient(SUPABASE_URL, SUPABASE_KEY, {
-    auth: { persistSession: false },
-  });
+  return createServiceSupabase();
+}
+
+function isAdminRole(role?: string | null): boolean {
+  const r = String(role || '').trim().toLowerCase();
+  return r === 'super admin' || r === 'super_admin' || r === 'admin';
 }
 
 async function bestEffortDeleteEq(
@@ -36,6 +32,9 @@ export async function PATCH(req: NextRequest) {
   const session = await getSessionFromRequest(req);
   if (!session) {
     return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
+  }
+  if (!isAdminRole(session.role)) {
+    return NextResponse.json({ success: false, error: 'Forbidden: admin role required.' }, { status: 403 });
   }
   try {
     const supabase = createServerSupabase();
@@ -149,6 +148,9 @@ export async function DELETE(req: NextRequest) {
   const session = await getSessionFromRequest(req);
   if (!session) {
     return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
+  }
+  if (!isAdminRole(session.role)) {
+    return NextResponse.json({ success: false, error: 'Forbidden: admin role required.' }, { status: 403 });
   }
   try {
     const supabase = createServerSupabase();

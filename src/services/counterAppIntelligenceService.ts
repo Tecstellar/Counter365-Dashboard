@@ -198,6 +198,7 @@ const REGION_TO_STATE_LABEL: Record<string, string> = {
  * Fetches only genuine Counter365 Supabase tables that exist in the schema.
  */
 export async function fetchCounterAuxiliaryData(): Promise<CounterAuxiliaryData> {
+  const { fetchAllPaged } = await import('../lib/supabase');
   const [
     menuItemsRes,
     menuCatsRes,
@@ -208,23 +209,34 @@ export async function fetchCounterAuxiliaryData(): Promise<CounterAuxiliaryData>
     billItemsRes,
     tokensRes,
   ] = await Promise.allSettled([
-    supabase
-      .from('menu_items')
-      .select('id, shop_id, category_id, name, price, is_favorite, is_available, image_url, created_at, updated_at')
-      .limit(8000),
-    supabase
-      .from('menu_categories')
-      .select('id, shop_id, name, sort_order, is_active, created_at, updated_at')
-      .limit(4000),
-    supabase.from('expenses').select('*').limit(5000),
-    supabase.from('vendors').select('*').limit(4000),
-    supabase.from('cash_sessions').select('*').limit(4000),
-    supabase.from('pending_payments').select('*').limit(5000),
-    supabase.from('bill_items').select('id, shop_id, bill_id, quantity, created_at').limit(10000),
-    supabase
-      .from('device_push_tokens')
-      .select('id, shop_id, platform, app_version, is_active, last_seen_at, created_at')
-      .limit(3000),
+    fetchAllPaged<MenuItem>('menu_items', {
+      select: 'id, shop_id, category_id, name, price, is_favorite, is_available, image_url, created_at, updated_at',
+      orderBy: 'created_at',
+      ascending: false,
+      secondaryOrderBy: 'id',
+    }),
+    fetchAllPaged<MenuCategory>('menu_categories', {
+      select: 'id, shop_id, name, sort_order, is_active, created_at, updated_at',
+      orderBy: 'created_at',
+      ascending: false,
+      secondaryOrderBy: 'id',
+    }),
+    fetchAllPaged<Expense>('expenses', { orderBy: 'created_at', ascending: false, secondaryOrderBy: 'id' }),
+    fetchAllPaged<any>('vendors', { orderBy: 'created_at', ascending: false, secondaryOrderBy: 'id' }),
+    fetchAllPaged<any>('cash_sessions', { orderBy: 'created_at', ascending: false, secondaryOrderBy: 'id' }),
+    fetchAllPaged<any>('pending_payments', { orderBy: 'created_at', ascending: false, secondaryOrderBy: 'id' }),
+    fetchAllPaged<any>('bill_items', {
+      select: 'id, shop_id, bill_id, quantity, created_at',
+      orderBy: 'created_at',
+      ascending: false,
+      secondaryOrderBy: 'id',
+    }),
+    fetchAllPaged<any>('device_push_tokens', {
+      select: 'id, shop_id, platform, app_version, is_active, last_seen_at, created_at',
+      orderBy: 'created_at',
+      ascending: false,
+      secondaryOrderBy: 'id',
+    }),
   ]);
 
   const extract = <T = any>(res: PromiseSettledResult<{ data: T[] | null; error: any }>): T[] => {

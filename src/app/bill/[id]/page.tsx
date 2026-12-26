@@ -1,7 +1,7 @@
 ﻿'use client';
 
 import React, { useEffect, useState } from 'react';
-import { supabase } from '@/lib/supabase';
+import { createPublicAnonSupabase } from '@/lib/supabase';
 import { Printer, Download, CheckCircle, Clock, Receipt, Store, Phone, MapPin, AlertCircle, ArrowLeft } from 'lucide-react';
 
 interface BillItem {
@@ -44,7 +44,8 @@ export default function BillViewerPage({
   const [isLoading, setIsLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const billParam = params?.id ? decodeURIComponent(params.id) : '';
+  const billParam = params?.id ? decodeURIComponent(params.id).trim() : '';
+  const tokenParam = String(searchParams?.t || searchParams?.token || '').trim();
   const fallbackPayload = (searchParams?.d || searchParams?.data || searchParams?.b) as string | undefined;
 
   useEffect(() => {
@@ -53,40 +54,25 @@ export default function BillViewerPage({
       setErrorMsg(null);
 
       try {
-        // 1. Try fetching authoritative bill from Supabase
-        let query = supabase.from('bills').select('*');
-        const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(billParam);
-
-        if (isUuid) {
-          query = query.eq('id', billParam);
-        } else if (billParam) {
-          const formattedNo = billParam.startsWith('#') ? billParam : `#${billParam}`;
-          query = query.or(`bill_number.eq.${formattedNo},bill_number.eq.${billParam},id.eq.${billParam}`);
+        if (!tokenParam && !fallbackPayload) {
+          setErrorMsg('A valid receipt link token is required to open this receipt.');
+          setIsLoading(false);
+          return;
         }
 
-        const { data: billRows, error: billErr } = await query.limit(1);
+        // 1. Try fetching authoritative bill via token-gated scoped public RPC
+        const publicSupabase = createPublicAnonSupabase();
+        const { data: rpcData, error: rpcErr } = await publicSupabase.rpc('get_public_receipt', {
+          p_bill_id: billParam,
+          p_token: tokenParam || null,
+        });
 
-        if (billRows && billRows.length > 0) {
-          const b = billRows[0];
+        if (!rpcErr && rpcData && rpcData.bill) {
+          const b = rpcData.bill;
+          const shopData = rpcData.shop || null;
+          const itemRows = Array.isArray(rpcData.items) ? rpcData.items : [];
 
-          // Fetch items
-          const { data: itemRows } = await supabase
-            .from('bill_items')
-            .select('*')
-            .eq('bill_id', b.id);
-
-          // Fetch shop
-          let shopData: any = null;
-          if (b.shop_id) {
-            const { data: sData } = await supabase
-              .from('shops')
-              .select('*')
-              .eq('id', b.shop_id)
-              .maybeSingle();
-            shopData = sData;
-          }
-
-          const parsedItems: BillItem[] = (itemRows || []).map((it: any) => ({
+          const parsedItems: BillItem[] = itemRows.map((it: any) => ({
             name: it.item_name || 'Item',
             quantity: it.quantity || 1,
             rate: it.unit_price || 0,
@@ -170,7 +156,7 @@ export default function BillViewerPage({
     }
 
     loadBill();
-  }, [billParam, fallbackPayload]);
+  }, [billParam, tokenParam, fallbackPayload]);
 
   const handlePrint = () => {
     if (typeof window !== 'undefined') {

@@ -1,12 +1,13 @@
-import { supabase } from './supabase';
+import { supabase, fetchAllPaged } from './supabase';
 import { Profile, Staff, Customer, ShopMember, StaffPermissions, DEFAULT_STAFF_PERMISSIONS, StylistPermissions, DEFAULT_STYLIST_PERMISSIONS } from '../types/database';
 
 export async function fetchProfiles(): Promise<{ data: Profile[]; error: string | null }> {
   try {
-    const { data, error } = await supabase
-      .from('profiles')
-      .select('*')
-      .order('created_at', { ascending: false });
+    const { data, error } = await fetchAllPaged<any>('profiles', {
+      orderBy: 'created_at',
+      ascending: false,
+      secondaryOrderBy: 'id',
+    });
 
     if (error) throw error;
     const filtered = (data || []).filter((p: any) => {
@@ -58,10 +59,12 @@ export async function membersToStaff(members: any[]): Promise<Staff[]> {
 export async function fetchStaff(): Promise<{ data: Staff[]; error: string | null }> {
   try {
     // CounterPro stores staff in shop_members
-    const { data: members, error: memErr } = await supabase
-      .from('shop_members')
-      .select('*, shop:shops(id, name, city, phone)')
-      .order('created_at', { ascending: false });
+    const { data: members, error: memErr } = await fetchAllPaged<any>('shop_members', {
+      select: '*, shop:shops(id, name, city, phone)',
+      orderBy: 'created_at',
+      ascending: false,
+      secondaryOrderBy: 'id',
+    });
 
     if (memErr) throw memErr;
 
@@ -74,10 +77,12 @@ export async function fetchStaff(): Promise<{ data: Staff[]; error: string | nul
 
 export async function fetchCustomers(): Promise<{ data: Customer[]; error: string | null }> {
   try {
-    const { data, error } = await supabase
-      .from('customers')
-      .select('*, shop:shops(id, name)')
-      .order('created_at', { ascending: false });
+    const { data, error } = await fetchAllPaged<any>('customers', {
+      select: '*, shop:shops(id, name)',
+      orderBy: 'created_at',
+      ascending: false,
+      secondaryOrderBy: 'id',
+    });
 
     if (error) throw error;
     const filtered = (data || []).filter((p: any) => {
