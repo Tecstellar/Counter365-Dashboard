@@ -252,9 +252,11 @@ export function buildCustomerTrackingRoster(params: {
     }
     if (matchedDel) {
       matchedDeletionIds.add(matchedDel.id);
+      // Do not include deleted customers/shops in Customer Tracking
+      return;
     }
 
-    workingShops.push({ shop: s, deletionRecord: matchedDel });
+    workingShops.push({ shop: s, deletionRecord: null });
   });
 
   shopMembers.forEach((m) => {
@@ -294,24 +296,7 @@ export function buildCustomerTrackingRoster(params: {
     workingShops.push({ shop: synthIncompleteShop, deletionRecord: null });
   });
 
-  // Include deleted accounts whose shop row was removed from `shops`
-  uniqueDeletions.forEach((d) => {
-    if (matchedDeletionIds.has(d.id)) return;
-    const rawDelOwner = (d.owner_name || '').trim();
-    const cleanDelOwner = rawDelOwner.toLowerCase() === 'shop owner' ? '' : rawDelOwner;
-    const synthShop: Shop = {
-      id: d.shop_id || `del_${d.id}`,
-      name: d.shop_name || '',
-      phone: d.phone || '',
-      owner_name: cleanDelOwner || undefined,
-      city: 'Tamil Nadu',
-      state: 'Tamil Nadu',
-      is_active: false,
-      created_at: d.created_at || d.deleted_at || new Date().toISOString(),
-    };
-    if (testExclusion.isShopExcluded(synthShop, cleanDelOwner || undefined)) return;
-    workingShops.push({ shop: synthShop, deletionRecord: d });
-  });
+  // Deleted accounts are intentionally excluded from Customer Tracking roster.
 
   // Sort oldest -> newest momentarily solely to assign deterministic sequential Customer IDs (e.g. CS2026120001)
   const chronological = [...workingShops].sort(

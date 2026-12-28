@@ -272,7 +272,6 @@ export function CustomerTrackingView({
   const [activeFilter, setActiveFilter] = useState<'all' | 'active' | 'inactive' | 'paid' | 'free'>('all');
   const [premiumFilter, setPremiumFilter] = useState<'all' | 'premium' | 'free'>('all');
   const [profileSetupFilter, setProfileSetupFilter] = useState<'all' | 'complete' | 'incomplete'>('all');
-  const [deletedFilter, setDeletedFilter] = useState<'not_deleted' | 'all' | 'deleted'>('not_deleted');
   const [ordersFilter, setOrdersFilter] = useState<CountBucketFilter>('all');
   const [customersFilter, setCustomersFilter] = useState<CountBucketFilter>('all');
   const [rosterSort, setRosterSort] = useState<TableSortState<string>>({
@@ -331,7 +330,6 @@ export function CustomerTrackingView({
     activeFilter,
     premiumFilter,
     profileSetupFilter,
-    deletedFilter,
     ordersFilter,
     customersFilter,
   ]);
@@ -398,7 +396,7 @@ export function CustomerTrackingView({
       setResponses(mergedResponses);
 
       if (snapshotRes?.success && Array.isArray(snapshotRes.roster) && snapshotRes.roster.length > 0) {
-        setServerRoster(snapshotRes.roster);
+        setServerRoster(snapshotRes.roster.filter((r) => !r.isDeleted));
       }
     } finally {
       setIsLoading(false);
@@ -409,7 +407,7 @@ export function CustomerTrackingView({
     loadBackendData();
   }, [refreshKey, loadBackendData]);
 
-  // Unified live roster
+  // Unified live roster (strictly excluding deleted customers)
   const roster = useMemo(() => {
     if (shops.length > 0) {
       return buildCustomerTrackingRoster({
@@ -424,7 +422,7 @@ export function CustomerTrackingView({
         responses,
         testAccountIds,
         testPhoneNumbers,
-      });
+      }).filter((row) => !row.isDeleted);
     }
     if (serverRoster && serverRoster.length > 0) {
       const byShop = new Map<string, AdminResponse[]>();
@@ -433,25 +431,28 @@ export function CustomerTrackingView({
         if (!byShop.has(r.shop_id)) byShop.set(r.shop_id, []);
         byShop.get(r.shop_id)!.push(r);
       });
-      return serverRoster.map((row) => {
-        const latestList = byShop.get(row.shopId);
-        if (!latestList || latestList.length === 0) return row;
-        return (
-          buildCustomerTrackingRoster({
-            shops: [row.shop],
-            profiles,
-            shopMembers,
-            bills,
-            customers,
-            subscriptions,
-            payments,
-            deletions,
-            responses: latestList,
-            testAccountIds,
-            testPhoneNumbers,
-          })[0] || row
-        );
-      });
+      return serverRoster
+        .filter((row) => !row.isDeleted)
+        .map((row) => {
+          const latestList = byShop.get(row.shopId);
+          if (!latestList || latestList.length === 0) return row;
+          return (
+            buildCustomerTrackingRoster({
+              shops: [row.shop],
+              profiles,
+              shopMembers,
+              bills,
+              customers,
+              subscriptions,
+              payments,
+              deletions,
+              responses: latestList,
+              testAccountIds,
+              testPhoneNumbers,
+            })[0] || row
+          );
+        })
+        .filter((row) => !row.isDeleted);
     }
     return [];
   }, [
@@ -568,12 +569,11 @@ export function CustomerTrackingView({
     return Array.from(set).sort();
   }, [roster, stateFilter]);
 
-  // Apply attribute filters (Deleted, State, City, Active, Premium, Profile setup, Orders, Customers, Search)
+  // Apply attribute filters (State, City, Active, Premium, Profile setup, Orders, Customers, Search)
   const attributeFilteredRoster = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return roster.filter((row) => {
-      if (deletedFilter === 'not_deleted' && row.isDeleted) return false;
-      if (deletedFilter === 'deleted' && !row.isDeleted) return false;
+      if (row.isDeleted) return false;
 
       if (stateFilter !== 'all' && row.state !== stateFilter) return false;
       if (cityFilter !== 'all' && row.city !== cityFilter) return false;
@@ -601,7 +601,6 @@ export function CustomerTrackingView({
     });
   }, [
     roster,
-    deletedFilter,
     stateFilter,
     cityFilter,
     activeFilter,
@@ -678,7 +677,6 @@ export function CustomerTrackingView({
       customers: (r) => r.customersCount,
       active: (r) => (r.isActive ? 1 : 0),
       premium: (r) => (r.isPremium ? 1 : 0),
-      deleted: (r) => (r.isDeleted ? 1 : 0),
     });
   }, [attributeFilteredRoster, activeTab, rosterSort, getRowWindowMetrics]);
 
@@ -696,7 +694,6 @@ export function CustomerTrackingView({
     activeFilter !== 'all' ||
     premiumFilter !== 'all' ||
     profileSetupFilter !== 'all' ||
-    deletedFilter !== 'not_deleted' ||
     ordersFilter !== 'all' ||
     customersFilter !== 'all' ||
     callsWindow !== 'all';
@@ -708,7 +705,6 @@ export function CustomerTrackingView({
     setActiveFilter('all');
     setPremiumFilter('all');
     setProfileSetupFilter('all');
-    setDeletedFilter('not_deleted');
     setOrdersFilter('all');
     setCustomersFilter('all');
     setCallsWindow('all');
@@ -1148,7 +1144,6 @@ export function CustomerTrackingView({
       'CUSTOMERS',
       'ACTIVE',
       'PREMIUM',
-      'DELETED',
     ];
     const rows = visibleRosterRows.map((row, idx) => {
       const wm = getRowWindowMetrics(row);
@@ -1168,7 +1163,6 @@ export function CustomerTrackingView({
         row.customersCount,
         `"${row.isActive ? 'Yes' : 'No'}"`,
         `"${row.isPremium ? 'Yes' : 'No'}"`,
-        `"${row.isDeleted ? 'Yes' : 'No'}"`,
       ];
     });
     const csv = '\uFEFF' + [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
@@ -1233,8 +1227,8 @@ export function CustomerTrackingView({
         </div>
       </div>
 
-      {/* 2. Top 9 Summary KPI Strip (Unified Strip Matching IronDrobe) */}
-      <div className="crm-panel grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 xl:grid-cols-9 divide-y sm:divide-y-0 sm:divide-x divide-neutral-100 overflow-hidden">
+      {/* 2. Top 8 Summary KPI Strip (Deleted customers excluded) */}
+      <div className="crm-panel grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-8 divide-y sm:divide-y-0 sm:divide-x divide-neutral-100 overflow-hidden">
         <div className="px-3.5 py-2.5">
           <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400 block">
             TOTAL SHOPS
@@ -1259,15 +1253,6 @@ export function CustomerTrackingView({
           </span>
           <div className="text-lg font-extrabold text-neutral-900 mt-0.5 tabular-nums">
             {summary.active.toLocaleString('en-IN')}
-          </div>
-        </div>
-
-        <div className="px-3.5 py-2.5">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400 block">
-            DELETED
-          </span>
-          <div className="text-lg font-extrabold text-neutral-900 mt-0.5 tabular-nums">
-            {summary.deleted.toLocaleString('en-IN')}
           </div>
         </div>
 
@@ -1978,22 +1963,6 @@ export function CustomerTrackingView({
               />
             </div>
 
-            {/* Deleted */}
-            <div className="flex items-center gap-1.5">
-              <span className="text-[11px] font-medium text-neutral-500">Deleted</span>
-              <Select
-                size="small"
-                value={deletedFilter}
-                onChange={(val) => setDeletedFilter(val as any)}
-                style={{ minWidth: 112 }}
-                options={[
-                  { value: 'not_deleted', label: 'Not deleted' },
-                  { value: 'all', label: 'All' },
-                  { value: 'deleted', label: 'Deleted' },
-                ]}
-              />
-            </div>
-
             {/* Orders */}
             <div className="flex items-center gap-1.5">
               <span className="text-[11px] font-medium text-neutral-500">Orders</span>
@@ -2048,13 +2017,12 @@ export function CustomerTrackingView({
                   <SortableTh label="CUSTOMERS" sortKey="customers" sort={rosterSort} onSort={(k, d) => setRosterSort((s) => nextSortState(s, k, d))} align="center" className="py-3 px-3 whitespace-nowrap" />
                   <SortableTh label="ACTIVE" sortKey="active" sort={rosterSort} onSort={(k, d) => setRosterSort((s) => nextSortState(s, k, d))} align="center" className="py-3 px-3 whitespace-nowrap" />
                   <SortableTh label="PREMIUM" sortKey="premium" sort={rosterSort} onSort={(k, d) => setRosterSort((s) => nextSortState(s, k, d))} align="center" className="py-3 px-3 whitespace-nowrap" />
-                  <SortableTh label="DELETED" sortKey="deleted" sort={rosterSort} onSort={(k, d) => setRosterSort((s) => nextSortState(s, k, d))} align="center" className="py-3 px-3 whitespace-nowrap" />
                 </tr>
               </thead>
               <tbody className="divide-y divide-neutral-100">
                 {paginatedRosterRows.length === 0 ? (
                   <tr>
-                    <td colSpan={13} className="py-12 text-center text-neutral-400">
+                    <td colSpan={12} className="py-12 text-center text-neutral-400">
                       {isLoading && roster.length === 0
                         ? 'Loading customer tracking roster...'
                         : 'No shops match the selected filters.'}
@@ -2263,19 +2231,6 @@ export function CustomerTrackingView({
                         {/* PREMIUM */}
                         <td className="py-3 px-3 text-center">
                           {row.isPremium ? (
-                            <span className="inline-flex items-center justify-center text-neutral-800">
-                              <Check className="w-4 h-4 stroke-[2.5]" />
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center justify-center -800">
-                              <X className="w-4 h-4 stroke-[2.5]" />
-                            </span>
-                          )}
-                        </td>
-
-                        {/* DELETED */}
-                        <td className="py-3 px-3 text-center">
-                          {row.isDeleted ? (
                             <span className="inline-flex items-center justify-center text-neutral-800">
                               <Check className="w-4 h-4 stroke-[2.5]" />
                             </span>
