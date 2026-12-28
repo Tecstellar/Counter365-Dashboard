@@ -73,6 +73,7 @@ const STAFF_READ_TABLES = new Set([
   'test_accounts',
   'audit_logs',
   'app_broadcasts',
+  'device_push_tokens',
   'app_version_control',
   'admin_bill_items_summary',
   'admin_shop_order_summary',

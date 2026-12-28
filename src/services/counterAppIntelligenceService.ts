@@ -232,7 +232,7 @@ export async function fetchCounterAuxiliaryData(): Promise<CounterAuxiliaryData>
       secondaryOrderBy: 'id',
     }),
     fetchAllPaged<any>('device_push_tokens', {
-      select: 'id, shop_id, platform, app_version, is_active, last_seen_at, created_at',
+      select: 'id, shop_id, profile_id, platform, app_version, is_active, last_seen_at, created_at',
       orderBy: 'created_at',
       ascending: false,
       secondaryOrderBy: 'id',

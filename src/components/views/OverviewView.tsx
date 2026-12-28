@@ -324,21 +324,95 @@ export function OverviewView({
     return `${activeFrom || 'Start'} – ${activeTo || 'Today'}`;
   }, [rangePreset, selectedMonth, monthOptions, activeFrom, activeTo]);
 
-  // Platform lookup from real device_push_tokens
-  const platformsByShop = useMemo(() => {
-    const map = new Map<string, PlatformKind[]>();
-    (auxData.deviceTokens || []).forEach((tok: any) => {
-      const sid = String(tok?.shop_id || '').trim();
-      const plat = normalizePlatform(tok?.platform);
-      if (!sid || !plat) return;
-      const existing = map.get(sid) || [];
-      if (!existing.includes(plat)) {
-        existing.push(plat);
-        map.set(sid, existing);
+  // Map user/profile IDs to shop IDs so device tokens linked only by profile_id still attribute properly
+  const shopIdsByUserId = useMemo(() => {
+    const map = new Map<string, string[]>();
+    const addLink = (uid?: string | null, sid?: string | null) => {
+      const u = String(uid || '').trim();
+      const s = String(sid || '').trim();
+      if (!u || !s) return;
+      const list = map.get(u) || [];
+      if (!list.includes(s)) {
+        list.push(s);
+        map.set(u, list);
       }
+    };
+    shops.forEach((s) => {
+      addLink((s as any).owner_id, s.id);
+      addLink(s.owner_profile_id, s.id);
+    });
+    shopMembers.forEach((m: any) => {
+      addLink(m?.user_id, m?.shop_id);
+      addLink(m?.profile_id, m?.shop_id);
     });
     return map;
-  }, [auxData.deviceTokens]);
+  }, [shops, shopMembers]);
+
+  // Platform lookup + per-shop device metadata from real device_push_tokens
+  const platformTracking = useMemo(() => {
+    const shopIdSet = new Set(shops.map((s) => s.id));
+    const platformsByShop = new Map<string, PlatformKind[]>();
+    const byPlatformStats = new Map<
+      PlatformKind,
+      Map<string, { count: number; last: string | null; versions: Set<string> }>
+    >([
+      ['android', new Map()],
+      ['ios', new Map()],
+      ['web', new Map()],
+    ]);
+    const trackedShopIdsAll = new Set<string>();
+    const seenTokenKeys = new Set<string>();
+
+    (auxData.deviceTokens || []).forEach((tok: any) => {
+      const plat = normalizePlatform(tok?.platform);
+      if (!plat) return;
+
+      const ts = tok?.last_seen_at || tok?.created_at || null;
+      const inRange = inDateRange(ts, activeFrom, activeTo);
+      const version = String(tok?.app_version || '').trim();
+
+      const candidateShopIds: string[] = [];
+      const directSid = String(tok?.shop_id || '').trim();
+      if (directSid && shopIdSet.has(directSid)) {
+        candidateShopIds.push(directSid);
+      }
+      const pid = String(tok?.profile_id || '').trim();
+      if (pid) {
+        (shopIdsByUserId.get(pid) || []).forEach((sid) => {
+          if (shopIdSet.has(sid) && !candidateShopIds.includes(sid)) {
+            candidateShopIds.push(sid);
+          }
+        });
+      }
+
+      candidateShopIds.forEach((sid) => {
+        const dedupKey = `${tok?.id || `${sid}:${pid}:${plat}`}:${sid}`;
+        if (seenTokenKeys.has(dedupKey)) return;
+        seenTokenKeys.add(dedupKey);
+
+        trackedShopIdsAll.add(sid);
+        const existingPlats = platformsByShop.get(sid) || [];
+        if (!existingPlats.includes(plat)) {
+          existingPlats.push(plat);
+          platformsByShop.set(sid, existingPlats);
+        }
+
+        if (!inRange) return;
+        const pMap = byPlatformStats.get(plat)!;
+        const prev = pMap.get(sid) || { count: 0, last: null, versions: new Set<string>() };
+        const nextLast =
+          ts && (!prev.last || new Date(ts).getTime() > new Date(prev.last).getTime())
+            ? ts
+            : prev.last;
+        if (version) prev.versions.add(version);
+        pMap.set(sid, { count: prev.count + 1, last: nextLast, versions: prev.versions });
+      });
+    });
+
+    return { platformsByShop, byPlatformStats, trackedShopIdsAll };
+  }, [auxData.deviceTokens, shops, shopIdsByUserId, activeFrom, activeTo]);
+
+  const platformsByShop = platformTracking.platformsByShop;
 
   // Filter valid bills (exclude deleted/cancelled)
   const validBills = useMemo(
@@ -499,7 +573,91 @@ export function OverviewView({
       ts: st.created_at,
     }));
 
+    const makePlatformItem = (
+      plat: PlatformKind,
+      label: string
+    ): UsageBoxItem => {
+      const pMap = platformTracking.byPlatformStats.get(plat)!;
+      let totalDevices = 0;
+      const versionSet = new Set<string>();
+      const rows: UsageBoxRow[] = Array.from(pMap.entries())
+        .map(([sid, st]) => {
+          const meta = shopMetaMap.get(sid)!;
+          totalDevices += st.count;
+          st.versions.forEach((v) => versionSet.add(v));
+          return {
+            shop: meta.shop,
+            id: sid,
+            name: meta.shop.name?.trim() || 'Unnamed Shop',
+            phone: meta.shop.phone?.trim() || '',
+            city: meta.shop.city?.trim() || '',
+            status: meta.status,
+            platforms: meta.platforms,
+            count: st.count,
+            last: st.last,
+          };
+        })
+        .sort((a, b) => {
+          const bt = b.last ? new Date(b.last).getTime() : 0;
+          const at = a.last ? new Date(a.last).getTime() : 0;
+          return bt - at || b.count - a.count || a.name.localeCompare(b.name);
+        });
+
+      const versions = Array.from(versionSet).sort().reverse();
+      const noteParts: string[] = [
+        `${totalDevices.toLocaleString('en-IN')} ${totalDevices === 1 ? 'device' : 'devices'}`,
+      ];
+      if (versions.length > 0) {
+        noteParts.push(`v${versions[0]}`);
+      }
+      return {
+        key: `platform_${plat}`,
+        label,
+        users: rows.length,
+        note: totalDevices > 0 ? noteParts.join(' · ') : 'No device token yet',
+        rows,
+      };
+    };
+
+    const untrackedRows: UsageBoxRow[] = shops
+      .filter((s) => !platformTracking.trackedShopIdsAll.has(s.id))
+      .map((s) => {
+        const meta = shopMetaMap.get(s.id)!;
+        return {
+          shop: s,
+          id: s.id,
+          name: s.name?.trim() || 'Unnamed Shop',
+          phone: s.phone?.trim() || '',
+          city: s.city?.trim() || '',
+          status: meta.status,
+          platforms: [],
+          count: 0,
+          last: lastBillByShopAll.get(s.id) || s.created_at || null,
+        };
+      })
+      .sort((a, b) => {
+        const bt = b.last ? new Date(b.last).getTime() : 0;
+        const at = a.last ? new Date(a.last).getTime() : 0;
+        return bt - at || a.name.localeCompare(b.name);
+      });
+
     return [
+      {
+        title: 'Platforms',
+        caption: 'Active device registrations from device_push_tokens (matched by shop & owner profile).',
+        items: [
+          makePlatformItem('android', 'Android'),
+          makePlatformItem('ios', 'iPhone'),
+          makePlatformItem('web', 'Web'),
+          {
+            key: 'platform_none',
+            label: 'No device token',
+            users: untrackedRows.length,
+            note: 'No push token registered',
+            rows: untrackedRows,
+          },
+        ],
+      },
       {
         title: 'Core billing & sales',
         caption: 'Shops creating bills, menu items, customers, and payments in the selected period.',
@@ -588,21 +746,6 @@ export function OverviewView({
         ],
       },
       {
-        title: 'Platforms',
-        caption: 'Registered push token platforms from device_push_tokens.',
-        items: [
-          makeFlagItem('platform_android', 'Android', 'Device token registered', (s) =>
-            (platformsByShop.get(s.id) || []).includes('android')
-          ),
-          makeFlagItem('platform_ios', 'iPhone', 'Device token registered', (s) =>
-            (platformsByShop.get(s.id) || []).includes('ios')
-          ),
-          makeFlagItem('platform_none', 'No device token', 'No push token yet', (s) =>
-            (platformsByShop.get(s.id) || []).length === 0
-          ),
-        ],
-      },
-      {
         title: 'Plans & engagement',
         caption: 'Subscription tier and 100-bill free quota status.',
         items: [
@@ -632,7 +775,7 @@ export function OverviewView({
     validBills,
     staff,
     shopMetaMap,
-    platformsByShop,
+    platformTracking,
     buildSectionItemFromRecords,
     windowBills,
     windowMenuItems,
