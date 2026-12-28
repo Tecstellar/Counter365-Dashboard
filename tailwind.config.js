@@ -25,6 +25,10 @@ module.exports = {
         },
         surface: '#FFFFFF',
         ground: '#FAFAFA',
+        page: '#F7F7F8',
+        ink: '#121214',
+        line: '#E4E4E7',
+        muted: '#71717A',
         card: '#FFFFFF',
         divider: '#E5E5E5',
         heat: {

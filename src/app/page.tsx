@@ -24,7 +24,8 @@ import { ShopStaffView } from '../components/views/ShopStaffView';
 import { PurchasesView } from '../components/views/PurchasesView';
 import { ReportsView } from '../components/views/ReportsView';
 import { SupportMessagesView } from '../components/views/SupportMessagesView';
-import { BroadcastNotificationsView } from '../components/views/BroadcastNotificationsView';
+import { InAppPopupsView } from '../components/views/InAppPopupsView';
+import { PushBroadcastView } from '../components/views/PushBroadcastView';
 import { AppTelemetryCombinedView } from '../components/views/AppTelemetryCombinedView';
 import { AuditTrailView } from '../components/views/AuditTrailView';
 import { SystemHealthView } from '../components/views/SystemHealthView';
@@ -620,12 +621,12 @@ function MainDashboardContent() {
       'Direct merchant communications, onboarding greetings & support tickets',
     ],
     broadcasts: [
-      'Broadcasts',
-      'Broadcast campaigns, announcements & instant merchant alerts',
+      'In-App Pop-ups',
+      'Publish targeted full-screen (75%) or banner (25%) promotions with single image or carousel slides',
     ],
     promo_popups: [
-      'Promo Popups',
-      'In-app banners, fullscreen promo pop-up modals & display scheduling',
+      'In-App Pop-ups',
+      'Publish targeted full-screen (75%) or banner (25%) promotions with single image or carousel slides',
     ],
     product_analytics: [
       'Product Analytics',
@@ -964,48 +965,24 @@ function MainDashboardContent() {
                 />
               )}
 
-              {/* 14.1 Broadcasts */}
+              {/* 14.1 In-App Pop-ups */}
               {currentView === 'broadcasts' && (
-                <BroadcastNotificationsView
-                  type="broadcast"
-                  shops={productionShops}
-                  excludedShopIds={testExclusion.testShopIds}
-                  excludedProfileIds={testExclusion.testProfileIds}
-                  onShowToast={showToast}
-                />
+                <InAppPopupsView onShowToast={showToast} />
               )}
 
               {/* 14.1b Promo Popups */}
               {currentView === 'promo_popups' && (
-                <BroadcastNotificationsView
-                  type="popup"
-                  shops={productionShops}
-                  excludedShopIds={testExclusion.testShopIds}
-                  excludedProfileIds={testExclusion.testProfileIds}
-                  onShowToast={showToast}
-                />
+                <InAppPopupsView onShowToast={showToast} />
               )}
 
               {/* 14.2 Push Notifications Dispatcher */}
               {currentView === 'push_notifications' && (
-                <BroadcastNotificationsView
-                  type="push"
-                  shops={productionShops}
-                  excludedShopIds={testExclusion.testShopIds}
-                  excludedProfileIds={testExclusion.testProfileIds}
-                  onShowToast={showToast}
-                />
+                <PushBroadcastView initialMode="compose" defaultFilter="all" onShowToast={showToast} />
               )}
 
               {/* 14.3 Scheduled Push Notifications */}
               {currentView === 'scheduled_pushes' && (
-                <BroadcastNotificationsView
-                  type="scheduled"
-                  shops={productionShops}
-                  excludedShopIds={testExclusion.testShopIds}
-                  excludedProfileIds={testExclusion.testProfileIds}
-                  onShowToast={showToast}
-                />
+                <PushBroadcastView initialMode="scheduled_dashboard" defaultFilter="scheduled" onShowToast={showToast} />
               )}
 
               {/* 15. Touch Heatmap & App Telemetry */}

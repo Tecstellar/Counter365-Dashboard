@@ -402,9 +402,9 @@ export function Sidebar({
           )}
           <div className="space-y-1">
             {renderNavItem('support_messages', 'Support', MessageSquare, undefined, hasSupportAlert)}
-            {renderNavItem('broadcasts', 'Broadcasts', Radio)}
-            {renderNavItem('scheduled_pushes', 'Scheduled Pushes', Clock)}
+            {renderNavItem('broadcasts', 'In-App Pop-ups', Radio)}
             {renderNavItem('push_notifications', 'Push Notifications', Bell)}
+            {renderNavItem('scheduled_pushes', 'Scheduled Pushes', Clock)}
           </div>
         </div>
       </nav>

@@ -30,6 +30,7 @@ const ADMIN_READ_ONLY_TABLES = new Set([
   'pending_payments',
   'account_deletions',
   'broadcast_interactions',
+  'in_app_popup_dismissals',
   'device_push_tokens',
   'app_version_control',
   'admin_bill_items_summary',
