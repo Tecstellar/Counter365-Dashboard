@@ -669,6 +669,7 @@ export function CustomerTrackingView({
       customerCode: (r) => r.customerCode,
       name: (r) => r.shopName || r.ownerName,
       phone: (r) => r.phone,
+      stateCity: (r) => `${r.state || ''} ${r.city || ''}`.trim(),
       dateJoined: (r) => r.dateJoinedTimestamp,
       response: (r) => getRowWindowMetrics(r).statusBadgeInWindow,
       profileSetup: (r) => (r.profileSetup ? 1 : 0),
@@ -2009,6 +2010,7 @@ export function CustomerTrackingView({
                   <SortableTh label="CUSTOMER ID" sortKey="customerCode" sort={rosterSort} onSort={(k, d) => setRosterSort((s) => nextSortState(s, k, d))} defaultDir="asc" className="py-3 px-3 whitespace-nowrap" />
                   <SortableTh label="NAME" sortKey="name" sort={rosterSort} onSort={(k, d) => setRosterSort((s) => nextSortState(s, k, d))} defaultDir="asc" className="py-3 px-3 whitespace-nowrap" />
                   <SortableTh label="PHONE" sortKey="phone" sort={rosterSort} onSort={(k, d) => setRosterSort((s) => nextSortState(s, k, d))} defaultDir="asc" className="py-3 px-3 whitespace-nowrap" />
+                  <SortableTh label="STATE & CITY" sortKey="stateCity" sort={rosterSort} onSort={(k, d) => setRosterSort((s) => nextSortState(s, k, d))} defaultDir="asc" className="py-3 px-3 whitespace-nowrap" />
                   <SortableTh label="DATE JOINED" sortKey="dateJoined" sort={rosterSort} onSort={(k, d) => setRosterSort((s) => nextSortState(s, k, d))} className="py-3 px-3 whitespace-nowrap" />
                   <SortableTh label="RESPONSE" sortKey="response" sort={rosterSort} onSort={(k, d) => setRosterSort((s) => nextSortState(s, k, d))} defaultDir="asc" className="py-3 px-3 whitespace-nowrap" />
                   <SortableTh label="PROFILE SETUP" sortKey="profileSetup" sort={rosterSort} onSort={(k, d) => setRosterSort((s) => nextSortState(s, k, d))} align="center" className="py-3 px-3 whitespace-nowrap" />
@@ -2022,7 +2024,7 @@ export function CustomerTrackingView({
               <tbody className="divide-y divide-neutral-100">
                 {paginatedRosterRows.length === 0 ? (
                   <tr>
-                    <td colSpan={12} className="py-12 text-center text-neutral-400">
+                    <td colSpan={13} className="py-12 text-center text-neutral-400">
                       {isLoading && roster.length === 0
                         ? 'Loading customer tracking roster...'
                         : 'No shops match the selected filters.'}
@@ -2108,6 +2110,24 @@ export function CustomerTrackingView({
                               >
                                 <Phone className="w-3 h-3" />
                               </a>
+                            </div>
+                          ) : (
+                            <span className="text-neutral-400">—</span>
+                          )}
+                        </td>
+
+                        {/* STATE & CITY */}
+                        <td className="py-3 px-3 whitespace-nowrap">
+                          {row.state || row.city ? (
+                            <div className="flex flex-col">
+                              <span className="text-[11.5px] font-medium text-neutral-800">
+                                {row.state || '—'}
+                              </span>
+                              {row.city ? (
+                                <span className="text-[11px] text-neutral-500 mt-0.5">
+                                  {row.city}
+                                </span>
+                              ) : null}
                             </div>
                           ) : (
                             <span className="text-neutral-400">—</span>
