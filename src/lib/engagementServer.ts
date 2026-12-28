@@ -250,7 +250,11 @@ export async function sendExpoPushForBroadcast(params: {
       to,
       sound: 'default',
       priority: 'high',
-      channelId: 'broadcasts',
+      channelId: 'broadcasts_v2',
+      _displayInForeground: true,
+      interruptionLevel: 'active',
+      mutableContent: true,
+      ttl: 86400,
       title: params.title,
       body: params.message,
       data: {
@@ -265,6 +269,7 @@ export async function sendExpoPushForBroadcast(params: {
 
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 12000);
+    const deadTokens: string[] = [];
     try {
       const res = await fetch('https://exp.host/--/api/v2/push/send', {
         method: 'POST',
@@ -278,15 +283,29 @@ export async function sendExpoPushForBroadcast(params: {
       if (res.ok) {
         const json = await res.json().catch(() => null);
         if (json && Array.isArray(json.data)) {
-          for (const ticket of json.data) {
-            if (ticket?.status === 'ok') pushSentCount++;
-            else failedDeliveries++;
-          }
+          json.data.forEach((ticket: any, idx: number) => {
+            if (ticket?.status === 'ok') {
+              pushSentCount++;
+            } else {
+              failedDeliveries++;
+              const errCode = ticket?.details?.error;
+              console.warn('[Engagement] Expo push ticket error:', errCode || ticket?.message);
+              if (errCode === 'DeviceNotRegistered' && chunk[idx]) {
+                deadTokens.push(chunk[idx]);
+              }
+            }
+          });
         } else {
           pushSentCount += chunk.length;
         }
       } else {
         failedDeliveries += chunk.length;
+      }
+      if (deadTokens.length > 0) {
+        await supabase
+          .from('device_push_tokens')
+          .update({ is_active: false, updated_at: new Date().toISOString() })
+          .in('fcm_token', deadTokens);
       }
     } catch (err) {
       failedDeliveries += chunk.length;

@@ -226,10 +226,21 @@ export function InAppPopupsView({ onShowToast }: Props) {
       return;
     }
 
+    if (res.data) {
+      const savedPopup = res.data;
+      setOverview((prev) => {
+        if (!prev) return prev;
+        const exists = prev.popups.some((item) => item.id === savedPopup.id);
+        const nextPopups = exists
+          ? prev.popups.map((item) => (item.id === savedPopup.id ? savedPopup : item))
+          : [savedPopup, ...prev.popups];
+        return { ...prev, popups: nextPopups };
+      });
+    }
     onShowToast?.(editingPopupId ? 'Promo popup updated.' : 'Promo popup created.', 'success');
     resetPopupForm();
     setPopupMode('list');
-    void loadOverview(true);
+    await loadOverview(true);
   };
 
   const handleTogglePopup = async (p: BackendInAppPopup, nextActive: boolean) => {
@@ -301,12 +312,32 @@ export function InAppPopupsView({ onShowToast }: Props) {
       return;
     }
 
-    onShowToast?.('Push broadcast sent.', 'success');
+    if (res.data) {
+      const created = res.data;
+      setOverview((prev) => {
+        if (!prev) return prev;
+        const nextBroadcasts = [
+          created,
+          ...prev.broadcasts.filter((item) => item.id !== created.id),
+        ];
+        return {
+          ...prev,
+          broadcasts: nextBroadcasts,
+          kpis: { ...prev.kpis, pushBroadcasts: nextBroadcasts.length },
+        };
+      });
+    }
+    onShowToast?.(
+      res.data && res.data.pushSentCount > 0
+        ? `Push broadcast delivered to ${res.data.pushSentCount} device(s).`
+        : 'Push broadcast sent.',
+      'success'
+    );
     setBTitle('');
     setBMessage('');
     setBImageUrl('');
     setBroadcastMode('list');
-    void loadOverview(true);
+    await loadOverview(true);
   };
 
   const handleReuseBroadcast = (b: BackendPushBroadcast) => {
@@ -324,8 +355,16 @@ export function InAppPopupsView({ onShowToast }: Props) {
     if (!confirm('Delete this push broadcast record?')) return;
     const ok = await deletePushBroadcast(id);
     if (ok) {
+      setOverview((prev) =>
+        prev
+          ? {
+              ...prev,
+              broadcasts: prev.broadcasts.filter((item) => item.id !== id),
+            }
+          : prev
+      );
       onShowToast?.('Broadcast deleted.', 'success');
-      void loadOverview(true);
+      await loadOverview(true);
     } else {
       onShowToast?.('Failed to delete broadcast.', 'error');
     }

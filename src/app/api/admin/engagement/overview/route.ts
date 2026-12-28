@@ -11,7 +11,15 @@ export async function GET(req: NextRequest) {
 
   try {
     const data = await fetchEngagementOverviewData();
-    return NextResponse.json({ success: true, data });
+    return NextResponse.json(
+      { success: true, data },
+      {
+        headers: {
+          'Cache-Control': 'no-store, no-cache, must-revalidate',
+          Pragma: 'no-cache',
+        },
+      }
+    );
   } catch (err: any) {
     console.error('[Engagement Overview] Error:', err);
     return NextResponse.json(

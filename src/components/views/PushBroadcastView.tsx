@@ -247,16 +247,45 @@ export function PushBroadcastView({
       return;
     }
 
-    onShowToast?.(
-      deliveryMode === 'scheduled'
-        ? 'Push notification scheduled on server.'
-        : 'Push notification dispatched.',
-      'success'
-    );
+    const createdRecord = res.data;
+    if (createdRecord) {
+      setOverview((prev) => {
+        if (!prev) return prev;
+        const nextBroadcasts = [
+          createdRecord,
+          ...prev.broadcasts.filter((item) => item.id !== createdRecord.id),
+        ];
+        return {
+          ...prev,
+          broadcasts: nextBroadcasts,
+          kpis: {
+            ...prev.kpis,
+            pushBroadcasts: nextBroadcasts.length,
+            scheduledBroadcasts: nextBroadcasts.filter((b) => b.status === 'scheduled').length,
+          },
+        };
+      });
+    }
+
+    if (deliveryMode === 'scheduled') {
+      onShowToast?.('Push notification scheduled on server.', 'success');
+    } else if (createdRecord && createdRecord.pushSentCount > 0) {
+      onShowToast?.(
+        `Push notification delivered to ${createdRecord.pushSentCount} device(s).`,
+        'success'
+      );
+    } else if (createdRecord && createdRecord.matchedUsers > 0) {
+      onShowToast?.(
+        `Notification saved, but 0 active push tokens found (${createdRecord.usersWithoutToken} without token).`,
+        'success'
+      );
+    } else {
+      onShowToast?.('Push notification dispatched.', 'success');
+    }
     setTitle('');
     setMessage('');
     setImageUrl('');
-    void loadData(true);
+    await loadData(true);
   };
 
   const handleReuse = (b: BackendPushBroadcast) => {
@@ -275,8 +304,22 @@ export function PushBroadcastView({
     if (!confirm('Cancel this scheduled push notification?')) return;
     const ok = await cancelPushBroadcast(id);
     if (ok) {
+      setOverview((prev) => {
+        if (!prev) return prev;
+        const nextBroadcasts = prev.broadcasts.map((item) =>
+          item.id === id ? { ...item, status: 'cancelled' as const } : item
+        );
+        return {
+          ...prev,
+          broadcasts: nextBroadcasts,
+          kpis: {
+            ...prev.kpis,
+            scheduledBroadcasts: nextBroadcasts.filter((b) => b.status === 'scheduled').length,
+          },
+        };
+      });
       onShowToast?.('Scheduled notification cancelled.', 'success');
-      void loadData(true);
+      await loadData(true);
     } else {
       onShowToast?.('Could not cancel scheduled notification.', 'error');
     }
@@ -286,8 +329,21 @@ export function PushBroadcastView({
     if (!confirm('Delete this notification record permanently?')) return;
     const ok = await deletePushBroadcast(id);
     if (ok) {
+      setOverview((prev) => {
+        if (!prev) return prev;
+        const nextBroadcasts = prev.broadcasts.filter((item) => item.id !== id);
+        return {
+          ...prev,
+          broadcasts: nextBroadcasts,
+          kpis: {
+            ...prev.kpis,
+            pushBroadcasts: nextBroadcasts.length,
+            scheduledBroadcasts: nextBroadcasts.filter((b) => b.status === 'scheduled').length,
+          },
+        };
+      });
       onShowToast?.('Notification deleted.', 'success');
-      void loadData(true);
+      await loadData(true);
     } else {
       onShowToast?.('Failed to delete notification.', 'error');
     }
@@ -326,9 +382,24 @@ export function PushBroadcastView({
       return;
     }
 
+    const editedId = editingItem.id;
+    const nextTitle = editTitle.trim();
+    const nextMessage = editMessage.trim();
+    const nextIso = dt.toISOString();
+    setOverview((prev) => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        broadcasts: prev.broadcasts.map((item) =>
+          item.id === editedId
+            ? { ...item, title: nextTitle, message: nextMessage, scheduledAt: nextIso }
+            : item
+        ),
+      };
+    });
     onShowToast?.('Scheduled push updated.', 'success');
     setEditingItem(null);
-    void loadData(true);
+    await loadData(true);
   };
 
   const broadcasts = overview?.broadcasts || [];

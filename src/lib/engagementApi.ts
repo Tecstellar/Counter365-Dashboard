@@ -178,7 +178,13 @@ export async function uploadEngagementImage(
 
 export async function fetchEngagementOverview(): Promise<BackendEngagementOverview | null> {
   try {
-    const res = await fetch('/api/admin/engagement/overview', { cache: 'no-store' });
+    const res = await fetch(`/api/admin/engagement/overview?_ts=${Date.now()}`, {
+      cache: 'no-store',
+      headers: {
+        'Cache-Control': 'no-cache, no-store, must-revalidate',
+        Pragma: 'no-cache',
+      },
+    });
     if (!res.ok) return null;
     const json = await res.json();
     return json?.data || null;
