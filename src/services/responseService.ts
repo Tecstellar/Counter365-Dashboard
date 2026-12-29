@@ -1,3 +1,4 @@
+import { findStranded } from '../lib/strandedResponses';
 import { supabase } from '../lib/supabase';
 
 export interface AdminResponse {
@@ -192,6 +193,34 @@ function cacheResponseLocally(record: AdminResponse) {
     localStorage.setItem(allKey, JSON.stringify([record, ...allList.filter((r) => r?.id !== record.id)]));
   } catch {
     // ignore storage errors
+  }
+}
+
+function removeCachedResponse(id: string) {
+  if (typeof window !== 'undefined') {
+    try {
+      const allRaw = localStorage.getItem('counterpro_all_responses');
+      if (allRaw) {
+        const parsed = JSON.parse(allRaw);
+        if (Array.isArray(parsed)) {
+          localStorage.setItem('counterpro_all_responses', JSON.stringify(parsed.filter((r) => r?.id !== id)));
+        }
+      }
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && key.startsWith('counterpro_call_responses_')) {
+          const raw = localStorage.getItem(key);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) {
+              localStorage.setItem(key, JSON.stringify(parsed.filter((r) => r?.id !== id)));
+            }
+          }
+        }
+      }
+    } catch {
+      // ignore
+    }
   }
 }
 
@@ -425,32 +454,59 @@ export async function createResponse(
   return savedResponse;
 }
 
-export async function deleteResponseById(id: string): Promise<boolean> {
-  if (typeof window !== 'undefined') {
+// One-time recovery: before 29 Dec 2026 a failed save stayed only in the saver's browser
+let strandedUpload: Promise<number> | null = null;
+
+export function uploadStrandedResponses(shopIds: Set<string>): Promise<number> {
+  // Two overlapping page loads must not upload the same rows twice
+  strandedUpload ??= runStrandedUpload(shopIds).finally(() => (strandedUpload = null));
+  return strandedUpload;
+}
+
+async function runStrandedUpload(shopIds: Set<string>): Promise<number> {
+  const doneKey = 'counter365_stranded_uploaded';
+  if (typeof window === 'undefined' || localStorage.getItem(doneKey)) return 0;
+
+  const prefix = 'counterpro_call_responses_';
+  const local: any[] = [];
+  for (const key of Object.keys(localStorage).sort()) {
+    if (key !== 'counterpro_all_responses' && !key.startsWith(prefix)) continue;
     try {
-      const allRaw = localStorage.getItem('counterpro_all_responses');
-      if (allRaw) {
-        const parsed = JSON.parse(allRaw);
-        if (Array.isArray(parsed)) {
-          localStorage.setItem('counterpro_all_responses', JSON.stringify(parsed.filter((r) => r?.id !== id)));
-        }
-      }
-      for (let i = 0; i < localStorage.length; i++) {
-        const key = localStorage.key(i);
-        if (key && key.startsWith('counterpro_call_responses_')) {
-          const raw = localStorage.getItem(key);
-          if (raw) {
-            const parsed = JSON.parse(raw);
-            if (Array.isArray(parsed)) {
-              localStorage.setItem(key, JSON.stringify(parsed.filter((r) => r?.id !== id)));
-            }
-          }
-        }
+      const rows = JSON.parse(localStorage.getItem(key) || '[]');
+      for (const r of rows) {
+        local.push({
+          ...r,
+          shop_id: r.shop_id || key.replace(prefix, ''),
+          created_at: r.created_at || r.date,
+          response_type: r.response_type || r.type,
+          employee_name: r.employee_name || r.recordedBy,
+        });
       }
     } catch {
-      // ignore
+      // skip an unreadable cache entry
     }
   }
+
+  const server: any[] = [];
+  for (const id of Array.from(new Set(local.map((r) => r.shop_id))).filter((id) => shopIds.has(id))) {
+    const res = await fetch(`/api/admin/responses?shop_id=${encodeURIComponent(id)}`);
+    // Without the server's copy we cannot tell what is missing, so try again next load
+    if (!res.ok) return 0;
+    server.push(...((await res.json()).responses || []));
+  }
+
+  let uploaded = 0;
+  for (const { id, ...payload } of findStranded(local, server, shopIds, Date.parse('2026-12-30T00:00:00Z'))) {
+    await createResponse(payload as any); // throws on failure, leaving the browser copy for a retry
+    removeCachedResponse(id);
+    uploaded++;
+  }
+  localStorage.setItem(doneKey, new Date().toISOString());
+  return uploaded;
+}
+
+export async function deleteResponseById(id: string): Promise<boolean> {
+  removeCachedResponse(id);
 
   try {
     await supabase.from('admin_responses').delete().eq('id', id);

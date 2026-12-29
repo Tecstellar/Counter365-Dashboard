@@ -35,6 +35,7 @@ import {
   extractDealTier,
   extractWhatsappDemoSchedule,
   fetchAllResponses,
+  uploadStrandedResponses,
   formatDealTierBadge,
   normalizeResponseCategory,
   resolveEffectiveCallResponse,
@@ -409,6 +410,13 @@ export function CustomerTrackingView({
 
       if (snapshotRes?.success && Array.isArray(snapshotRes.roster) && snapshotRes.roster.length > 0) {
         setServerRoster(snapshotRes.roster.filter((r) => !r.isDeleted));
+        uploadStrandedResponses(new Set(snapshotRes.roster.map((r) => r.shopId)))
+          .then((n) => {
+            if (!n) return;
+            onShowToast?.(`Saved ${n} responses that were only on this computer`);
+            setRefreshKey((k) => k + 1);
+          })
+          .catch(() => onShowToast?.('Some responses on this computer could not be saved. Refresh to retry.'));
       }
     } finally {
       setIsLoading(false);
