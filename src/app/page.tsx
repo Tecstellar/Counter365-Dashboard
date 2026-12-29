@@ -139,7 +139,7 @@ function MainDashboardContent() {
   const { user, logout, canAccessModule } = useAuth();
   const { selectedOption, setSelectedOption } = useDateFilter();
 
-  const [currentView, setCurrentView] = useState<NavView>('dashboard');
+  const [currentView, setCurrentView] = useState<NavView>('overview');
   const [salonsTab, setSalonsTab] = useState<'directory' | 'staff'>('directory');
   const [viewingShopDetail, setViewingShopDetail] = useState<Shop | null>(null);
   const [popupShopDetail, setPopupShopDetail] = useState<Shop | null>(null);
@@ -662,7 +662,7 @@ function MainDashboardContent() {
     ],
   };
 
-  const currentMeta = viewMeta[currentView] || ['Founder Dashboard', 'Counter365 Platform'];
+  const currentMeta = viewMeta[currentView] || ['Overview', 'Counter365 Platform'];
 
   return (
     <div className="min-h-screen flex bg-[#FAFAFA] text-[#0A0A0A]">
@@ -822,6 +822,8 @@ function MainDashboardContent() {
                   profiles={productionProfiles}
                   shopMembers={productionShopMembers}
                   staff={productionStaff}
+                  supportMessages={productionSupportMessages}
+                  deletions={productionDeletions}
                   period="Month"
                   loading={loading || isRefreshing}
                   testAccountIds={testAccountIds}
