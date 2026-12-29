@@ -406,7 +406,7 @@ export async function createResponse(
         if (baseRow?.id) savedResponse.id = baseRow.id;
       }
 
-      await supabase.from('audit_logs').insert([
+      const { error: auditErr } = await supabase.from('audit_logs').insert([
         {
           shop_id: payload.shop_id,
           action: 'customer_response.added',
@@ -414,8 +414,10 @@ export async function createResponse(
           metadata: { ...savedResponse, response_id: savedResponse.id },
         },
       ]);
+      if (auditErr) throw new Error(auditErr.message);
     } catch (supaErr) {
       console.warn('Direct Supabase fallback warning:', supaErr);
+      throw new Error('Response was not saved. Please try again.');
     }
   }
 

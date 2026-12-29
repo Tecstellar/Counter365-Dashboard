@@ -2344,7 +2344,6 @@ export function CustomerTrackingView({
         previousResponses={activeResponseRow?.responses || []}
         loggedInEmployeeName={loggedInEmployeeName}
         loggedInEmployeeEmail={loggedInEmployeeEmail}
-        showMarkIncomplete
         onClose={() => setActiveResponseRow(null)}
         onError={(msg) => onShowToast?.(msg)}
         onSaved={(saved, { markIncompleteOnly }) => {

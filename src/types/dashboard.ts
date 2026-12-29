@@ -47,7 +47,8 @@ export type NavView =
   | 'crm_users'
   | 'geography'
   | 'privacy'
-  | 'product_analytics';
+  | 'product_analytics'
+  | 'ga_analytics';
 
 export interface KPICardProps {
   title: string;

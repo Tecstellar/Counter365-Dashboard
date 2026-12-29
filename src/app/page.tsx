@@ -140,7 +140,13 @@ function MainDashboardContent() {
   const { user, logout, canAccessModule, isAdminOrSuperAdmin } = useAuth();
   const { selectedOption, setSelectedOption } = useDateFilter();
 
-  const [currentView, setCurrentView] = useState<NavView>('overview');
+  // Remembered per tab, so a reload returns to the same page instead of Overview
+  const [currentView, setCurrentView] = useState<NavView>(
+    () => (typeof window !== 'undefined' && (sessionStorage.getItem('counter365_view') as NavView)) || 'overview'
+  );
+  useEffect(() => {
+    sessionStorage.setItem('counter365_view', currentView);
+  }, [currentView]);
   const [salonsTab, setSalonsTab] = useState<'directory' | 'staff'>('directory');
   const [viewingShopDetail, setViewingShopDetail] = useState<Shop | null>(null);
   const [popupShopDetail, setPopupShopDetail] = useState<Shop | null>(null);
@@ -712,7 +718,7 @@ function MainDashboardContent() {
       <main className="flex-1 min-w-0 flex flex-col">
         {/* Viewport */}
         <div className="flex-1 p-[22px_24px_40px] flex flex-col gap-[20px]">
-          {viewingShopDetail ? (
+          {viewingShopDetail && (
             <ShopDetailPage
               shop={viewingShopDetail}
               profiles={profiles}
@@ -731,8 +737,9 @@ function MainDashboardContent() {
               }}
               onRefresh={handleManualRefresh}
             />
-          ) : (
-            <>
+          )}
+            {/* Kept mounted behind the shop page, so Back returns with filters and tabs intact */}
+            <div className={viewingShopDetail ? 'hidden' : 'contents'}>
               {/* 1. Founder Dashboard */}
               {currentView === 'dashboard' && (
                 <DashboardView
@@ -1086,8 +1093,7 @@ function MainDashboardContent() {
                   onOpenDeleteAccount={openDeleteAccountPage}
                 />
               )}
-            </>
-          )}
+            </div>
         </div>
       </main>
 

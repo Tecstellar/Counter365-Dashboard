@@ -226,6 +226,9 @@ export async function persistServerResponse(body: any) {
     created_at: validCreatedAt,
   };
 
+  // supabase-js returns errors instead of throwing
+  let savedToCloud = false;
+
   try {
     const baseInsertPayload = {
       shop_id,
@@ -266,6 +269,7 @@ export async function persistServerResponse(body: any) {
 
     if (!extErr && extData?.id) {
       newResponse.id = extData.id;
+      savedToCloud = true;
     } else if (extErr) {
       const { data: baseData } = await supabase
         .from('admin_responses')
@@ -274,6 +278,7 @@ export async function persistServerResponse(body: any) {
         .single();
       if (baseData?.id) {
         newResponse.id = baseData.id;
+        savedToCloud = true;
       }
     }
   } catch {
@@ -285,7 +290,7 @@ export async function persistServerResponse(body: any) {
   writeLocalResponses(localList);
 
   try {
-    await supabase.from('audit_logs').insert([
+    const { error } = await supabase.from('audit_logs').insert([
       {
         shop_id,
         action: 'customer_response.added',
@@ -318,10 +323,12 @@ export async function persistServerResponse(body: any) {
         },
       },
     ]);
+    if (!error) savedToCloud = true;
   } catch (dbErr) {
     console.warn('Supabase audit_logs insert warning:', dbErr);
   }
 
+  if (!savedToCloud) throw new Error('Response could not be saved');
   return newResponse;
 }
 
@@ -334,4 +341,11 @@ export async function deleteServerResponseById(id: string) {
   } catch {
     // ignore
   }
+
+  const { error } = await supabase
+    .from('audit_logs')
+    .delete()
+    .eq('action', 'customer_response.added')
+    .eq('metadata->>response_id', id);
+  if (error) throw new Error(error.message);
 }

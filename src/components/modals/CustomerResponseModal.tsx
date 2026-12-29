@@ -116,7 +116,6 @@ export interface CustomerResponseModalProps {
   previousResponses: AdminResponse[];
   loggedInEmployeeName: string;
   loggedInEmployeeEmail: string;
-  showMarkIncomplete?: boolean;
   onClose: () => void;
   onSaved: (saved: AdminResponse, meta: { markIncompleteOnly: boolean }) => void;
   onError?: (msg: string) => void;
@@ -133,7 +132,6 @@ export function CustomerResponseModal({
   previousResponses,
   loggedInEmployeeName,
   loggedInEmployeeEmail,
-  showMarkIncomplete = true,
   onClose,
   onSaved,
   onError,
@@ -864,15 +862,9 @@ export function CustomerResponseModal({
           {/* Footer Actions */}
           <div className="cr-modal-actions justify-between">
             <div>
-              {showMarkIncomplete ? (
-                <Button
-                  size="small"
-                  onClick={() => void persistResponse(true)}
-                  disabled={isSaving}
-                >
-                  Mark Incomplete Reg.
-                </Button>
-              ) : null}
+              <Button size="small" onClick={() => void persistResponse(true)} disabled={isSaving}>
+                Mark Incomplete Reg.
+              </Button>
             </div>
             <div className="flex items-center gap-2">
               <Button onClick={requestClose} disabled={isSaving}>

@@ -2224,7 +2224,6 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
         }))}
         loggedInEmployeeName={loggedInEmployeeName}
         loggedInEmployeeEmail={loggedInEmployeeAccount?.email || user?.email || ''}
-        showMarkIncomplete={false}
         onClose={() => setIsAddResponseOpen(false)}
         onSaved={(saved) => {
           const newEntry: CallResponse = {
