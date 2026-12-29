@@ -496,11 +496,17 @@ async function runStrandedUpload(shopIds: Set<string>): Promise<number> {
   }
 
   let uploaded = 0;
+  let failed = 0;
   for (const { id, ...payload } of findStranded(local, server, shopIds, Date.parse('2026-12-30T00:00:00Z'))) {
-    await createResponse(payload as any); // throws on failure, leaving the browser copy for a retry
-    removeCachedResponse(id);
-    uploaded++;
+    try {
+      await createResponse(payload as any);
+      removeCachedResponse(id);
+      uploaded++;
+    } catch {
+      failed++; // the browser copy stays for a retry; one rejected row must not block the rest
+    }
   }
+  if (failed) throw new Error(`${failed} responses could not be saved`);
   localStorage.setItem(doneKey, new Date().toISOString());
   return uploaded;
 }

@@ -285,10 +285,6 @@ export async function persistServerResponse(body: any) {
     // Fallback gracefully if admin_responses table doesn't exist
   }
 
-  const localList = readLocalResponses();
-  localList.unshift(newResponse);
-  writeLocalResponses(localList);
-
   try {
     const { error } = await supabase.from('audit_logs').insert([
       {
@@ -329,6 +325,10 @@ export async function persistServerResponse(body: any) {
   }
 
   if (!savedToCloud) throw new Error('Response could not be saved');
+  const localList = readLocalResponses();
+  localList.unshift(newResponse);
+  writeLocalResponses(localList);
+
   return newResponse;
 }
 
