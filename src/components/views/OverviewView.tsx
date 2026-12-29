@@ -9,10 +9,12 @@ import {
   FileText,
   Globe,
   RefreshCw,
+  Search,
   Smartphone,
   X,
 } from 'lucide-react';
 import {
+  AccountDeletion,
   Bill,
   BillItem,
   Customer,
@@ -22,18 +24,28 @@ import {
   ShopMember,
   Staff,
   Subscription,
+  SupportMessage,
 } from '../../types/database';
 import {
   CounterAuxiliaryData,
   EMPTY_COUNTER_AUX_DATA,
   fetchCounterAuxiliaryData,
 } from '../../services/counterAppIntelligenceService';
+import { fetchAllResponses, AdminResponse } from '../../services/responseService';
 import {
   getShopSubscriptionState,
   resolveShopOwnerName,
   SubscriptionBadgeState,
 } from '../../utils/subscriptionStatus';
 import { SubscriptionStatusIcon } from '../common/SubscriptionStatusIcon';
+import {
+  classifyCustomerOnboarding,
+  computeCustomerScoreResults,
+  isValidBillRecord,
+  partitionShopActivity,
+  toIstDateKeySafe,
+  toIstYearMonthSafe,
+} from '../../utils/overviewAnalytics';
 
 export interface OverviewViewProps {
   shops: Shop[];
@@ -45,6 +57,8 @@ export interface OverviewViewProps {
   profiles?: Profile[];
   shopMembers?: ShopMember[];
   staff?: Staff[];
+  supportMessages?: SupportMessage[];
+  deletions?: AccountDeletion[];
   testAccountIds?: Set<string>;
   testPhoneNumbers?: Iterable<string>;
   period?: string;
@@ -59,12 +73,37 @@ export interface OverviewViewProps {
 type RangePreset = 'all_time' | 'today' | 'custom';
 type PlatformKind = 'android' | 'ios' | 'web';
 
+interface IncompleteSignupPayload {
+  incompleteProfiles: Array<{
+    uid: string;
+    ownerName?: string;
+    phone: string;
+    email: string;
+    shopId: string | null;
+    shopCode: string;
+    status: string;
+    createdAt: string | null;
+    lastSignInAt: string | null;
+    platform: string;
+    shopObj?: Shop;
+    profileObj?: Profile;
+  }>;
+  otpDropoffs: Array<{
+    id: string;
+    phone: string;
+    status: string;
+    otpSent: string | null;
+  }>;
+}
+
 interface UsageBoxRow {
   shop: Shop;
   id: string;
   name: string;
   phone: string;
   city: string;
+  ownerName?: string;
+  subtitleTag?: string;
   status: SubscriptionBadgeState;
   platforms: PlatformKind[];
   count: number;
@@ -76,6 +115,7 @@ interface UsageBoxItem {
   label: string;
   users: number | null;
   note: string;
+  countLabel?: string;
   rows: UsageBoxRow[];
 }
 
@@ -100,22 +140,6 @@ const togglePillClass = (on: boolean) =>
       : 'border-transparent text-neutral-600 hover:text-black hover:border-neutral-300'
   }`;
 
-function toIstDateKey(input?: string | Date | null): string {
-  if (!input) return '';
-  const d = input instanceof Date ? input : new Date(input);
-  if (Number.isNaN(d.getTime())) return '';
-  try {
-    return d.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
-  } catch {
-    return '';
-  }
-}
-
-function toIstYearMonth(input?: string | Date | null): string | null {
-  const key = toIstDateKey(input);
-  return key && key.length >= 7 ? key.slice(0, 7) : null;
-}
-
 function formatIstDate(iso?: string | null): string {
   if (!iso) return '—';
   const d = new Date(iso);
@@ -134,7 +158,7 @@ function formatIstDate(iso?: string | null): string {
 
 function inDateRange(iso: string | null | undefined, fromKey: string, toKey: string): boolean {
   if (!fromKey && !toKey) return true;
-  const dk = toIstDateKey(iso);
+  const dk = toIstDateKeySafe(iso);
   if (!dk) return false;
   if (fromKey && dk < fromKey) return false;
   if (toKey && dk > toKey) return false;
@@ -156,12 +180,14 @@ function ChartCard({
   values,
   notes,
   unit,
+  prefix = '',
 }: {
   title: string;
   months: string[];
   values: number[];
   notes?: string[];
   unit: string;
+  prefix?: string;
 }) {
   const max = Math.max(1, ...values);
   const before = values.length >= 3 ? values[values.length - 3] : 0;
@@ -180,22 +206,23 @@ function ChartCard({
         )}
       </figcaption>
       <ol
-        className="mt-2 flex items-end gap-1 h-28 list-none p-0 m-0"
+        className="mt-2 flex items-end gap-1.5 h-28 list-none p-0 m-0"
         aria-label={`${title}, ${unit} per month`}
       >
         {values.map((v, i) => (
           <li
             key={months[i]}
-            title={`${months[i]}: ${v.toLocaleString('en-IN')} ${unit}${notes?.[i] ? `, ${notes[i]}` : ''}`}
+            title={`${months[i]}: ${prefix}${v.toLocaleString('en-IN')} ${unit}${notes?.[i] ? `, ${notes[i]}` : ''}`}
             className="flex-1 min-w-0 h-full flex flex-col justify-end items-center"
           >
-            <span className="text-[10px] tabular-nums text-neutral-600 mb-0.5">
+            <span className="text-[10px] tabular-nums text-neutral-600 mb-0.5 truncate max-w-full">
+              {prefix}
               {v.toLocaleString('en-IN')}
             </span>
             <span
               aria-hidden
-              className="w-full max-w-6 rounded-t bg-neutral-900"
-              style={{ height: `${Math.max(v > 0 ? 4 : 0, Math.round((v / max) * 70))}%` }}
+              className="w-full max-w-8 rounded-t bg-neutral-900"
+              style={{ height: `${Math.max(v > 0 ? 6 : 2, Math.round((v / max) * 68))}%` }}
             />
             <span className="text-[10px] text-neutral-500 border-t border-neutral-200 w-full text-center pt-0.5 mt-0.5">
               {months[i]}
@@ -216,12 +243,13 @@ export function OverviewView({
   profiles = [],
   shopMembers = [],
   staff = [],
+  supportMessages = [],
   loading = false,
   onOpenShopDrawer,
   onRefresh,
   onShowToast,
 }: OverviewViewProps) {
-  const todayIst = useMemo(() => toIstDateKey(new Date()), []);
+  const todayIst = useMemo(() => toIstDateKeySafe(new Date()), []);
   const [rangePreset, setRangePreset] = useState<RangePreset>('all_time');
   const [selectedMonth, setSelectedMonth] = useState<string>('all');
   const [customStart, setCustomStart] = useState<string>('');
@@ -231,19 +259,41 @@ export function OverviewView({
   const [view, setView] = useState<'thumbnail' | 'list'>('thumbnail');
   const [selectedBoxKey, setSelectedBoxKey] = useState<string | null>(null);
   const [drawerPage, setDrawerPage] = useState(1);
+  const [drawerSearch, setDrawerSearch] = useState('');
 
   const [auxData, setAuxData] = useState<CounterAuxiliaryData>(EMPTY_COUNTER_AUX_DATA);
+  const [incompleteData, setIncompleteData] = useState<IncompleteSignupPayload>({
+    incompleteProfiles: [],
+    otpDropoffs: [],
+  });
+  const [adminResponses, setAdminResponses] = useState<AdminResponse[]>([]);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [downloadMenuOpen, setDownloadMenuOpen] = useState(false);
   const [isExportingPdf, setIsExportingPdf] = useState(false);
   const downloadMenuRef = useRef<HTMLDivElement | null>(null);
 
   const loadAux = useCallback(async () => {
-    try {
-      const data = await fetchCounterAuxiliaryData();
-      setAuxData(data);
-    } catch {
-      // Keep empty aux data on failure so we never fabricate metrics
+    const [auxRes, incRes, respRes] = await Promise.allSettled([
+      fetchCounterAuxiliaryData(),
+      fetch('/api/admin/incomplete-signups?period=all', { cache: 'no-store' }).then((r) =>
+        r.ok ? r.json() : null
+      ),
+      fetchAllResponses(),
+    ]);
+
+    if (auxRes.status === 'fulfilled' && auxRes.value) {
+      setAuxData(auxRes.value);
+    }
+    if (incRes.status === 'fulfilled' && incRes.value?.success) {
+      setIncompleteData({
+        incompleteProfiles: Array.isArray(incRes.value.incompleteProfiles)
+          ? incRes.value.incompleteProfiles
+          : [],
+        otpDropoffs: Array.isArray(incRes.value.otpDropoffs) ? incRes.value.otpDropoffs : [],
+      });
+    }
+    if (respRes.status === 'fulfilled' && Array.isArray(respRes.value)) {
+      setAdminResponses(respRes.value);
     }
   }, []);
 
@@ -261,13 +311,16 @@ export function OverviewView({
     return () => document.removeEventListener('mousedown', onOutside);
   }, []);
 
-  // Derive available month pills strictly from real Counter365 shop registration dates
-  const currentYm = useMemo(() => toIstYearMonth(new Date()) || todayIst.slice(0, 7), [todayIst]);
+  // Derive available month pills strictly from real Counter365 shop launch date (Oct 2026+)
+  const currentYm = useMemo(
+    () => toIstYearMonthSafe(new Date()) || todayIst.slice(0, 7),
+    [todayIst]
+  );
   const monthOptions = useMemo(() => {
-    let earliest = currentYm;
+    let earliest = '2026-10';
     shops.forEach((s) => {
-      const ym = toIstYearMonth(s.created_at);
-      if (ym && ym < earliest) earliest = ym;
+      const ym = toIstYearMonthSafe(s.created_at);
+      if (ym && ym >= '2026-10' && ym < earliest) earliest = ym;
     });
     const [endY, endM] = currentYm.split('-').map(Number);
     const [startY, startM] = earliest.split('-').map(Number);
@@ -415,13 +468,7 @@ export function OverviewView({
   const platformsByShop = platformTracking.platformsByShop;
 
   // Filter valid bills (exclude deleted/cancelled)
-  const validBills = useMemo(
-    () =>
-      bills.filter(
-        (b) => !b.is_cancelled && !b.is_deleted && b.status !== 'cancelled' && b.status !== 'deleted'
-      ),
-    [bills]
-  );
+  const validBills = useMemo(() => bills.filter(isValidBillRecord), [bills]);
 
   // Per-shop base metadata & subscription status
   const shopMetaMap = useMemo(() => {
@@ -478,6 +525,7 @@ export function OverviewView({
             name: meta.shop.name?.trim() || 'Unnamed Shop',
             phone: meta.shop.phone?.trim() || '',
             city: meta.shop.city?.trim() || '',
+            ownerName: meta.ownerName,
             status: meta.status,
             platforms: meta.platforms,
             count: st.count,
@@ -507,6 +555,13 @@ export function OverviewView({
     () => payments.filter((p) => inDateRange(p.created_at, activeFrom, activeTo)),
     [payments, activeFrom, activeTo]
   );
+  const windowPendingPayments = useMemo(
+    () =>
+      (auxData.pendingPayments || []).filter((p: any) =>
+        inDateRange(p?.created_at || p?.settled_at, activeFrom, activeTo)
+      ),
+    [auxData.pendingPayments, activeFrom, activeTo]
+  );
   const windowMenuItems = useMemo(
     () => auxData.menuItems.filter((m) => inDateRange(m.created_at, activeFrom, activeTo)),
     [auxData.menuItems, activeFrom, activeTo]
@@ -528,74 +583,324 @@ export function OverviewView({
     [auxData.vendors, activeFrom, activeTo]
   );
 
-  // Build Usage Sections (100% real Counter365 Supabase tables)
-  const sections = useMemo<UsageSectionDef[]>(() => {
-    const billsCountByShopAll = new Map<string, number>();
-    const lastBillByShopAll = new Map<string, string>();
-    validBills.forEach((b) => {
-      if (!b.shop_id) return;
-      billsCountByShopAll.set(b.shop_id, (billsCountByShopAll.get(b.shop_id) || 0) + 1);
-      const ts = (b as any).issued_at || b.completed_at || b.created_at;
-      const prev = lastBillByShopAll.get(b.shop_id);
-      if (ts && (!prev || new Date(ts).getTime() > new Date(prev).getTime())) {
-        lastBillByShopAll.set(b.shop_id, ts);
+  // Deduplicated staff/member records across props (`staff` and `shopMembers` both reflect `shop_members`)
+  const mergedTeamRecords = useMemo(() => {
+    const seenIds = new Set<string>();
+    const out: Array<{ shop_id: string; ts: string }> = [];
+    const pushMember = (id: string, sid?: string | null, ts?: string | null) => {
+      if (!sid) return;
+      const key = `${sid}:${id}`;
+      if (seenIds.has(key)) return;
+      seenIds.add(key);
+      out.push({ shop_id: sid, ts: ts || '' });
+    };
+    staff.forEach((st) => pushMember(st.id || st.phone || st.name, st.shop_id, st.created_at));
+    shopMembers.forEach((m: any) => pushMember(m.id || m.user_id || '', m.shop_id, m.created_at));
+    return out;
+  }, [staff, shopMembers]);
+
+  // All-time bills & activity maps + last activity timestamp per shop
+  const shopActivityMaps = useMemo(() => {
+    const billsCountAll = new Map<string, number>();
+    const billsCountWin = new Map<string, number>();
+    const activityAll = new Map<string, number>();
+    const activityWin = new Map<string, number>();
+    const lastActiveMs = new Map<string, number>();
+    const lastActiveIso = new Map<string, string>();
+
+    const bump = (
+      sid: string | null | undefined,
+      ts: string | null | undefined,
+      isBill: boolean
+    ) => {
+      if (!sid) return;
+      activityAll.set(sid, (activityAll.get(sid) || 0) + 1);
+      if (isBill) billsCountAll.set(sid, (billsCountAll.get(sid) || 0) + 1);
+
+      if (inDateRange(ts, activeFrom, activeTo)) {
+        activityWin.set(sid, (activityWin.get(sid) || 0) + 1);
+        if (isBill) billsCountWin.set(sid, (billsCountWin.get(sid) || 0) + 1);
+      }
+
+      if (ts) {
+        const ms = new Date(ts).getTime();
+        if (!Number.isNaN(ms) && ms > (lastActiveMs.get(sid) || 0)) {
+          lastActiveMs.set(sid, ms);
+          lastActiveIso.set(sid, ts);
+        }
+      }
+    };
+
+    shops.forEach((s) => {
+      if (s.created_at) {
+        const ms = new Date(s.created_at).getTime();
+        if (!Number.isNaN(ms)) {
+          lastActiveMs.set(s.id, ms);
+          lastActiveIso.set(s.id, s.created_at);
+        }
       }
     });
 
+    validBills.forEach((b) =>
+      bump(b.shop_id, (b as any).issued_at || b.completed_at || b.created_at, true)
+    );
+    customers.forEach((c) => bump(c.shop_id, c.created_at, false));
+    payments.forEach((p) => bump(p.shop_id, p.created_at, false));
+    auxData.expenses.forEach((e) => bump(e.shop_id, e.created_at, false));
+    auxData.cashSessions.forEach((cs: any) => bump(cs?.shop_id, cs?.created_at, false));
+
+    const partition = partitionShopActivity({
+      shops,
+      billsCountByShop: rangePreset === 'all_time' ? billsCountAll : billsCountWin,
+      activityCountByShop: rangePreset === 'all_time' ? activityAll : activityWin,
+      lastActiveMsByShop: lastActiveMs,
+      useWindowOnly: rangePreset !== 'all_time',
+    });
+
+    return {
+      billsCountAll,
+      billsCountWin,
+      activityAll,
+      activityWin,
+      lastActiveMs,
+      lastActiveIso,
+      activeShops: partition.active,
+      rarelyActiveShops: partition.rarelyActive,
+    };
+  }, [
+    shops,
+    validBills,
+    customers,
+    payments,
+    auxData.expenses,
+    auxData.cashSessions,
+    activeFrom,
+    activeTo,
+    rangePreset,
+  ]);
+
+  // Helper to convert Shop -> UsageBoxRow cleanly
+  const toUsageRow = useCallback(
+    (s: Shop, countOverride?: number, subtitleTag?: string, lastOverride?: string | null): UsageBoxRow => {
+      const meta = shopMetaMap.get(s.id);
+      return {
+        shop: s,
+        id: s.id,
+        name: s.name?.trim() || 'Unnamed Shop',
+        phone: s.phone?.trim() || '',
+        city: s.city?.trim() || '',
+        ownerName: meta?.ownerName,
+        subtitleTag,
+        status: meta?.status || 'never',
+        platforms: meta?.platforms || [],
+        count:
+          countOverride !== undefined
+            ? countOverride
+            : shopActivityMaps.billsCountAll.get(s.id) || 0,
+        last:
+          lastOverride !== undefined
+            ? lastOverride
+            : shopActivityMaps.lastActiveIso.get(s.id) || s.created_at || null,
+      };
+    },
+    [shopMetaMap, shopActivityMaps]
+  );
+
+  // Customer Onboarding Classification (Onboarded & Active / Onboarded & Idle / Onboarding Pending)
+  const onboardingSummary = useMemo(() => {
+    const base = classifyCustomerOnboarding({
+      shops,
+      validBills,
+      profiles,
+      shopMembers,
+    });
+
+    // Build rows for Onboarded & Active
+    const activeRows: UsageBoxRow[] = base.onboardedActive
+      .map((s) =>
+        toUsageRow(
+          s,
+          shopActivityMaps.billsCountAll.get(s.id) || 0,
+          'Active · Creating bills'
+        )
+      )
+      .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+
+    // Build rows for Onboarded & Idle (completed setup, 0 bills yet)
+    const idleRows: UsageBoxRow[] = base.onboardedIdle
+      .map((s) => toUsageRow(s, 0, 'Completed setup · 0 bills'))
+      .sort((a, b) => {
+        const bt = b.last ? new Date(b.last).getTime() : 0;
+        const at = a.last ? new Date(a.last).getTime() : 0;
+        return bt - at || a.name.localeCompare(b.name);
+      });
+
+    // Build rows for Onboarding Pending (incomplete shops + unlinked profiles from DB / API)
+    const pendingRows: UsageBoxRow[] = [];
+    const seenPendingIds = new Set<string>();
+
+    base.incompleteShops.forEach((s) => {
+      seenPendingIds.add(s.id);
+      pendingRows.push(
+        toUsageRow(
+          s,
+          shopActivityMaps.billsCountAll.get(s.id) || 0,
+          'Incomplete shop details',
+          s.updated_at || s.created_at || null
+        )
+      );
+    });
+
+    // Prefer enriched server incompleteProfiles where available, then fallback to unlinkedProfiles prop
+    incompleteData.incompleteProfiles.forEach((inc) => {
+      const targetId = inc.shopId || inc.uid;
+      if (seenPendingIds.has(targetId)) return;
+      seenPendingIds.add(targetId);
+
+      const matchedShop = inc.shopObj || shops.find((s) => s.id === inc.shopId);
+      const synthShop: Shop = matchedShop || {
+        id: inc.uid,
+        name: inc.ownerName?.trim() || inc.shopCode || 'Pending Onboarding',
+        phone: inc.phone && inc.phone !== '—' ? inc.phone : '',
+        email: inc.email && inc.email !== '—' ? inc.email : null,
+        city: '',
+        state: '',
+        is_active: false,
+        owner_profile_id: inc.uid,
+        created_at: inc.createdAt || new Date().toISOString(),
+        updated_at: inc.lastSignInAt || inc.createdAt || new Date().toISOString(),
+      };
+
+      const plat = normalizePlatform(inc.platform);
+      pendingRows.push({
+        shop: synthShop,
+        id: targetId,
+        name: synthShop.name,
+        phone: synthShop.phone || '',
+        city: synthShop.city || 'Setup pending',
+        ownerName: inc.ownerName || '',
+        subtitleTag: inc.status || 'Incomplete profile',
+        status: 'never',
+        platforms: plat ? [plat] : [],
+        count: 0,
+        last: inc.lastSignInAt || inc.createdAt || null,
+      });
+    });
+
+    base.unlinkedProfiles.forEach((p, idx) => {
+      if (seenPendingIds.has(p.id)) return;
+      seenPendingIds.add(p.id);
+      const synthShop: Shop = {
+        id: p.id,
+        name: (p.full_name || '').trim() || `Pending Signup #${idx + 1}`,
+        phone: p.phone || '',
+        email: (p as any).email || null,
+        city: '',
+        state: '',
+        is_active: false,
+        owner_profile_id: p.id,
+        created_at: p.created_at || new Date().toISOString(),
+        updated_at: p.updated_at || p.created_at || new Date().toISOString(),
+      };
+      pendingRows.push({
+        shop: synthShop,
+        id: p.id,
+        name: synthShop.name,
+        phone: synthShop.phone || '',
+        city: 'No shop created yet',
+        ownerName: (p.full_name || '').trim(),
+        subtitleTag: 'Signed up · Shop setup pending',
+        status: 'never',
+        platforms: [],
+        count: 0,
+        last: p.updated_at || p.created_at || null,
+      });
+    });
+
+    pendingRows.sort((a, b) => {
+      const bt = b.last ? new Date(b.last).getTime() : 0;
+      const at = a.last ? new Date(a.last).getTime() : 0;
+      return bt - at || a.name.localeCompare(b.name);
+    });
+
+    return {
+      activeRows,
+      idleRows,
+      pendingRows,
+      otpDropoffsCount: incompleteData.otpDropoffs.length,
+    };
+  }, [
+    shops,
+    validBills,
+    profiles,
+    shopMembers,
+    incompleteData,
+    shopActivityMaps,
+    toUsageRow,
+  ]);
+
+  // Customer Score (0-100 Engagement Health Buckets)
+  const customerScoreData = useMemo(() => {
+    const scores = computeCustomerScoreResults({
+      shops,
+      validBills,
+      menuItems: auxData.menuItems,
+      customers,
+    });
+
+    const buckets: Record<
+      'highly_engaged' | 'moderately_engaged' | 'at_risk' | 'inactive',
+      UsageBoxRow[]
+    > = {
+      highly_engaged: [],
+      moderately_engaged: [],
+      at_risk: [],
+      inactive: [],
+    };
+
+    scores.forEach((res) => {
+      buckets[res.bucketId].push(
+        toUsageRow(
+          res.shop,
+          res.score,
+          `Score ${res.score}/100 · ${res.billsCount} bills`
+        )
+      );
+    });
+
+    (Object.keys(buckets) as Array<keyof typeof buckets>).forEach((k) => {
+      buckets[k].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+    });
+
+    return buckets;
+  }, [shops, validBills, auxData.menuItems, customers, toUsageRow]);
+
+  // Build Usage Sections (100% real Counter365 Supabase tables)
+  const sections = useMemo<UsageSectionDef[]>(() => {
     const makeFlagItem = (
       key: string,
       label: string,
       note: string,
-      predicate: (s: Shop) => boolean
+      predicate: (s: Shop) => boolean,
+      countLabel = 'Bills'
     ): UsageBoxItem => {
       const rows: UsageBoxRow[] = shops
         .filter(predicate)
-        .map((s) => {
-          const meta = shopMetaMap.get(s.id)!;
-          return {
-            shop: s,
-            id: s.id,
-            name: s.name?.trim() || 'Unnamed Shop',
-            phone: s.phone?.trim() || '',
-            city: s.city?.trim() || '',
-            status: meta.status,
-            platforms: meta.platforms,
-            count: billsCountByShopAll.get(s.id) || 0,
-            last: lastBillByShopAll.get(s.id) || s.created_at || null,
-          };
-        })
+        .map((s) => toUsageRow(s))
         .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
-      return { key, label, users: rows.length, note, rows };
+      return { key, label, users: rows.length, note, countLabel, rows };
     };
 
-    const staffRecords = staff.map((st) => ({
-      shop_id: st.shop_id,
-      ts: st.created_at,
-    }));
-
-    const makePlatformItem = (
-      plat: PlatformKind,
-      label: string
-    ): UsageBoxItem => {
+    const makePlatformItem = (plat: PlatformKind, label: string): UsageBoxItem => {
       const pMap = platformTracking.byPlatformStats.get(plat)!;
       let totalDevices = 0;
       const versionSet = new Set<string>();
       const rows: UsageBoxRow[] = Array.from(pMap.entries())
         .map(([sid, st]) => {
-          const meta = shopMetaMap.get(sid)!;
+          const shop = shops.find((s) => s.id === sid)!;
           totalDevices += st.count;
           st.versions.forEach((v) => versionSet.add(v));
-          return {
-            shop: meta.shop,
-            id: sid,
-            name: meta.shop.name?.trim() || 'Unnamed Shop',
-            phone: meta.shop.phone?.trim() || '',
-            city: meta.shop.city?.trim() || '',
-            status: meta.status,
-            platforms: meta.platforms,
-            count: st.count,
-            last: st.last,
-          };
+          return toUsageRow(shop, st.count, undefined, st.last);
         })
         .sort((a, b) => {
           const bt = b.last ? new Date(b.last).getTime() : 0;
@@ -615,31 +920,67 @@ export function OverviewView({
         label,
         users: rows.length,
         note: totalDevices > 0 ? noteParts.join(' · ') : 'No device token yet',
+        countLabel: 'Devices',
         rows,
       };
     };
 
     const untrackedRows: UsageBoxRow[] = shops
       .filter((s) => !platformTracking.trackedShopIdsAll.has(s.id))
-      .map((s) => {
-        const meta = shopMetaMap.get(s.id)!;
-        return {
-          shop: s,
-          id: s.id,
-          name: s.name?.trim() || 'Unnamed Shop',
-          phone: s.phone?.trim() || '',
-          city: s.city?.trim() || '',
-          status: meta.status,
-          platforms: [],
-          count: 0,
-          last: lastBillByShopAll.get(s.id) || s.created_at || null,
-        };
-      })
+      .map((s) => toUsageRow(s, 0))
       .sort((a, b) => {
         const bt = b.last ? new Date(b.last).getTime() : 0;
         const at = a.last ? new Date(a.last).getTime() : 0;
         return bt - at || a.name.localeCompare(b.name);
       });
+
+    // Payment management & engagement helper sets
+    const upiRecords = [
+      ...windowBills
+        .filter((b) => {
+          const m = String(b.payment_mode || '').toLowerCase();
+          return m.includes('upi') || m.includes('gpay') || m.includes('online');
+        })
+        .map((b) => ({
+          shop_id: b.shop_id,
+          ts: (b as any).issued_at || b.completed_at || b.created_at,
+        })),
+      ...windowPayments
+        .filter((p) => {
+          const m = String(p.method || p.payment_method || '').toLowerCase();
+          return m.includes('upi') || m.includes('gpay') || m.includes('online');
+        })
+        .map((p) => ({ shop_id: p.shop_id, ts: p.created_at })),
+    ];
+
+    const creditDueRecords: Array<{ shop_id?: string | null; ts?: string | null }> = [];
+    windowPendingPayments.forEach((pp: any) => {
+      if (String(pp?.status || '').toLowerCase() === 'cancelled') return;
+      const rem = Math.max(0, Number(pp?.amount_due || 0) - Number(pp?.amount_paid || 0));
+      if (rem > 0) {
+        creditDueRecords.push({ shop_id: pp.shop_id, ts: pp.created_at });
+      }
+    });
+    windowBills.forEach((b) => {
+      if (Number(b.pending_amount || 0) > 0) {
+        creditDueRecords.push({
+          shop_id: b.shop_id,
+          ts: (b as any).issued_at || b.completed_at || b.created_at,
+        });
+      }
+    });
+
+    const pushEngagedRecords = (auxData.deviceTokens || [])
+      .filter((tok: any) => tok?.is_active !== false && tok?.shop_id)
+      .map((tok: any) => ({
+        shop_id: tok.shop_id,
+        ts: tok.last_seen_at || tok.created_at,
+      }));
+
+    const outreachRecords = [
+      ...supportMessages.map((m) => ({ shop_id: m.shop_id, ts: m.created_at })),
+      ...adminResponses.map((r) => ({ shop_id: r.shop_id, ts: r.created_at })),
+    ].filter((r) => Boolean(r.shop_id));
 
     return [
       {
@@ -654,13 +995,85 @@ export function OverviewView({
             label: 'No device token',
             users: untrackedRows.length,
             note: 'No push token registered',
+            countLabel: 'Devices',
             rows: untrackedRows,
           },
         ],
       },
       {
+        title: 'Customer onboarding',
+        caption: 'Registration completion and first-bill activation funnel across shops & signups.',
+        items: [
+          {
+            key: 'onboarding_active',
+            label: 'Onboarded & active',
+            users: onboardingSummary.activeRows.length,
+            note: 'Completed setup · creating bills',
+            countLabel: 'Bills',
+            rows: onboardingSummary.activeRows,
+          },
+          {
+            key: 'onboarding_idle',
+            label: 'Onboarded & idle',
+            users: onboardingSummary.idleRows.length,
+            note: 'Setup complete · 0 bills created yet',
+            countLabel: 'Bills',
+            rows: onboardingSummary.idleRows,
+          },
+          {
+            key: 'onboarding_pending',
+            label: 'Onboarding pending',
+            users: onboardingSummary.pendingRows.length,
+            note:
+              onboardingSummary.otpDropoffsCount > 0
+                ? `Incomplete setup + ${onboardingSummary.otpDropoffsCount} OTP drop-offs`
+                : 'Incomplete shop details or unlinked signup',
+            countLabel: 'Bills',
+            rows: onboardingSummary.pendingRows,
+          },
+        ],
+      },
+      {
+        title: 'Customer score',
+        caption: '0–100 engagement health score from recency (35), frequency (35), and billing depth (30).',
+        items: [
+          {
+            key: 'score_high',
+            label: 'Highly engaged (70–100)',
+            users: customerScoreData.highly_engaged.length,
+            note: 'Frequent billing & recent usage',
+            countLabel: 'Score',
+            rows: customerScoreData.highly_engaged,
+          },
+          {
+            key: 'score_moderate',
+            label: 'Moderately engaged (40–69)',
+            users: customerScoreData.moderately_engaged.length,
+            note: 'Regular setup & growing usage',
+            countLabel: 'Score',
+            rows: customerScoreData.moderately_engaged,
+          },
+          {
+            key: 'score_risk',
+            label: 'At risk (15–39)',
+            users: customerScoreData.at_risk.length,
+            note: 'Low frequency or cooling activity',
+            countLabel: 'Score',
+            rows: customerScoreData.at_risk,
+          },
+          {
+            key: 'score_inactive',
+            label: 'Inactive (0–14)',
+            users: customerScoreData.inactive.length,
+            note: 'No recent bills or setup idle',
+            countLabel: 'Score',
+            rows: customerScoreData.inactive,
+          },
+        ],
+      },
+      {
         title: 'Core billing & sales',
-        caption: 'Shops creating bills, menu items, customers, and payments in the selected period.',
+        caption: 'Shops creating bills, menu items, customers, payments, and khata dues in the selected period.',
         items: [
           buildSectionItemFromRecords(
             'bills',
@@ -695,11 +1108,20 @@ export function OverviewView({
             `${windowPayments.length.toLocaleString('en-IN')} payments`,
             windowPayments.map((p) => ({ shop_id: p.shop_id, ts: p.created_at }))
           ),
+          buildSectionItemFromRecords(
+            'pending_payments',
+            'Pending dues / Khata',
+            `${windowPendingPayments.length.toLocaleString('en-IN')} ledger entries`,
+            windowPendingPayments.map((pp: any) => ({
+              shop_id: pp.shop_id,
+              ts: pp.created_at || pp.settled_at,
+            }))
+          ),
         ],
       },
       {
         title: 'Operations & features',
-        caption: 'Expenses, cash registers, vendors, staff, and shop configuration flags.',
+        caption: 'Expenses, cash registers, vendors, team staff, and POS hardware/tax settings.',
         items: [
           buildSectionItemFromRecords(
             'expenses',
@@ -722,8 +1144,8 @@ export function OverviewView({
           buildSectionItemFromRecords(
             'staff',
             'Team & staff',
-            `${staffRecords.length.toLocaleString('en-IN')} staff records`,
-            staffRecords
+            `${mergedTeamRecords.length.toLocaleString('en-IN')} team members`,
+            mergedTeamRecords
           ),
           makeFlagItem(
             'gst_enabled',
@@ -746,8 +1168,8 @@ export function OverviewView({
         ],
       },
       {
-        title: 'Plans & engagement',
-        caption: 'Subscription tier and 100-bill free quota status.',
+        title: 'Payment management, plans & engagement',
+        caption: 'Pro subscriptions, 100-bill free quota, UPI/credit payment modes, push reach & outreach.',
         items: [
           makeFlagItem('pro_plan', 'Pro Plan', 'Active paid subscription', (s) =>
             Boolean(shopMetaMap.get(s.id)?.isPro)
@@ -758,58 +1180,134 @@ export function OverviewView({
           makeFlagItem(
             'nearing_100',
             'Nearing 100 limit',
-            'Free shops with 80+ bills',
-            (s) => !shopMetaMap.get(s.id)?.isPro && (billsCountByShopAll.get(s.id) || 0) >= 80
+            'Free shops with 80–99 bills',
+            (s) => {
+              const cnt = shopActivityMaps.billsCountAll.get(s.id) || 0;
+              return !shopMetaMap.get(s.id)?.isPro && cnt >= 80 && cnt < 100;
+            }
+          ),
+          makeFlagItem(
+            'quota_reached',
+            '100 quota reached',
+            'Free shops with 100+ bills',
+            (s) =>
+              !shopMetaMap.get(s.id)?.isPro &&
+              (shopActivityMaps.billsCountAll.get(s.id) || 0) >= 100
           ),
           makeFlagItem(
             'zero_bills',
             'Zero bills',
             'No bills created yet',
-            (s) => (billsCountByShopAll.get(s.id) || 0) === 0
+            (s) => (shopActivityMaps.billsCountAll.get(s.id) || 0) === 0
+          ),
+          buildSectionItemFromRecords(
+            'upi_payments',
+            'UPI / Online pay',
+            `${upiRecords.length.toLocaleString('en-IN')} UPI transactions`,
+            upiRecords
+          ),
+          buildSectionItemFromRecords(
+            'credit_dues_open',
+            'Credit dues open',
+            `${creditDueRecords.length.toLocaleString('en-IN')} open due records`,
+            creditDueRecords
+          ),
+          buildSectionItemFromRecords(
+            'push_engaged',
+            'Push reachable',
+            `${pushEngagedRecords.length.toLocaleString('en-IN')} active push tokens`,
+            pushEngagedRecords
+          ),
+          buildSectionItemFromRecords(
+            'outreach_logged',
+            'Support & CRM calls',
+            `${outreachRecords.length.toLocaleString('en-IN')} logged interactions`,
+            outreachRecords
           ),
         ],
       },
     ];
   }, [
     shops,
-    validBills,
-    staff,
     shopMetaMap,
     platformTracking,
+    onboardingSummary,
+    customerScoreData,
     buildSectionItemFromRecords,
     windowBills,
     windowMenuItems,
     windowCategories,
     windowCustomers,
     windowPayments,
+    windowPendingPayments,
     windowExpenses,
     windowCashSessions,
     windowVendors,
+    mergedTeamRecords,
+    auxData.deviceTokens,
+    supportMessages,
+    adminResponses,
+    shopActivityMaps,
+    toUsageRow,
   ]);
 
-  // Top 4 KPI Cards (Exact Shilpi Overview Layout, strictly Counter365 data)
+  // Top 4 KPI boxes (Registered shops, Active users, Rarely active, Total activity) — all clickable to open lists
+  const kpiBoxes = useMemo<Record<string, UsageBoxItem>>(() => {
+    const allShopRows = shops
+      .map((s) => toUsageRow(s))
+      .sort((a, b) => {
+        const bt = b.last ? new Date(b.last).getTime() : 0;
+        const at = a.last ? new Date(a.last).getTime() : 0;
+        return bt - at || b.count - a.count || a.name.localeCompare(b.name);
+      });
+
+    const activeRows = shopActivityMaps.activeShops
+      .map((s) => toUsageRow(s, shopActivityMaps.billsCountAll.get(s.id) || 0, 'Active user'))
+      .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+
+    const rarelyActiveRows = shopActivityMaps.rarelyActiveShops
+      .map((s) => toUsageRow(s, shopActivityMaps.billsCountAll.get(s.id) || 0, 'Rarely active'))
+      .sort((a, b) => {
+        const bt = b.last ? new Date(b.last).getTime() : 0;
+        const at = a.last ? new Date(a.last).getTime() : 0;
+        return bt - at || a.name.localeCompare(b.name);
+      });
+
+    return {
+      registered_shops: {
+        key: 'registered_shops',
+        label: 'Registered shops',
+        users: allShopRows.length,
+        note: 'All Counter365 registered merchant shops',
+        countLabel: 'Bills',
+        rows: allShopRows,
+      },
+      active_users: {
+        key: 'active_users',
+        label: 'Active users',
+        users: activeRows.length,
+        note: 'Regular billing & recent activity (last 30d)',
+        countLabel: 'Bills',
+        rows: activeRows,
+      },
+      rarely_active: {
+        key: 'rarely_active',
+        label: 'Rarely active',
+        users: rarelyActiveRows.length,
+        note: 'Low bill volume or quiet 30+ days',
+        countLabel: 'Bills',
+        rows: rarelyActiveRows,
+      },
+    };
+  }, [shops, shopActivityMaps, toUsageRow]);
+
+  // Top 4 KPI Cards
   const kpis = useMemo(() => {
     const proCount = shops.filter((s) => shopMetaMap.get(s.id)?.isPro).length;
-    const billsCountByShopAll = new Map<string, number>();
-    const billsCountByShopWindow = new Map<string, number>();
-    const lastActiveByShop = new Map<string, number>();
-
-    validBills.forEach((b) => {
-      if (!b.shop_id) return;
-      billsCountByShopAll.set(b.shop_id, (billsCountByShopAll.get(b.shop_id) || 0) + 1);
-      const t = new Date((b as any).issued_at || b.completed_at || b.created_at || 0).getTime();
-      if (!Number.isNaN(t) && t > (lastActiveByShop.get(b.shop_id) || 0)) {
-        lastActiveByShop.set(b.shop_id, t);
-      }
-    });
-
-    windowBills.forEach((b) => {
-      if (!b.shop_id) return;
-      billsCountByShopWindow.set(b.shop_id, (billsCountByShopWindow.get(b.shop_id) || 0) + 1);
-    });
-
     const nearing100Count = shops.filter(
-      (s) => !shopMetaMap.get(s.id)?.isPro && (billsCountByShopAll.get(s.id) || 0) >= 80
+      (s) =>
+        !shopMetaMap.get(s.id)?.isPro &&
+        (shopActivityMaps.billsCountAll.get(s.id) || 0) >= 80
     ).length;
 
     const totalClicks =
@@ -820,73 +1318,76 @@ export function OverviewView({
       windowExpenses.length +
       windowCashSessions.length;
 
-    const thirtyDaysAgoMs = Date.now() - 30 * 86400000;
-    let activeUsersCount = 0;
-    let rarelyActiveCount = 0;
-    shops.forEach((s) => {
-      const cnt = rangePreset === 'all_time' ? billsCountByShopAll.get(s.id) || 0 : billsCountByShopWindow.get(s.id) || 0;
-      const lastMs = lastActiveByShop.get(s.id) || 0;
-      if (cnt >= 3 && lastMs >= thirtyDaysAgoMs) {
-        activeUsersCount += 1;
-      } else if (cnt < 2 || lastMs < thirtyDaysAgoMs) {
-        rarelyActiveCount += 1;
-      }
-    });
-
     return [
       {
+        boxKey: 'registered_shops',
         label: 'Registered shops',
         value: shops.length.toLocaleString('en-IN'),
-        sub: `${proCount} Pro · ${nearing100Count} nearing 100`,
+        sub: `${proCount} Pro · ${nearing100Count} nearing 100 · Click to list`,
       },
       {
+        boxKey: 'active_users',
+        label: 'Active users',
+        value: shopActivityMaps.activeShops.length.toLocaleString('en-IN'),
+        sub: 'Regular usage (2+ bills / recent 30d)',
+      },
+      {
+        boxKey: 'rarely_active',
+        label: 'Rarely active',
+        value: shopActivityMaps.rarelyActiveShops.length.toLocaleString('en-IN'),
+        sub: 'Idle, 0–1 bills, or quiet 30+ days',
+      },
+      {
+        boxKey: 'bills',
         label: 'Total activity',
         value: totalClicks.toLocaleString('en-IN'),
         sub: 'Bills, customers, payments, menu & expenses',
-      },
-      {
-        label: 'Active users',
-        value: activeUsersCount.toLocaleString('en-IN'),
-        sub: 'Regular usage, 3+ bills in last 30 days',
-      },
-      {
-        label: 'Rarely active',
-        value: rarelyActiveCount.toLocaleString('en-IN'),
-        sub: 'Under 2 bills or quiet for 30+ days',
       },
     ];
   }, [
     shops,
     shopMetaMap,
-    validBills,
+    shopActivityMaps,
     windowBills,
     windowCustomers,
     windowPayments,
     windowMenuItems,
     windowExpenses,
     windowCashSessions,
-    rangePreset,
   ]);
 
-  // Selected box drawer data
+  // Selected box drawer data (KPI list OR Usage by section list)
   const activeBox = useMemo<UsageBoxItem | null>(() => {
     if (!selectedBoxKey) return null;
+    if (kpiBoxes[selectedBoxKey]) return kpiBoxes[selectedBoxKey];
     for (const sec of sections) {
       const found = sec.items.find((i) => i.key === selectedBoxKey);
       if (found) return found;
     }
     return null;
-  }, [sections, selectedBoxKey]);
+  }, [sections, kpiBoxes, selectedBoxKey]);
 
-  const drawerTotalPages = Math.max(1, Math.ceil((activeBox?.rows.length || 0) / ROWS_PER_PAGE));
+  const filteredDrawerRows = useMemo(() => {
+    if (!activeBox) return [];
+    const q = drawerSearch.trim().toLowerCase();
+    if (!q) return activeBox.rows;
+    return activeBox.rows.filter(
+      (r) =>
+        r.name.toLowerCase().includes(q) ||
+        (r.ownerName || '').toLowerCase().includes(q) ||
+        r.phone.toLowerCase().includes(q) ||
+        r.city.toLowerCase().includes(q)
+    );
+  }, [activeBox, drawerSearch]);
+
+  const drawerTotalPages = Math.max(1, Math.ceil(filteredDrawerRows.length / ROWS_PER_PAGE));
   const safeDrawerPage = Math.min(drawerPage, drawerTotalPages);
   const drawerRows = useMemo(() => {
-    if (!activeBox) return [];
     const start = (safeDrawerPage - 1) * ROWS_PER_PAGE;
-    return activeBox.rows.slice(start, start + ROWS_PER_PAGE);
-  }, [activeBox, safeDrawerPage]);
+    return filteredDrawerRows.slice(start, start + ROWS_PER_PAGE);
+  }, [filteredDrawerRows, safeDrawerPage]);
 
-  // Chart tab monthly series (chronological, oldest -> newest)
+  // Chart tab monthly series (chronological, oldest -> newest from launch month Oct 2026+)
   const chartMonthsChrono = useMemo(() => [...monthOptions].reverse(), [monthOptions]);
   const chartLabels = useMemo(() => chartMonthsChrono.map((m) => m.label), [chartMonthsChrono]);
 
@@ -895,12 +1396,19 @@ export function OverviewView({
       chartMonthsChrono.map((m) => {
         const set = new Set<string>();
         records.forEach((r) => {
-          if (r.shop_id && toIstYearMonth(r.ts) === m.id) set.add(r.shop_id);
+          if (r.shop_id && toIstYearMonthSafe(r.ts) === m.id) set.add(r.shop_id);
         });
         return set.size;
       }),
     [chartMonthsChrono]
   );
+
+  const handleOpenDrawerKey = (boxKey: string) => {
+    setTab('data');
+    setSelectedBoxKey((prev) => (prev === boxKey ? null : boxKey));
+    setDrawerPage(1);
+    setDrawerSearch('');
+  };
 
   const handleRefresh = async () => {
     if (isRefreshing) return;
@@ -1006,12 +1514,12 @@ export function OverviewView({
 
   return (
     <div className="text-black space-y-6 pb-10 font-sans">
-      {/* 1. Header (Shilpi apps/dashboard Overview Layout) */}
+      {/* 1. Header */}
       <header className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-3 border-b border-neutral-200">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-black m-0">Overview</h1>
           <p className="text-xs text-neutral-500 mt-0.5 m-0">
-            Live shop activity, feature adoption, and usage metrics ({rangeLabel})
+            Live shop activity, onboarding funnel, customer score, and feature adoption ({rangeLabel})
           </p>
         </div>
 
@@ -1096,20 +1604,38 @@ export function OverviewView({
         </div>
       </header>
 
-      {/* 2. Top 4 KPI Cards */}
+      {/* 2. Top 4 Clickable KPI Cards (Registered shops, Active users, Rarely active, Total activity) */}
       <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        {kpis.map((cell) => (
-          <div key={cell.label} className="rounded-xl border border-neutral-200 bg-white p-5">
-            <div className="text-sm font-medium text-black">{cell.label}</div>
-            <div className="text-3xl font-bold tracking-tight text-black mt-1 tabular-nums">
-              {cell.value}
-            </div>
-            <div className="text-[11px] text-neutral-500 mt-1 truncate">{cell.sub}</div>
-          </div>
-        ))}
+        {kpis.map((cell) => {
+          const isSelected = selectedBoxKey === cell.boxKey;
+          return (
+            <button
+              key={cell.label}
+              type="button"
+              aria-pressed={isSelected}
+              onClick={() => handleOpenDrawerKey(cell.boxKey)}
+              className={`text-left rounded-xl border p-5 transition-all cursor-pointer hover:-translate-y-0.5 ${
+                isSelected
+                  ? 'border-black bg-neutral-50 shadow-xs'
+                  : 'border-neutral-200 bg-white hover:border-black'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-sm font-medium text-black">{cell.label}</span>
+                <span className="text-[10px] font-medium text-neutral-400 uppercase tracking-wider">
+                  {isSelected ? 'Viewing' : 'View list'}
+                </span>
+              </div>
+              <div className="text-3xl font-bold tracking-tight text-black mt-1 tabular-nums">
+                {cell.value}
+              </div>
+              <div className="text-[11px] text-neutral-500 mt-1 truncate">{cell.sub}</div>
+            </button>
+          );
+        })}
       </section>
 
-      {/* 3. Usage by Section (Exact Shilpi UsageBySection + UsageCharts Layout) */}
+      {/* 3. Usage by Section */}
       <section
         aria-labelledby="usage-by-section"
         className="rounded-xl border border-neutral-200 bg-white p-4 space-y-4"
@@ -1120,7 +1646,7 @@ export function OverviewView({
               Usage by section
             </h2>
             <p className="text-[11px] text-neutral-500 m-0 mt-0.5">
-              Shops only. Days are in India time.
+              Platforms, onboarding stages, customer score, operations &amp; payment engagement (IST).
             </p>
           </div>
 
@@ -1160,7 +1686,8 @@ export function OverviewView({
         {tab === 'chart' ? (
           <div className="space-y-4">
             <p className="text-[11px] text-neutral-500 m-0">
-              Shops per month in IST. {chartLabels[chartLabels.length - 1] || 'Current month'} is still in progress.
+              Shops per month in IST starting from launch (Oct 2026).{' '}
+              {chartLabels[chartLabels.length - 1] || 'Current month'} is still in progress.
             </p>
 
             <div className="grid gap-2 grid-cols-[repeat(auto-fill,minmax(280px,1fr))]">
@@ -1169,7 +1696,7 @@ export function OverviewView({
                 unit="shops"
                 months={chartLabels}
                 values={chartMonthsChrono.map(
-                  (m) => shops.filter((s) => toIstYearMonth(s.created_at) === m.id).length
+                  (m) => shops.filter((s) => toIstYearMonthSafe(s.created_at) === m.id).length
                 )}
               />
             </div>
@@ -1227,13 +1754,13 @@ export function OverviewView({
                   )}
                 />
                 <ChartCard
-                  title="Cash register"
+                  title="Pending dues"
                   unit="shops"
                   months={chartLabels}
                   values={countUniqueShopsByMonth(
-                    auxData.cashSessions.map((cs: any) => ({
-                      shop_id: cs.shop_id,
-                      ts: cs.created_at,
+                    (auxData.pendingPayments || []).map((pp: any) => ({
+                      shop_id: pp.shop_id,
+                      ts: pp.created_at || pp.settled_at,
                     }))
                   )}
                 />
@@ -1242,7 +1769,7 @@ export function OverviewView({
           </div>
         ) : (
           <div className="flex flex-col min-[1100px]:flex-row items-start gap-4">
-            <div className="w-full flex-1 min-w-0 space-y-4">
+            <div className="w-full flex-1 min-w-0 space-y-5">
               {sections.map((section) => {
                 const max = Math.max(1, ...section.items.map((i) => i.users ?? 0));
                 return (
@@ -1253,7 +1780,7 @@ export function OverviewView({
                       className={
                         view === 'list'
                           ? 'space-y-1.5'
-                          : 'grid gap-2 grid-cols-[repeat(auto-fill,minmax(160px,1fr))]'
+                          : 'grid gap-2 grid-cols-[repeat(auto-fill,minmax(170px,1fr))]'
                       }
                     >
                       {section.items.map((item) => {
@@ -1263,10 +1790,7 @@ export function OverviewView({
                             key={item.key}
                             type="button"
                             aria-pressed={isSelected}
-                            onClick={() => {
-                              setSelectedBoxKey(item.key);
-                              setDrawerPage(1);
-                            }}
+                            onClick={() => handleOpenDrawerKey(item.key)}
                             className={`w-full text-left rounded-xl border p-4 transition-all cursor-pointer hover:-translate-y-0.5 ${
                               isSelected
                                 ? 'border-black bg-neutral-50'
@@ -1296,7 +1820,7 @@ export function OverviewView({
                             )}
                             <span
                               className={`text-[11px] text-neutral-500 ${
-                                view === 'list' ? 'w-44' : ''
+                                view === 'list' ? 'w-52' : ''
                               }`}
                             >
                               {item.note}
@@ -1324,23 +1848,46 @@ export function OverviewView({
             </div>
 
             {activeBox && (
-              <div className="bg-white w-full min-[1100px]:w-[30rem] min-[1100px]:sticky min-[1100px]:top-4 shrink-0 rounded-lg border border-neutral-200 overflow-hidden">
-                <div className="flex items-center justify-between gap-2 px-3 py-2 border-b border-neutral-200">
-                  <h3 className="text-xs font-bold text-black m-0">
-                    {activeBox.label} ({activeBox.rows.length.toLocaleString('en-IN')})
-                  </h3>
+              <div className="bg-white w-full min-[1100px]:w-[32rem] min-[1100px]:sticky min-[1100px]:top-4 shrink-0 rounded-lg border border-neutral-200 overflow-hidden shadow-xs">
+                <div className="flex items-center justify-between gap-2 px-3 py-2.5 border-b border-neutral-200 bg-neutral-50/70">
+                  <div className="min-w-0">
+                    <h3 className="text-xs font-bold text-black m-0 truncate">
+                      {activeBox.label} ({filteredDrawerRows.length.toLocaleString('en-IN')})
+                    </h3>
+                    <p className="text-[10.5px] text-neutral-500 m-0 truncate">
+                      Click any shop row to inspect complete registered shop details
+                    </p>
+                  </div>
                   <button
                     type="button"
                     aria-label="Close shop list"
                     onClick={() => setSelectedBoxKey(null)}
-                    className="p-0.5 text-neutral-500 hover:text-black cursor-pointer"
+                    className="p-1 text-neutral-500 hover:text-black cursor-pointer shrink-0"
                   >
                     <X className="w-4 h-4" />
                   </button>
                 </div>
 
+                {activeBox.rows.length > 0 && (
+                  <div className="px-3 py-2 border-b border-neutral-100 bg-white">
+                    <div className="relative">
+                      <Search className="w-3.5 h-3.5 text-neutral-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                      <input
+                        type="text"
+                        value={drawerSearch}
+                        onChange={(e) => {
+                          setDrawerSearch(e.target.value);
+                          setDrawerPage(1);
+                        }}
+                        placeholder="Search shop, owner, phone, city..."
+                        className="w-full pl-8 pr-2.5 py-1.5 text-xs border border-neutral-200 rounded-md focus:outline-none focus:border-black"
+                      />
+                    </div>
+                  </div>
+                )}
+
                 {drawerRows.length === 0 ? (
-                  <p className="p-4 text-xs text-neutral-500 m-0">No shops for this period.</p>
+                  <p className="p-4 text-xs text-neutral-500 m-0">No shops match this filter.</p>
                 ) : (
                   <div className="overflow-x-auto">
                     <table className="w-full text-xs">
@@ -1348,7 +1895,9 @@ export function OverviewView({
                         <tr>
                           <th className="text-left font-semibold px-3 py-2">Shop</th>
                           <th className="text-left font-semibold px-2 py-2">Platform</th>
-                          <th className="text-right font-semibold px-2 py-2">Times</th>
+                          <th className="text-right font-semibold px-2 py-2">
+                            {activeBox.countLabel || 'Times'}
+                          </th>
                           <th className="text-right font-semibold px-3 py-2">Last used</th>
                         </tr>
                       </thead>
@@ -1362,13 +1911,18 @@ export function OverviewView({
                             <td className="px-3 py-2">
                               <span className="flex items-center gap-1.5">
                                 <SubscriptionStatusIcon state={row.status} size="xs" />
-                                <button type="button" className="font-semibold text-left text-black">
+                                <button type="button" className="font-semibold text-left text-black cursor-pointer">
                                   {row.name}
                                 </button>
                               </span>
                               <span className="block text-[11px] text-neutral-500">
-                                {[row.phone, row.city].filter(Boolean).join(' · ') || '—'}
+                                {[row.ownerName, row.phone, row.city].filter(Boolean).join(' · ') || '—'}
                               </span>
+                              {row.subtitleTag && (
+                                <span className="inline-block mt-0.5 text-[10px] text-neutral-600 bg-neutral-100 px-1.5 py-0.2 rounded">
+                                  {row.subtitleTag}
+                                </span>
+                              )}
                             </td>
                             <td className="px-2 py-2">
                               <span className="flex gap-1">
@@ -1386,7 +1940,7 @@ export function OverviewView({
                               </span>
                             </td>
                             <td className="px-2 py-2 text-right tabular-nums text-neutral-800">
-                              {row.count || '—'}
+                              {row.count || '0'}
                             </td>
                             <td className="px-3 py-2 text-right whitespace-nowrap text-neutral-600">
                               {row.last ? formatIstDate(row.last) : '—'}
