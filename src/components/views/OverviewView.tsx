@@ -38,6 +38,7 @@ import {
   SubscriptionBadgeState,
 } from '../../utils/subscriptionStatus';
 import { SubscriptionStatusIcon } from '../common/SubscriptionStatusIcon';
+import { useAuth } from '../../context/AuthContext';
 import {
   classifyCustomerOnboarding,
   computeCustomerScoreResults,
@@ -249,6 +250,7 @@ export function OverviewView({
   onRefresh,
   onShowToast,
 }: OverviewViewProps) {
+  const { isAdminOrSuperAdmin } = useAuth();
   const todayIst = useMemo(() => toIstDateKeySafe(new Date()), []);
   const [rangePreset, setRangePreset] = useState<RangePreset>('all_time');
   const [selectedMonth, setSelectedMonth] = useState<string>('all');
@@ -934,6 +936,84 @@ export function OverviewView({
         return bt - at || a.name.localeCompare(b.name);
       });
 
+    // App Version tracking across all shops (from real device_push_tokens)
+    const versionGroups = new Map<
+      string,
+      Map<string, { count: number; last: string | null }>
+    >();
+    const shopIdSetForVersions = new Set(shops.map((s) => s.id));
+    (auxData.deviceTokens || []).forEach((tok: any) => {
+      const rawVer = String(tok?.app_version || '').trim();
+      const verKey = rawVer ? `v${rawVer.replace(/^v/i, '')}` : 'Unknown version';
+      const ts = tok?.last_seen_at || tok?.created_at || null;
+      if (!inDateRange(ts, activeFrom, activeTo)) return;
+
+      const candidateShopIds: string[] = [];
+      const directSid = String(tok?.shop_id || '').trim();
+      if (directSid && shopIdSetForVersions.has(directSid)) {
+        candidateShopIds.push(directSid);
+      }
+      const pid = String(tok?.profile_id || '').trim();
+      if (pid) {
+        (shopIdsByUserId.get(pid) || []).forEach((sid) => {
+          if (shopIdSetForVersions.has(sid) && !candidateShopIds.includes(sid)) {
+            candidateShopIds.push(sid);
+          }
+        });
+      }
+
+      candidateShopIds.forEach((sid) => {
+        if (!versionGroups.has(verKey)) versionGroups.set(verKey, new Map());
+        const sm = versionGroups.get(verKey)!;
+        const prev = sm.get(sid) || { count: 0, last: null };
+        const nextLast =
+          ts && (!prev.last || new Date(ts).getTime() > new Date(prev.last).getTime())
+            ? ts
+            : prev.last;
+        sm.set(sid, { count: prev.count + 1, last: nextLast });
+      });
+    });
+
+    const appVersionItems: UsageBoxItem[] = Array.from(versionGroups.entries())
+      .sort(([a], [b]) => {
+        if (a === 'Unknown version') return 1;
+        if (b === 'Unknown version') return -1;
+        return b.localeCompare(a, undefined, { numeric: true });
+      })
+      .map(([verLabel, sm]) => {
+        let totalDevices = 0;
+        const rows: UsageBoxRow[] = Array.from(sm.entries())
+          .map(([sid, st]) => {
+            const s = shops.find((sh) => sh.id === sid);
+            if (!s) return null;
+            totalDevices += st.count;
+            return toUsageRow(s, st.count, verLabel, st.last);
+          })
+          .filter((r): r is UsageBoxRow => Boolean(r))
+          .sort((a, b) => {
+            const bt = b.last ? new Date(b.last).getTime() : 0;
+            const at = a.last ? new Date(a.last).getTime() : 0;
+            return bt - at || b.count - a.count || a.name.localeCompare(b.name);
+          });
+        return {
+          key: `app_version_${verLabel.replace(/[^a-zA-Z0-9._-]/g, '_')}`,
+          label: verLabel,
+          users: rows.length,
+          note: `${totalDevices.toLocaleString('en-IN')} ${totalDevices === 1 ? 'device' : 'devices'}`,
+          countLabel: 'Devices',
+          rows,
+        };
+      });
+
+    appVersionItems.push({
+      key: 'app_version_untracked',
+      label: 'Not tracked yet',
+      users: untrackedRows.length,
+      note: 'No device version recorded',
+      countLabel: 'Devices',
+      rows: untrackedRows,
+    });
+
     // Payment management & engagement helper sets
     const upiRecords = [
       ...windowBills
@@ -999,6 +1079,11 @@ export function OverviewView({
             rows: untrackedRows,
           },
         ],
+      },
+      {
+        title: 'App versions',
+        caption: 'Installed app version distribution across registered Counter365 shops.',
+        items: appVersionItems,
       },
       {
         title: 'Customer onboarding',
@@ -1567,39 +1652,41 @@ export function OverviewView({
               <RefreshCw className={`w-4 h-4 ${isRefreshing || loading ? 'animate-spin' : ''}`} />
             </button>
 
-            <div className="relative" ref={downloadMenuRef}>
-              <button
-                type="button"
-                onClick={() => setDownloadMenuOpen((v) => !v)}
-                disabled={isExportingPdf}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-black text-white px-3.5 py-1.5 text-xs font-medium hover:bg-neutral-800 transition-colors cursor-pointer disabled:opacity-60"
-              >
-                <Download className="w-3.5 h-3.5" />
-                <span>{isExportingPdf ? 'Exporting...' : 'Download'}</span>
-                <ChevronDown className="w-3.5 h-3.5 opacity-80" />
-              </button>
+            {isAdminOrSuperAdmin && (
+              <div className="relative" ref={downloadMenuRef}>
+                <button
+                  type="button"
+                  onClick={() => setDownloadMenuOpen((v) => !v)}
+                  disabled={isExportingPdf}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-black text-white px-3.5 py-1.5 text-xs font-medium hover:bg-neutral-800 transition-colors cursor-pointer disabled:opacity-60"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>{isExportingPdf ? 'Exporting...' : 'Download'}</span>
+                  <ChevronDown className="w-3.5 h-3.5 opacity-80" />
+                </button>
 
-              {downloadMenuOpen && (
-                <div className="absolute right-0 mt-1.5 w-40 rounded-xl border border-neutral-200 bg-white shadow-lg p-1 z-30">
-                  <button
-                    type="button"
-                    onClick={handleDownloadCsv}
-                    className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium text-neutral-800 hover:bg-neutral-100 transition-colors cursor-pointer"
-                  >
-                    <FileSpreadsheet className="w-3.5 h-3.5 text-neutral-600" />
-                    <span>CSV</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleDownloadPdf}
-                    className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium text-neutral-800 hover:bg-neutral-100 transition-colors cursor-pointer"
-                  >
-                    <FileText className="w-3.5 h-3.5 text-neutral-600" />
-                    <span>PDF</span>
-                  </button>
-                </div>
-              )}
-            </div>
+                {downloadMenuOpen && (
+                  <div className="absolute right-0 mt-1.5 w-40 rounded-xl border border-neutral-200 bg-white shadow-lg p-1 z-30">
+                    <button
+                      type="button"
+                      onClick={handleDownloadCsv}
+                      className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium text-neutral-800 hover:bg-neutral-100 transition-colors cursor-pointer"
+                    >
+                      <FileSpreadsheet className="w-3.5 h-3.5 text-neutral-600" />
+                      <span>CSV</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleDownloadPdf}
+                      className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium text-neutral-800 hover:bg-neutral-100 transition-colors cursor-pointer"
+                    >
+                      <FileText className="w-3.5 h-3.5 text-neutral-600" />
+                      <span>PDF</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
       </header>

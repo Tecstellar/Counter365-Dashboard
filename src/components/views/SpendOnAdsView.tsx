@@ -20,6 +20,7 @@ import { resolveShopOwnerName } from '../../utils/subscriptionStatus';
 import { SortableTh } from '../common/SortableTh';
 import { nextSortState, sortByAccessors, TableSortState } from '../../utils/tableSort';
 import { InlineAdSpendCell } from '../common/InlineAdSpendCell';
+import { useAuth } from '../../context/AuthContext';
 import { Button } from 'antd';
 
 interface SpendOnAdsViewProps {
@@ -98,6 +99,7 @@ export function SpendOnAdsView({
   currentUserLabel = 'Super Admin',
   onShowToast,
 }: SpendOnAdsViewProps) {
+  const { isAdminOrSuperAdmin } = useAuth();
   const [entries, setEntries] = useState<AdSpendEntry[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -665,29 +667,33 @@ export function SpendOnAdsView({
           </form>
 
           <div className="flex items-center gap-2 flex-wrap">
-            <Button
-              size="small"
-              icon={<Download className="w-3.5 h-3.5 text-[#0A0A0A]" />}
-              onClick={() => handleExportTable('csv')}
-            >
-              Download CSV
-            </Button>
+            {isAdminOrSuperAdmin && (
+              <>
+                <Button
+                  size="small"
+                  icon={<Download className="w-3.5 h-3.5 text-[#0A0A0A]" />}
+                  onClick={() => handleExportTable('csv')}
+                >
+                  Download CSV
+                </Button>
 
-            <Button
-              size="small"
-              icon={<FileSpreadsheet className="w-3.5 h-3.5 text-[#0A0A0A]" />}
-              onClick={() => handleExportTable('excel')}
-            >
-              Download Excel
-            </Button>
+                <Button
+                  size="small"
+                  icon={<FileSpreadsheet className="w-3.5 h-3.5 text-[#0A0A0A]" />}
+                  onClick={() => handleExportTable('excel')}
+                >
+                  Download Excel
+                </Button>
 
-            <Button
-              size="small"
-              icon={<Printer className="w-3.5 h-3.5 text-[#0A0A0A]" />}
-              onClick={handleDownloadPdf}
-            >
-              Download PDF
-            </Button>
+                <Button
+                  size="small"
+                  icon={<Printer className="w-3.5 h-3.5 text-[#0A0A0A]" />}
+                  onClick={handleDownloadPdf}
+                >
+                  Download PDF
+                </Button>
+              </>
+            )}
 
             <Button
               size="small"

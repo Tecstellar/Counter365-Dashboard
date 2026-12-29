@@ -14,6 +14,7 @@ import { fetchDeviceMetaByShop, formatIstDateTime, ShopDeviceMeta } from '../../
 import { SubscriptionStatusIcon } from '../common/SubscriptionStatusIcon';
 import { SortableTh } from '../common/SortableTh';
 import { nextSortState, sortByAccessors, TableSortState } from '../../utils/tableSort';
+import { useAuth } from '../../context/AuthContext';
 import { Button, Input } from 'antd';
 
 interface DailyBillsViewProps {
@@ -100,6 +101,7 @@ export function DailyBillsView({
   onSelectSalon,
   onShowToast,
 }: DailyBillsViewProps) {
+  const { isAdminOrSuperAdmin } = useAuth();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedMonth, setSelectedMonth] = useState<string>('all');
   const [tableSort, setTableSort] = useState<TableSortState<string>>({ key: 'rawDate', dir: 'desc' });
@@ -677,14 +679,16 @@ export function DailyBillsView({
             Refresh
           </Button>
 
-          <Button
-            size="small"
-            type="primary"
-            icon={<Download className="w-3.5 h-3.5" />}
-            onClick={handleExportCSV}
-          >
-            Export Excel
-          </Button>
+          {isAdminOrSuperAdmin && (
+            <Button
+              size="small"
+              type="primary"
+              icon={<Download className="w-3.5 h-3.5" />}
+              onClick={handleExportCSV}
+            >
+              Export Excel
+            </Button>
+          )}
         </div>
       </div>
 
@@ -834,14 +838,16 @@ export function DailyBillsView({
               ))}
             </div>
 
-            {/* Export CSV Button */}
-            <Button
-              size="small"
-              icon={<Download className="w-3.5 h-3.5 text-[#0A0A0A]" />}
-              onClick={handleExportCSV}
-            >
-              Export CSV
-            </Button>
+            {/* Export CSV Button (Admin & Super Admin only) */}
+            {isAdminOrSuperAdmin && (
+              <Button
+                size="small"
+                icon={<Download className="w-3.5 h-3.5 text-[#0A0A0A]" />}
+                onClick={handleExportCSV}
+              >
+                Export CSV
+              </Button>
+            )}
           </div>
         </div>
 

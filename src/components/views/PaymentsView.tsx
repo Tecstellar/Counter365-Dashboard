@@ -3,6 +3,7 @@
 import React, { useState, useMemo } from 'react';
 import { Shop, Subscription, Bill } from '../../types/database';
 import { formatINR, formatDate } from '../../lib/adminData';
+import { useAuth } from '../../context/AuthContext';
 import {
   CreditCard,
   Download,
@@ -36,6 +37,7 @@ export function PaymentsView({
   onOpenShopDrawer,
   onShowToast,
 }: PaymentsViewProps) {
+  const { isAdminOrSuperAdmin } = useAuth();
   const [filter, setFilter] = useState<'All' | 'Pro' | 'Free' | 'Active'>('All');
   const [localSearch, setLocalSearch] = useState('');
 
@@ -185,22 +187,24 @@ export function PaymentsView({
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <button
-            onClick={handleExportCSV}
-            className="px-3.5 py-1.5 rounded-lg border border-neutral-200 bg-white hover:bg-neutral-50 text-xs font-semibold text-neutral-700 transition-colors shadow-2xs flex items-center gap-1.5 cursor-pointer"
-          >
-            <Download className="w-3.5 h-3.5 text-neutral-500" />
-            <span>Export CSV</span>
-          </button>
-          <button
-            onClick={() => window.print()}
-            className="px-3.5 py-1.5 rounded-lg border border-neutral-200 bg-white hover:bg-neutral-50 text-xs font-semibold text-neutral-700 transition-colors shadow-2xs flex items-center gap-1.5 cursor-pointer"
-          >
-            <Printer className="w-3.5 h-3.5 text-neutral-500" />
-            <span>Print Ledger</span>
-          </button>
-        </div>
+        {isAdminOrSuperAdmin && (
+          <div className="flex items-center gap-2">
+            <button
+              onClick={handleExportCSV}
+              className="px-3.5 py-1.5 rounded-lg border border-neutral-200 bg-white hover:bg-neutral-50 text-xs font-semibold text-neutral-700 transition-colors shadow-2xs flex items-center gap-1.5 cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5 text-neutral-500" />
+              <span>Export CSV</span>
+            </button>
+            <button
+              onClick={() => window.print()}
+              className="px-3.5 py-1.5 rounded-lg border border-neutral-200 bg-white hover:bg-neutral-50 text-xs font-semibold text-neutral-700 transition-colors shadow-2xs flex items-center gap-1.5 cursor-pointer"
+            >
+              <Printer className="w-3.5 h-3.5 text-neutral-500" />
+              <span>Print Ledger</span>
+            </button>
+          </div>
+        )}
       </div>
 
       {/* 2. Top 4 Subscription Payment KPIs */}

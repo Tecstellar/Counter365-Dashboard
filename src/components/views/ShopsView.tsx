@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { Shop, Bill, Subscription, Profile, ShopMember, MenuItem, AccountDeletion } from '../../types/database';
 import { formatLakhs, formatINR, timeAgo, formatDate } from '../../lib/adminData';
+import { useAuth } from '../../context/AuthContext';
 import {
   Store,
   Layers,
@@ -49,6 +50,7 @@ export function ShopsView({
   onOpenShopDrawer,
   onShowToast,
 }: ShopsViewProps) {
+  const { isAdminOrSuperAdmin } = useAuth();
   const [activeTab, setActiveTab] = useState<'directory' | 'lineage_360'>('directory');
   const [filter, setFilter] = useState('All');
   const [sortBy, setSortBy] = useState<'gmv' | 'name' | 'orders'>('gmv');
@@ -210,13 +212,15 @@ export function ShopsView({
             </button>
           </div>
 
-          <button
-            onClick={handleExportCSV}
-            className="btn btn-secondary text-xs min-h-[34px] px-3 gap-1.5 border-neutral-300 hover:border-[#0A0A0A]"
-          >
-            <Download className="w-3.5 h-3.5 text-neutral-500" />
-            <span>Export CSV</span>
-          </button>
+          {isAdminOrSuperAdmin && (
+            <button
+              onClick={handleExportCSV}
+              className="btn btn-secondary text-xs min-h-[34px] px-3 gap-1.5 border-neutral-300 hover:border-[#0A0A0A]"
+            >
+              <Download className="w-3.5 h-3.5 text-neutral-500" />
+              <span>Export CSV</span>
+            </button>
+          )}
         </div>
       </div>
 

@@ -29,6 +29,7 @@ import {
   Staff,
 } from '../../types/database';
 import { fetchCrmUserAccounts, CrmUserAccount } from '../../services/crmUserService';
+import { fetchDeviceMetaByShop, ShopDeviceMeta } from '../../utils/shopDeviceMeta';
 import {
   AdminResponse,
   extractDealTier,
@@ -251,7 +252,7 @@ export function CustomerTrackingView({
   onRefresh,
   onShowToast,
 }: CustomerTrackingViewProps) {
-  const { user } = useAuth();
+  const { user, isAdminOrSuperAdmin } = useAuth();
 
   // Server-backed responses & optional live server roster
   const [responses, setResponses] = useState<AdminResponse[]>([]);
@@ -303,6 +304,17 @@ export function CustomerTrackingView({
 
   // Inline Add Response Modal State (delegated to Ant Design two-pane CustomerResponseModal)
   const [activeResponseRow, setActiveResponseRow] = useState<CustomerTrackingRow | null>(null);
+  const [deviceMetaByShop, setDeviceMetaByShop] = useState<Map<string, ShopDeviceMeta>>(() => new Map());
+
+  useEffect(() => {
+    let mounted = true;
+    fetchDeviceMetaByShop().then((map) => {
+      if (mounted) setDeviceMetaByShop(map);
+    });
+    return () => {
+      mounted = false;
+    };
+  }, [shops.length]);
 
   const loggedInEmployeeName = useMemo(() => {
     if (user?.name && user.name.trim()) return user.name.trim();
@@ -670,6 +682,7 @@ export function CustomerTrackingView({
       name: (r) => r.shopName || r.ownerName,
       phone: (r) => r.phone,
       stateCity: (r) => `${r.state || ''} ${r.city || ''}`.trim(),
+      version: (r) => deviceMetaByShop.get(r.shopId)?.versionLabel || '',
       dateJoined: (r) => r.dateJoinedTimestamp,
       response: (r) => getRowWindowMetrics(r).statusBadgeInWindow,
       profileSetup: (r) => (r.profileSetup ? 1 : 0),
@@ -679,7 +692,7 @@ export function CustomerTrackingView({
       active: (r) => (r.isActive ? 1 : 0),
       premium: (r) => (r.isPremium ? 1 : 0),
     });
-  }, [attributeFilteredRoster, activeTab, rosterSort, getRowWindowMetrics]);
+  }, [attributeFilteredRoster, activeTab, rosterSort, getRowWindowMetrics, deviceMetaByShop]);
 
   const totalRosterPages = Math.max(1, Math.ceil(visibleRosterRows.length / ROWS_PER_PAGE));
   const safeRosterPage = Math.min(rosterPage, totalRosterPages);
@@ -1083,6 +1096,7 @@ export function CustomerTrackingView({
 
   // Export CSV (roster or call report depending on active tab)
   const handleExportCSV = () => {
+    if (!isAdminOrSuperAdmin) return;
     if (activeTab === 'daily_report') {
       const headers = [
         'DATE',
@@ -1218,13 +1232,15 @@ export function CustomerTrackingView({
             Refresh
           </Button>
 
-          <Button
-            size="small"
-            icon={<FileSpreadsheet className="w-3.5 h-3.5 text-[#0A0A0A]" />}
-            onClick={handleExportCSV}
-          >
-            Export CSV
-          </Button>
+          {isAdminOrSuperAdmin && (
+            <Button
+              size="small"
+              icon={<FileSpreadsheet className="w-3.5 h-3.5 text-[#0A0A0A]" />}
+              onClick={handleExportCSV}
+            >
+              Export CSV
+            </Button>
+          )}
         </div>
       </div>
 
@@ -1478,20 +1494,24 @@ export function CustomerTrackingView({
               >
                 View Report
               </Button>
-              <Button
-                size="small"
-                icon={<FileSpreadsheet className="w-3.5 h-3.5 text-[#0A0A0A]" />}
-                onClick={handleExportCSV}
-              >
-                Download Excel
-              </Button>
-              <Button
-                size="small"
-                icon={<Printer className="w-3.5 h-3.5 text-[#0A0A0A]" />}
-                onClick={() => window.print()}
-              >
-                Download PDF
-              </Button>
+              {isAdminOrSuperAdmin && (
+                <>
+                  <Button
+                    size="small"
+                    icon={<FileSpreadsheet className="w-3.5 h-3.5 text-[#0A0A0A]" />}
+                    onClick={handleExportCSV}
+                  >
+                    Download Excel
+                  </Button>
+                  <Button
+                    size="small"
+                    icon={<Printer className="w-3.5 h-3.5 text-[#0A0A0A]" />}
+                    onClick={() => window.print()}
+                  >
+                    Download PDF
+                  </Button>
+                </>
+              )}
             </div>
           </div>
 
@@ -2011,6 +2031,7 @@ export function CustomerTrackingView({
                   <SortableTh label="NAME" sortKey="name" sort={rosterSort} onSort={(k, d) => setRosterSort((s) => nextSortState(s, k, d))} defaultDir="asc" className="py-3 px-3 whitespace-nowrap" />
                   <SortableTh label="PHONE" sortKey="phone" sort={rosterSort} onSort={(k, d) => setRosterSort((s) => nextSortState(s, k, d))} defaultDir="asc" className="py-3 px-3 whitespace-nowrap" />
                   <SortableTh label="STATE & CITY" sortKey="stateCity" sort={rosterSort} onSort={(k, d) => setRosterSort((s) => nextSortState(s, k, d))} defaultDir="asc" className="py-3 px-3 whitespace-nowrap" />
+                  <SortableTh label="VERSION" sortKey="version" sort={rosterSort} onSort={(k, d) => setRosterSort((s) => nextSortState(s, k, d))} defaultDir="asc" className="py-3 px-3 whitespace-nowrap" />
                   <SortableTh label="DATE JOINED" sortKey="dateJoined" sort={rosterSort} onSort={(k, d) => setRosterSort((s) => nextSortState(s, k, d))} className="py-3 px-3 whitespace-nowrap" />
                   <SortableTh label="RESPONSE" sortKey="response" sort={rosterSort} onSort={(k, d) => setRosterSort((s) => nextSortState(s, k, d))} defaultDir="asc" className="py-3 px-3 whitespace-nowrap" />
                   <SortableTh label="PROFILE SETUP" sortKey="profileSetup" sort={rosterSort} onSort={(k, d) => setRosterSort((s) => nextSortState(s, k, d))} align="center" className="py-3 px-3 whitespace-nowrap" />
@@ -2024,7 +2045,7 @@ export function CustomerTrackingView({
               <tbody className="divide-y divide-neutral-100">
                 {paginatedRosterRows.length === 0 ? (
                   <tr>
-                    <td colSpan={13} className="py-12 text-center text-neutral-400">
+                    <td colSpan={14} className="py-12 text-center text-neutral-400">
                       {isLoading && roster.length === 0
                         ? 'Loading customer tracking roster...'
                         : 'No shops match the selected filters.'}
@@ -2132,6 +2153,11 @@ export function CustomerTrackingView({
                           ) : (
                             <span className="text-neutral-400">—</span>
                           )}
+                        </td>
+
+                        {/* VERSION */}
+                        <td className="py-3 px-3 whitespace-nowrap text-[11.5px] text-neutral-700 tabular-nums">
+                          {deviceMetaByShop.get(row.shopId)?.versionLabel || '—'}
                         </td>
 
                         {/* DATE JOINED */}

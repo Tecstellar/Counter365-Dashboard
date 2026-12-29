@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { Shop, Bill, BillItem, Subscription, AccountDeletion, Payment, MenuItem } from '../../types/database';
 import { AdminDashboardTotals } from '../../lib/supabase';
 import { formatINR, formatDate, formatTime } from '../../lib/adminData';
+import { useAuth } from '../../context/AuthContext';
 import {
   Download,
   Printer,
@@ -43,6 +44,7 @@ export function ReportsBIView({
   serverTotals,
   onShowToast,
 }: ReportsBIViewProps) {
+  const { isAdminOrSuperAdmin } = useAuth();
   const [activeTab, setActiveTab] = useState<'shops' | 'bills' | 'items' | 'subscriptions' | 'deletions'>('shops');
   const [search, setSearch] = useState('');
 
@@ -287,42 +289,44 @@ export function ReportsBIView({
         </div>
 
         {/* Action Tools */}
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => {
-              if (activeTab === 'shops') exportCSV(shopsReport, 'counterpro-shops-report');
-              if (activeTab === 'bills') exportCSV(billsReport, 'counterpro-bills-report');
-              if (activeTab === 'items') exportCSV(itemsReport, 'counterpro-items-report');
-              if (activeTab === 'subscriptions') exportCSV(subsReport, 'counterpro-subscriptions-report');
-              if (activeTab === 'deletions') exportCSV(deletionsReport, 'counterpro-deletions-report');
-            }}
-            className="btn btn-secondary text-xs min-h-[34px] px-3 gap-1.5 border-neutral-300 hover:border-[#0A0A0A]"
-          >
-            <Download className="w-3.5 h-3.5 text-neutral-500" />
-            <span>Export CSV</span>
-          </button>
+        {isAdminOrSuperAdmin && (
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => {
+                if (activeTab === 'shops') exportCSV(shopsReport, 'counterpro-shops-report');
+                if (activeTab === 'bills') exportCSV(billsReport, 'counterpro-bills-report');
+                if (activeTab === 'items') exportCSV(itemsReport, 'counterpro-items-report');
+                if (activeTab === 'subscriptions') exportCSV(subsReport, 'counterpro-subscriptions-report');
+                if (activeTab === 'deletions') exportCSV(deletionsReport, 'counterpro-deletions-report');
+              }}
+              className="btn btn-secondary text-xs min-h-[34px] px-3 gap-1.5 border-neutral-300 hover:border-[#0A0A0A]"
+            >
+              <Download className="w-3.5 h-3.5 text-neutral-500" />
+              <span>Export CSV</span>
+            </button>
 
-          <button
-            onClick={() => {
-              if (activeTab === 'shops') exportJSON(shopsReport, 'counterpro-shops-report');
-              if (activeTab === 'bills') exportJSON(billsReport, 'counterpro-bills-report');
-              if (activeTab === 'items') exportJSON(itemsReport, 'counterpro-items-report');
-              if (activeTab === 'subscriptions') exportJSON(subsReport, 'counterpro-subscriptions-report');
-              if (activeTab === 'deletions') exportJSON(deletionsReport, 'counterpro-deletions-report');
-            }}
-            className="btn btn-secondary text-xs min-h-[34px] px-3 gap-1.5 border-neutral-300 hover:border-[#0A0A0A]"
-          >
-            <span>Export JSON</span>
-          </button>
+            <button
+              onClick={() => {
+                if (activeTab === 'shops') exportJSON(shopsReport, 'counterpro-shops-report');
+                if (activeTab === 'bills') exportJSON(billsReport, 'counterpro-bills-report');
+                if (activeTab === 'items') exportJSON(itemsReport, 'counterpro-items-report');
+                if (activeTab === 'subscriptions') exportJSON(subsReport, 'counterpro-subscriptions-report');
+                if (activeTab === 'deletions') exportJSON(deletionsReport, 'counterpro-deletions-report');
+              }}
+              className="btn btn-secondary text-xs min-h-[34px] px-3 gap-1.5 border-neutral-300 hover:border-[#0A0A0A]"
+            >
+              <span>Export JSON</span>
+            </button>
 
-          <button
-            onClick={handlePrint}
-            className="btn btn-secondary text-xs min-h-[34px] px-3 gap-1.5 border-neutral-300"
-          >
-            <Printer className="w-3.5 h-3.5 text-neutral-500" />
-            <span>Print</span>
-          </button>
-        </div>
+            <button
+              onClick={handlePrint}
+              className="btn btn-secondary text-xs min-h-[34px] px-3 gap-1.5 border-neutral-300"
+            >
+              <Printer className="w-3.5 h-3.5 text-neutral-500" />
+              <span>Print</span>
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Dynamic 4 KPI Summary Grid */}

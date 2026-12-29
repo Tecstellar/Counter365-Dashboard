@@ -7,6 +7,7 @@ import { getShopSubscriptionState, resolveShopOwnerName } from '../../utils/subs
 import { SubscriptionStatusIcon } from '../common/SubscriptionStatusIcon';
 import { SortableTh } from '../common/SortableTh';
 import { nextSortState, sortByAccessors, TableSortState } from '../../utils/tableSort';
+import { useAuth } from '../../context/AuthContext';
 import {
   Globe,
   MapPin,
@@ -113,6 +114,7 @@ export function GeographyView({
   onShowToast,
   onNavigate,
 }: GeographyViewProps) {
+  const { isAdminOrSuperAdmin } = useAuth();
   const [selectedCity, setSelectedCity] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [hoveredHub, setHoveredHub] = useState<string | null>(null);
@@ -350,13 +352,15 @@ export function GeographyView({
           </div>
 
           <div className="flex items-center gap-2.5 flex-wrap shrink-0">
-            <button
-              onClick={handleExportGeography}
-              className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-white border border-white/20 text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer backdrop-blur-xs"
-            >
-              <Download className="w-3.5 h-3.5 text-neutral-300" />
-              <span>Export Territory CSV</span>
-            </button>
+            {isAdminOrSuperAdmin && (
+              <button
+                onClick={handleExportGeography}
+                className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-white border border-white/20 text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer backdrop-blur-xs"
+              >
+                <Download className="w-3.5 h-3.5 text-neutral-300" />
+                <span>Export Territory CSV</span>
+              </button>
+            )}
             <button
               onClick={() => setSelectedCity('all')}
               className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-sm ${

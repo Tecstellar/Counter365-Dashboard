@@ -137,7 +137,7 @@ function downloadBlob(content: string, filename: string, mimeType: string) {
 }
 
 function MainDashboardContent() {
-  const { user, logout, canAccessModule } = useAuth();
+  const { user, logout, canAccessModule, isAdminOrSuperAdmin } = useAuth();
   const { selectedOption, setSelectedOption } = useDateFilter();
 
   const [currentView, setCurrentView] = useState<NavView>('overview');
@@ -448,6 +448,10 @@ function MainDashboardContent() {
   };
 
   const handleExportCurrentView = (format: 'csv' | 'excel' | 'json' | 'print') => {
+    if (!isAdminOrSuperAdmin) {
+      showToast('Export is restricted to Admin and Super Admin accounts.');
+      return;
+    }
     let exportItems: Record<string, any>[] = [];
     let name = 'counterpro';
 

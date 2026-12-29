@@ -5,6 +5,7 @@ import { Shop, AccountDeletion, Profile, ShopMember, Staff, Bill, Payment, Custo
 import { ShopDetailDrawer } from '../modals/ShopDetailDrawer';
 import { SortableTh } from '../common/SortableTh';
 import { nextSortState, sortByAccessors, TableSortState } from '../../utils/tableSort';
+import { useAuth } from '../../context/AuthContext';
 import { Button, Tag } from 'antd';
 
 interface IncompleteSignupsViewProps {
@@ -84,6 +85,7 @@ export function IncompleteSignupsView({
   onRefresh,
   onShowToast,
 }: IncompleteSignupsViewProps) {
+  const { isAdminOrSuperAdmin } = useAuth();
   const [period, setPeriod] = useState<'7days' | '30days' | '90days' | 'all'>('30days');
   const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'expired' | 'wrong' | 'blocked'>('all');
   const [isLoading, setIsLoading] = useState(true);
@@ -476,15 +478,17 @@ export function IncompleteSignupsView({
               <option value="blocked">Blocked</option>
             </select>
 
-            {/* Export CSV (Disabled when 0 rows) */}
-            <button
-              type="button"
-              disabled={filteredOtpRows.length === 0}
-              onClick={handleExportCSV}
-              className="px-3.5 py-1.5 rounded-lg border border-neutral-200 bg-white hover:bg-neutral-50 text-xs font-semibold text-neutral-800 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-            >
-              Export CSV
-            </button>
+            {/* Export CSV (Admin & Super Admin only) */}
+            {isAdminOrSuperAdmin && (
+              <button
+                type="button"
+                disabled={filteredOtpRows.length === 0}
+                onClick={handleExportCSV}
+                className="px-3.5 py-1.5 rounded-lg border border-neutral-200 bg-white hover:bg-neutral-50 text-xs font-semibold text-neutral-800 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+              >
+                Export CSV
+              </button>
+            )}
           </div>
         </div>
 

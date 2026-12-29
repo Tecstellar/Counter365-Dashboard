@@ -1,6 +1,7 @@
 import React from 'react';
 import { Download } from 'lucide-react';
 import { exportToCSV } from '../../utils/formatters';
+import { useAuth } from '../../context/AuthContext';
 
 interface ExportButtonProps<T extends Record<string, any>> {
   data: T[];
@@ -17,7 +18,12 @@ export const ExportButton = <T extends Record<string, any>>({
   label = 'Export CSV',
   disabled = false,
 }: ExportButtonProps<T>) => {
+  const { isAdminOrSuperAdmin } = useAuth();
+
+  if (!isAdminOrSuperAdmin) return null;
+
   const handleExport = () => {
+    if (!isAdminOrSuperAdmin) return;
     exportToCSV(data, filename, columns);
   };
 

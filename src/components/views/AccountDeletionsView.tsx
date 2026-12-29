@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { AccountDeletion, Shop } from '../../types/database';
 import { exportToCSV } from '../../utils/formatters';
+import { useAuth } from '../../context/AuthContext';
 import { getShopSubscriptionState, SubscriptionBadgeState } from '../../utils/subscriptionStatus';
 import { SubscriptionStatusIcon } from '../common/SubscriptionStatusIcon';
 import { SortableTh } from '../common/SortableTh';
@@ -33,6 +34,7 @@ export const AccountDeletionsView: React.FC<AccountDeletionsViewProps> = ({
   loading = false,
   onRefresh,
 }) => {
+  const { isAdminOrSuperAdmin } = useAuth();
   // Date Scope: '7d' | '30d' | '90d' | 'all' (Default to 'all' to show all database records)
   const [dateScope, setDateScope] = useState<'7d' | '30d' | '90d' | 'all'>('all');
   // Source Filter: 'all' | 'self' | 'admin'
@@ -348,14 +350,16 @@ export const AccountDeletionsView: React.FC<AccountDeletionsViewProps> = ({
             ]}
           />
 
-          {/* Export CSV Button */}
-          <Button
-            size="small"
-            icon={<Download className="w-3.5 h-3.5 text-[#0A0A0A]" />}
-            onClick={handleExportCSV}
-          >
-            Export CSV
-          </Button>
+          {/* Export CSV Button (Admin & Super Admin only) */}
+          {isAdminOrSuperAdmin && (
+            <Button
+              size="small"
+              icon={<Download className="w-3.5 h-3.5 text-[#0A0A0A]" />}
+              onClick={handleExportCSV}
+            >
+              Export CSV
+            </Button>
+          )}
         </div>
 
         {/* Real Scan Status Summary */}

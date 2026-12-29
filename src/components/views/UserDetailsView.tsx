@@ -1,13 +1,15 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { Shop, Bill, Subscription, Profile, ShopMember } from '../../types/database';
 import { formatINR } from '../../lib/adminData';
 import { Pencil, Trash2, X, AlertTriangle, Copy } from 'lucide-react';
 import { getShopSubscriptionState, resolveShopOwnerName } from '../../utils/subscriptionStatus';
 import { SubscriptionStatusIcon, SubscriptionBadgeLegend } from '../common/SubscriptionStatusIcon';
+import { fetchDeviceMetaByShop, ShopDeviceMeta } from '../../utils/shopDeviceMeta';
 import { SortableTh } from '../common/SortableTh';
 import { nextSortState, sortByAccessors, TableSortState } from '../../utils/tableSort';
+import { useAuth } from '../../context/AuthContext';
 import { Button } from 'antd';
 
 interface UserDetailsViewProps {
@@ -47,10 +49,22 @@ export function UserDetailsView({
   onRefresh,
   onShowToast,
 }: UserDetailsViewProps) {
+  const { isAdminOrSuperAdmin } = useAuth();
   const [deleteTargetShop, setDeleteTargetShop] = useState<Shop | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [sortState, setSortState] = useState<TableSortState>({ key: 'earned', dir: 'desc' });
+  const [deviceMetaByShop, setDeviceMetaByShop] = useState<Map<string, ShopDeviceMeta>>(() => new Map());
+
+  useEffect(() => {
+    let mounted = true;
+    fetchDeviceMetaByShop().then((map) => {
+      if (mounted) setDeviceMetaByShop(map);
+    });
+    return () => {
+      mounted = false;
+    };
+  }, [shops.length]);
 
   const handleConfirmDeleteShop = async () => {
     if (!deleteTargetShop || isDeleting) return;
@@ -150,7 +164,7 @@ export function UserDetailsView({
         subState,
         initials,
         phone: shop.phone || '-',
-        version: 'v1.0 · Android POS',
+        version: deviceMetaByShop.get(shop.id)?.versionLabel || '—',
         city: shop.city || '-',
         status: statusLabel,
         isPro,
@@ -162,7 +176,7 @@ export function UserDetailsView({
         colorClass,
       };
     });
-  }, [shops, completedBills, subscriptions, profiles, shopMembers, bills]);
+  }, [shops, completedBills, subscriptions, profiles, shopMembers, bills, deviceMetaByShop]);
 
   const sortedUserRows = useMemo(
     () =>
@@ -282,12 +296,16 @@ export function UserDetailsView({
 
           <div className="flex items-center gap-2.5 flex-wrap shrink-0">
             <SubscriptionBadgeLegend />
-            <Button size="small" onClick={handleExportExcel}>
-              Export Excel
-            </Button>
-            <Button size="small" onClick={handleExportCSV}>
-              Export CSV
-            </Button>
+            {isAdminOrSuperAdmin && (
+              <>
+                <Button size="small" onClick={handleExportExcel}>
+                  Export Excel
+                </Button>
+                <Button size="small" onClick={handleExportCSV}>
+                  Export CSV
+                </Button>
+              </>
+            )}
           </div>
         </div>
 

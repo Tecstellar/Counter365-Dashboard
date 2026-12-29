@@ -4,6 +4,7 @@ import React, { useState, useMemo } from 'react';
 import { AccountDeletion, Shop } from '../../types/database';
 import { formatDate } from '../../lib/adminData';
 import { RotateCw, Download, Copy, Trash2, ExternalLink } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
 
 interface DeletionsViewProps {
   deletions: AccountDeletion[];
@@ -20,6 +21,7 @@ export function DeletionsView({
   onRefresh,
   onShowToast,
 }: DeletionsViewProps) {
+  const { isAdminOrSuperAdmin } = useAuth();
   const [activeTab, setActiveTab] = useState<'7days' | '30days' | '90days' | 'all'>('30days');
   const [sourceFilter, setSourceFilter] = useState<'all' | 'self' | 'admin'>('all');
 
@@ -274,13 +276,15 @@ export function DeletionsView({
             <option value="admin">Admin (CRM)</option>
           </select>
 
-          {/* Export CSV */}
-          <button
-            onClick={handleExportCSV}
-            className="px-3.5 py-1.5 rounded-lg border border-neutral-200 bg-white hover:bg-neutral-50 text-xs font-semibold text-neutral-700 transition-colors shadow-2xs cursor-pointer"
-          >
-            Export CSV
-          </button>
+          {/* Export CSV (Admin & Super Admin only) */}
+          {isAdminOrSuperAdmin && (
+            <button
+              onClick={handleExportCSV}
+              className="px-3.5 py-1.5 rounded-lg border border-neutral-200 bg-white hover:bg-neutral-50 text-xs font-semibold text-neutral-700 transition-colors shadow-2xs cursor-pointer"
+            >
+              Export CSV
+            </button>
+          )}
         </div>
 
         {/* Right Info Label */}

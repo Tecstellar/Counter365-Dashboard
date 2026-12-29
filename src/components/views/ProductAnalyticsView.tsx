@@ -37,6 +37,7 @@ import {
 } from '../../lib/productAnalyticsService';
 import { SortableTh } from '../common/SortableTh';
 import { nextSortState, sortByAccessors, TableSortState } from '../../utils/tableSort';
+import { useAuth } from '../../context/AuthContext';
 import { Button, Tag } from 'antd';
 
 interface ProductAnalyticsViewProps {
@@ -48,6 +49,7 @@ export function ProductAnalyticsView({
   onShowToast,
   onNavigateToPush,
 }: ProductAnalyticsViewProps) {
+  const { isAdminOrSuperAdmin } = useAuth();
   const [data, setData] = useState<ProductAnalyticsPayload | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -1048,15 +1050,17 @@ export function ProductAnalyticsView({
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
-            <button
-              onClick={exportCSAsCSV}
-              className="px-3 py-1.5 rounded-lg bg-white hover:bg-neutral-50 border border-neutral-200 text-xs font-semibold text-neutral-700 shadow-2xs transition-colors cursor-pointer flex items-center gap-1.5"
-            >
-              <Download className="w-3.5 h-3.5 text-neutral-500" />
-              <span>Export CSV</span>
-            </button>
-          </div>
+          {isAdminOrSuperAdmin && (
+            <div className="flex items-center gap-2">
+              <button
+                onClick={exportCSAsCSV}
+                className="px-3 py-1.5 rounded-lg bg-white hover:bg-neutral-50 border border-neutral-200 text-xs font-semibold text-neutral-700 shadow-2xs transition-colors cursor-pointer flex items-center gap-1.5"
+              >
+                <Download className="w-3.5 h-3.5 text-neutral-500" />
+                <span>Export CSV</span>
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Filter Controls */}

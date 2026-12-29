@@ -20,6 +20,7 @@ import {
 } from '../../utils/shopDeviceMeta';
 import { SortableTh } from '../common/SortableTh';
 import { nextSortState, sortByAccessors, TableSortState } from '../../utils/tableSort';
+import { useAuth } from '../../context/AuthContext';
 import { Button } from 'antd';
 
 interface DailyUserMetricsViewProps {
@@ -96,6 +97,7 @@ export function DailyUserMetricsView({
   onRefresh,
   onShowToast,
 }: DailyUserMetricsViewProps) {
+  const { isAdminOrSuperAdmin } = useAuth();
   const [selectedMonth, setSelectedMonth] = useState<string>('all');
   const [tableSort, setTableSort] = useState<TableSortState<string>>({ key: 'date', dir: 'desc' });
   const [selectedDrilldown, setSelectedDrilldown] = useState<{
@@ -577,13 +579,15 @@ export function DailyUserMetricsView({
           </div>
 
           <div className="flex items-center gap-2">
-            <Button
-              size="small"
-              icon={<Download className="w-3.5 h-3.5 text-neutral-600" />}
-              onClick={handleExportCSV}
-            >
-              Export
-            </Button>
+            {isAdminOrSuperAdmin && (
+              <Button
+                size="small"
+                icon={<Download className="w-3.5 h-3.5 text-neutral-600" />}
+                onClick={handleExportCSV}
+              >
+                Export
+              </Button>
+            )}
             <Button
               size="small"
               icon={<RotateCw className="w-3.5 h-3.5 text-[#0A0A0A]" />}

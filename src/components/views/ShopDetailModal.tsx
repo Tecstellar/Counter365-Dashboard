@@ -54,6 +54,7 @@ import { formatDateTime, formatDate } from '../../utils/dateUtils';
 import { formatCurrency, exportToCSV } from '../../utils/formatters';
 import { getShopSubscriptionState } from '../../utils/subscriptionStatus';
 import { SubscriptionStatusIcon } from '../common/SubscriptionStatusIcon';
+import { useAuth } from '../../context/AuthContext';
 
 const PLAY_STORE_URL =
   'https://play.google.com/store/apps/details?id=com.stylefleet.app&pcampaignid=web_share';
@@ -76,6 +77,7 @@ export const ShopDetailModal: React.FC<ShopDetailModalProps> = ({
   initialTab = 'overview',
   subscriptions = [],
 }) => {
+  const { isAdminOrSuperAdmin } = useAuth();
   const [details, setDetails] = useState<ShopDetailedView | null>(null);
   const [loading, setLoading] = useState(false);
   const [savingStaffId, setSavingStaffId] = useState<string | null>(null);
@@ -931,14 +933,16 @@ export const ShopDetailModal: React.FC<ShopDetailModalProps> = ({
                         <CreditCard className="w-3.5 h-3.5 text-[#0A0A0A]" />
                         <span>Subscription Invoices &amp; Payments</span>
                       </h5>
-                      <button
-                        type="button"
-                        onClick={handleExportSubBilling}
-                        className="inline-flex items-center gap-1 text-[11px] font-bold text-[#0A0A0A] hover:underline cursor-pointer"
-                      >
-                        <Download className="w-3.5 h-3.5" />
-                        <span>Export Invoice</span>
-                      </button>
+                      {isAdminOrSuperAdmin && (
+                        <button
+                          type="button"
+                          onClick={handleExportSubBilling}
+                          className="inline-flex items-center gap-1 text-[11px] font-bold text-[#0A0A0A] hover:underline cursor-pointer"
+                        >
+                          <Download className="w-3.5 h-3.5" />
+                          <span>Export Invoice</span>
+                        </button>
+                      )}
                     </div>
 
                     <div className="divide-y divide-[#0A0A0A]/15 border border-[#0A0A0A]/20 rounded-xl overflow-hidden text-xs shadow-xs bg-[#FAFAFA]">
