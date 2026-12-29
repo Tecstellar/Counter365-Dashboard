@@ -2,7 +2,7 @@ import type { NextRequest, NextResponse } from 'next/server';
 
 export const SESSION_COOKIE_NAME = 'counter365_admin_session';
 export const LEGACY_SESSION_COOKIE_NAME = 'counterpro_admin_session';
-export const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7; // 7 days
+export const SESSION_TTL_SECONDS = 60 * 60 * 24 * 30; // 30 days (with sliding renewal in /api/auth/me)
 
 export interface SessionPayload {
   sub: string;

@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 
 export interface AdminUser {
   id?: string;
@@ -19,6 +19,7 @@ interface LoginResult {
 
 interface AuthContextType {
   isAuthenticated: boolean;
+  isAuthLoading: boolean;
   isMasterAdmin: boolean;
   isAdminOrSuperAdmin: boolean;
   user: AdminUser | null;
@@ -49,32 +50,73 @@ function clearLegacyStorage() {
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<AdminUser | null>(null);
+  const [isAuthLoading, setIsAuthLoading] = useState<boolean>(true);
+  const mountedRef = useRef(true);
 
-  useEffect(() => {
-    let active = true;
-    clearLegacyStorage();
-
-    fetch('/api/auth/me', {
-      method: 'GET',
-      credentials: 'same-origin',
-      cache: 'no-store',
-    })
-      .then(async (res) => {
-        if (!res.ok) return null;
-        const data = await res.json();
-        return data?.authenticated && data.user ? (data.user as AdminUser) : null;
-      })
-      .then((serverUser) => {
-        if (active) setUser(serverUser);
-      })
-      .catch(() => {
-        if (active) setUser(null);
+  const verifySessionWithServer = useCallback(async (allowRetry = true) => {
+    try {
+      const res = await fetch('/api/auth/me', {
+        method: 'GET',
+        credentials: 'same-origin',
+        cache: 'no-store',
       });
 
-    return () => {
-      active = false;
-    };
+      if (!mountedRef.current) return;
+
+      // Only log out when the server explicitly rejects the session cookie with 401
+      if (res.status === 401) {
+        setUser(null);
+        return;
+      }
+
+      // On transient 5xx / gateway errors, do NOT auto-logout an active user
+      if (!res.ok) {
+        if (allowRetry) {
+          await new Promise((r) => setTimeout(r, 1200));
+          if (mountedRef.current) await verifySessionWithServer(false);
+        }
+        return;
+      }
+
+      const data = await res.json().catch(() => null);
+      if (data?.authenticated && data.user) {
+        setUser(data.user as AdminUser);
+      }
+    } catch {
+      // Transient network drop: retry once, never force-logout an active session
+      if (allowRetry && mountedRef.current) {
+        await new Promise((r) => setTimeout(r, 1200));
+        if (mountedRef.current) await verifySessionWithServer(false);
+      }
+    } finally {
+      if (mountedRef.current) setIsAuthLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    clearLegacyStorage();
+    void verifySessionWithServer(true);
+
+    // Keep the sliding cookie fresh when the user returns to a long-idle tab
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        void verifySessionWithServer(false);
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
+    // Periodic silent session keep-alive every 12 hours (no Supabase query, zero egress)
+    const keepAlive = window.setInterval(() => {
+      void verifySessionWithServer(false);
+    }, 1000 * 60 * 60 * 12);
+
+    return () => {
+      mountedRef.current = false;
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.clearInterval(keepAlive);
+    };
+  }, [verifySessionWithServer]);
 
   const isAuthenticated = !!user && typeof user === 'object' && typeof user.email === 'string';
 
@@ -118,6 +160,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (res.ok && data?.success && data.user) {
         clearLegacyStorage();
         setUser(data.user as AdminUser);
+        setIsAuthLoading(false);
         return { success: true };
       }
 
@@ -132,6 +175,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const logout = () => {
     setUser(null);
+    setIsAuthLoading(false);
     clearLegacyStorage();
     if (typeof window !== 'undefined') {
       void fetch('/api/auth/logout', {
@@ -154,6 +198,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     <AuthContext.Provider
       value={{
         isAuthenticated,
+        isAuthLoading,
         isMasterAdmin,
         isAdminOrSuperAdmin,
         user,

@@ -33,6 +33,7 @@ import { AccountDeletionsView } from '../components/views/AccountDeletionsView';
 import { TestAccountsView } from '../components/views/TestAccountsView';
 import { CrmAddedUsersView } from '../components/views/CrmAddedUsersView';
 import { ProductAnalyticsView } from '../components/views/ProductAnalyticsView';
+import { GAAnalyticsView } from '../components/views/GAAnalyticsView';
 import { DeleteAccountView } from '../components/views/DeleteAccountView';
 import { PrivacyPolicyView } from '../components/views/PrivacyPolicyView';
 import { ShopDetailPage } from '../components/views/ShopDetailPage';
@@ -632,6 +633,10 @@ function MainDashboardContent() {
       'Product Analytics',
       'Funnel conversion, drop-off alerts, feature adoption & CS opportunities',
     ],
+    ga_analytics: [
+      'GA Analytics',
+      'Website traffic, visitors, locations, sources & GTM-TFR7DBFF telemetry',
+    ],
     crm_users: [
       'CRM Added Users',
       'Manage internal Admin & Staff team accounts and strict page permissions',
@@ -753,6 +758,11 @@ function MainDashboardContent() {
                   onShowToast={showToast}
                   onNavigateToPush={() => setCurrentView('push_notifications')}
                 />
+              )}
+
+              {/* 1c. GA Analytics */}
+              {currentView === 'ga_analytics' && (
+                <GAAnalyticsView onShowToast={showToast} />
               )}
 
               {/* 2. Daily User Metrics */}
@@ -1114,7 +1124,7 @@ function MainDashboardContent() {
 }
 
 function AuthGate() {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, isAuthLoading } = useAuth();
   const [isPrivacyRoute, setIsPrivacyRoute] = useState(false);
   const [isDeleteAccountRoute, setIsDeleteAccountRoute] = useState(false);
 
@@ -1148,6 +1158,14 @@ function AuthGate() {
           setIsDeleteAccountRoute(true);
         }}
       />
+    );
+  }
+
+  if (isAuthLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#FAFAFA] text-[#0A0A0A] text-xs font-medium">
+        Loading Counter365 Admin...
+      </div>
     );
   }
 
