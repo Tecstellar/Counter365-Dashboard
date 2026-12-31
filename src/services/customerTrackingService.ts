@@ -61,6 +61,7 @@ export interface CustomerTrackingSummary {
   totalShops: number;
   followups: number;
   active: number;
+  premium: number;
   deleted: number;
   responded: number;
   positive: number;
@@ -489,6 +490,7 @@ export function computeCustomerTrackingSummary(
   const nonDeleted = roster.filter((r) => !r.isDeleted);
   const deletedCount = roster.filter((r) => r.isDeleted).length;
   const activeCount = nonDeleted.filter((r) => r.isActive).length;
+  const premiumCount = nonDeleted.filter((r) => r.isPremium).length;
 
   let followups = 0;
   let responded = 0;
@@ -539,6 +541,7 @@ export function computeCustomerTrackingSummary(
     totalShops: roster.length,
     followups,
     active: activeCount,
+    premium: premiumCount,
     deleted: deletedCount,
     responded,
     positive,

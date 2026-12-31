@@ -1252,8 +1252,8 @@ export function CustomerTrackingView({
         </div>
       </div>
 
-      {/* 2. Top 8 Summary KPI Strip (Deleted customers excluded) */}
-      <div className="crm-panel grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-8 divide-y sm:divide-y-0 sm:divide-x divide-neutral-100 overflow-hidden">
+      {/* 2. Top 9 Summary KPI Strip (Deleted customers excluded, includes Premium) */}
+      <div className="crm-panel grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 xl:grid-cols-9 divide-y sm:divide-y-0 sm:divide-x divide-neutral-100 overflow-hidden">
         <div className="px-3.5 py-2.5">
           <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400 block">
             TOTAL SHOPS
@@ -1280,6 +1280,39 @@ export function CustomerTrackingView({
             {summary.active.toLocaleString('en-IN')}
           </div>
         </div>
+
+        <button
+          type="button"
+          onClick={() => {
+            setActiveTab('all');
+            setPremiumFilter((prev) => (prev === 'premium' ? 'all' : 'premium'));
+          }}
+          title={
+            premiumFilter === 'premium'
+              ? 'Showing premium customers — click to show all'
+              : 'Click to filter premium customers'
+          }
+          className={`px-3.5 py-2.5 text-left transition-colors cursor-pointer ${
+            premiumFilter === 'premium'
+              ? 'bg-neutral-950 text-white'
+              : 'hover:bg-neutral-50'
+          }`}
+        >
+          <span
+            className={`text-[10px] font-bold uppercase tracking-wider block ${
+              premiumFilter === 'premium' ? 'text-neutral-300' : 'text-neutral-400'
+            }`}
+          >
+            PREMIUM
+          </span>
+          <div
+            className={`text-lg font-extrabold mt-0.5 tabular-nums ${
+              premiumFilter === 'premium' ? 'text-white' : 'text-neutral-900'
+            }`}
+          >
+            {summary.premium.toLocaleString('en-IN')}
+          </div>
+        </button>
 
         <div className="px-3.5 py-2.5">
           <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400 block">
