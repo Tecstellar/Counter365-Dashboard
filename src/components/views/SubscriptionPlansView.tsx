@@ -318,10 +318,8 @@ export function SubscriptionPlansView({
   );
 
   const handleCopyReminder = (salon: SalonQuotaSummary) => {
-    const isWithin30 = salon.daysActive < 30;
-    const pricingLines = isWithin30
-      ? '• 3 Months (50% Offer): ₹1,499\n• 6 Months (50% Offer): ₹2,999\n• 12 Months (50% Offer): ₹4,999'
-      : '• 3 Months: ₹2,999\n• 6 Months: ₹5,499\n• 12 Months: ₹9,999';
+    const pricingLines =
+      '• 3 Months (Launch Offer): ₹1,499 (Prev ₹2,499) + GST\n• 6 Months (Launch Offer): ₹2,499 (Prev ₹5,499) + GST\n• 12 Months (Launch Offer): ₹2,999 (Prev ₹5,999) + GST';
     const text = `Hi ${salon.name},\n\nYou have completed ${salon.salesDone} out of your 100 free sales on Counter365 (${salon.salesRemaining} free sales remaining).\n\nTo ensure your billing continues uninterrupted, upgrade to Counter365 Unlimited:\n${pricingLines}\n\n👉 Contact: support@tecstellar.com\n\nThank you for choosing Counter365!`;
     navigator.clipboard.writeText(text);
     setCopiedShopName(salon.name);
@@ -348,10 +346,10 @@ export function SubscriptionPlansView({
       case 'upgraded':
         const planName =
           salon.upgradedPlan === '3m'
-            ? (salon.daysActive < 30 ? 'PRO 3M (₹1,499)' : 'PRO 3M (₹2,999)')
+            ? 'PRO 3M (₹1,499)'
             : salon.upgradedPlan === '6m'
-            ? (salon.daysActive < 30 ? 'PRO 6M (₹2,999)' : 'PRO 6M (₹5,499)')
-            : (salon.daysActive < 30 ? 'PRO 1Y (₹4,999)' : 'PRO 1Y (₹9,999)');
+            ? 'PRO 6M (₹2,499)'
+            : 'PRO 1Y (₹2,999)';
         return (
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-[#0A0A0A] text-white border border-neutral-900 shadow-xs">
             <Crown className="w-3.5 h-3.5 text-white fill-white" />

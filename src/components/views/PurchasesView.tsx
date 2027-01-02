@@ -42,10 +42,10 @@ export const PLAN_PRICING: Record<
   { name: string; price: number; offerPrice: number; durationMonths: number; planKey: string }
 > = {
   '1m': { name: '1 Month Pro', price: 999, offerPrice: 499, durationMonths: 1, planKey: 'monthly' },
-  '3m': { name: '3 Months Pro', price: 2999, offerPrice: 1499, durationMonths: 3, planKey: '3_months' },
-  '6m': { name: '6 Months Pro', price: 5499, offerPrice: 2999, durationMonths: 6, planKey: '6_months' },
-  '1y': { name: '1 Year Pro', price: 9999, offerPrice: 4999, durationMonths: 12, planKey: '12_months' },
-  'custom': { name: 'Custom Pro Plan', price: 2999, offerPrice: 1499, durationMonths: 3, planKey: '3_months' },
+  '3m': { name: '3 Months Pro', price: 2499, offerPrice: 1499, durationMonths: 3, planKey: '3_months' },
+  '6m': { name: '6 Months Pro', price: 5499, offerPrice: 2499, durationMonths: 6, planKey: '6_months' },
+  '1y': { name: '1 Year Pro', price: 5999, offerPrice: 2999, durationMonths: 12, planKey: '12_months' },
+  'custom': { name: 'Custom Pro Plan', price: 2499, offerPrice: 1499, durationMonths: 3, planKey: '3_months' },
 };
 
 export interface SubscriptionPaymentRecord {
@@ -149,16 +149,15 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
         (p.status === 'completed' || (p as any).status === 'success') &&
         (amt >= 499 || (p.reference && p.reference.toLowerCase().includes('sub')) || !p.bill_id);
 
-      if (isSub && (amt === 499 || amt === 2999 || amt === 1499 || amt === 2799 || amt === 4999 || amt === 5999 || (p.reference && p.reference.toLowerCase().includes('sub')))) {
+      if (isSub && (amt === 499 || amt === 1499 || amt === 2499 || amt === 2999 || amt === 3539 || amt === 2949 || amt === 1769 || amt === 4999 || amt === 5499 || amt === 5999 || (p.reference && p.reference.toLowerCase().includes('sub')))) {
         const shop = shopMap.get(p.shop_id);
         const uniqueKey = `pay:${p.id}`;
         if (!seenKeys.has(uniqueKey)) {
           seenKeys.add(uniqueKey);
 
           let tier: SubscriptionTier = '1m';
-          if (amt >= 4999 || amt === 5999) tier = '1y';
-          else if (amt === 2999) tier = '3m';
-          else if (amt >= 2799) tier = '6m';
+          if (amt >= 2999) tier = '1y';
+          else if (amt >= 2499) tier = '6m';
           else if (amt >= 1499) tier = '3m';
 
           const actDate = p.paid_at || p.created_at || new Date().toISOString();
@@ -404,7 +403,7 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
     }
 
     const shop = shopMap.get(modalShopId);
-    const amountNum = parseFloat(modalCustomAmount) || PLAN_PRICING[modalTier].price;
+    const amountNum = parseFloat(modalCustomAmount) || PLAN_PRICING[modalTier].offerPrice;
 
     const actDate = modalDate ? new Date(modalDate).toISOString() : new Date().toISOString();
     const expDate = new Date(actDate);
@@ -429,12 +428,11 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
 
     setIsSaving(true);
     try {
-      const isLaunchOffer = shop ? isShopWithinLaunchOfferWindow(shop.created_at).isEligible : false;
       const tierInfo = PLAN_PRICING[modalTier];
       const dbRes = await saveManualSubscription({
         shop_id: modalShopId,
         plan_id: tierInfo.planKey,
-        plan_name: `${tierInfo.name}${isLaunchOffer ? ' (50% Offer)' : ''}`,
+        plan_name: `${tierInfo.name} (Launch Offer)`,
         duration_months: tierInfo.durationMonths,
         status: 'active',
         subscription_start_date: actDate,
@@ -445,7 +443,7 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
         payment_type: modalMethod,
         payment_status: 'Success',
         payment_reference: newRecord.reference,
-        is_launch_offer: isLaunchOffer,
+        is_launch_offer: true,
         note: modalRef || undefined,
       });
 
@@ -951,9 +949,7 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
                   onChange={(e) => {
                     const nextId = e.target.value;
                     setModalShopId(nextId);
-                    const s = shopMap.get(nextId);
-                    const isOffer = s ? isShopWithinLaunchOfferWindow(s.created_at).isEligible : false;
-                    const price = isOffer ? PLAN_PRICING[modalTier].offerPrice : PLAN_PRICING[modalTier].price;
+                    const price = PLAN_PRICING[modalTier].offerPrice;
                     setModalCustomAmount(String(price));
                   }}
                   className="w-full p-2 text-xs rounded-lg border border-[#0A0A0A]/30 bg-[#FAFAFA] text-black focus:outline-none focus:border-[#0A0A0A] focus:ring-1 focus:ring-[#0A0A0A] cursor-pointer"
@@ -961,7 +957,7 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
                   <option value="">-- Choose a shop --</option>
                   {deduplicatedShops.map((s) => (
                     <option key={s.id} value={s.id}>
-                      {s.name} ({s.city || 'Tamil Nadu'}){isShopWithinLaunchOfferWindow(s.created_at).isEligible ? ' — ≤30d (50% Offer)' : ''}
+                      {s.name} ({s.city || 'Tamil Nadu'})
                     </option>
                   ))}
                 </select>
@@ -970,28 +966,21 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
               {/* Plan Tier */}
               <div className="space-y-1">
                 <label className="font-semibold text-neutral-700">Subscription Tier *</label>
-                {(() => {
-                  const selShop = modalShopId ? shopMap.get(modalShopId) : undefined;
-                  const isOffer = selShop ? isShopWithinLaunchOfferWindow(selShop.created_at).isEligible : false;
-                  return (
-                    <select
-                      value={modalTier}
-                      onChange={(e) => {
-                        const t = e.target.value as SubscriptionTier;
-                        setModalTier(t);
-                        const price = isOffer ? PLAN_PRICING[t].offerPrice : PLAN_PRICING[t].price;
-                        setModalCustomAmount(String(price));
-                      }}
-                      className="w-full p-2 text-xs rounded-lg border border-[#0A0A0A]/30 bg-[#FAFAFA] text-black focus:outline-none focus:border-[#0A0A0A] focus:ring-1 focus:ring-[#0A0A0A] cursor-pointer"
-                    >
-                      <option value="1m">1 Month Pro — ₹{isOffer ? '499 (50% Offer)' : '999'}</option>
-                      <option value="3m">3 Months Pro — ₹{isOffer ? '1,499 (50% Offer)' : '2,999'}</option>
-                      <option value="6m">6 Months Pro — ₹{isOffer ? '2,999 (50% Offer)' : '5,499'}</option>
-                      <option value="1y">1 Year Pro — ₹{isOffer ? '4,999 (50% Offer)' : '9,999'}</option>
-                      <option value="custom">Custom Pro Plan</option>
-                    </select>
-                  );
-                })()}
+                <select
+                  value={modalTier}
+                  onChange={(e) => {
+                    const t = e.target.value as SubscriptionTier;
+                    setModalTier(t);
+                    setModalCustomAmount(String(PLAN_PRICING[t].offerPrice));
+                  }}
+                  className="w-full p-2 text-xs rounded-lg border border-[#0A0A0A]/30 bg-[#FAFAFA] text-black focus:outline-none focus:border-[#0A0A0A] focus:ring-1 focus:ring-[#0A0A0A] cursor-pointer"
+                >
+                  <option value="1m">1 Month Pro — ₹499 (Launch Offer)</option>
+                  <option value="3m">3 Months Pro — ₹1,499 (Prev ₹2,499 · Launch Offer)</option>
+                  <option value="6m">6 Months Pro — ₹2,499 (Prev ₹5,499 · Launch Offer)</option>
+                  <option value="1y">1 Year Pro — ₹2,999 (Prev ₹5,999 · Launch Offer)</option>
+                  <option value="custom">Custom Pro Plan</option>
+                </select>
               </div>
 
               {/* Amount */}

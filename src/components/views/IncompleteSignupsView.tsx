@@ -86,8 +86,19 @@ export function IncompleteSignupsView({
   onShowToast,
 }: IncompleteSignupsViewProps) {
   const { isAdminOrSuperAdmin } = useAuth();
-  const [period, setPeriod] = useState<'7days' | '30days' | '90days' | 'all'>('30days');
-  const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'expired' | 'wrong' | 'blocked'>('all');
+  const [period, setPeriod] = useState<'7days' | '30days' | '90days' | 'all'>(() => {
+    if (typeof window === 'undefined') return '30days';
+    return (sessionStorage.getItem('counter365_inc_period') as '7days' | '30days' | '90days' | 'all') || '30days';
+  });
+  const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'expired' | 'wrong' | 'blocked'>(() => {
+    if (typeof window === 'undefined') return 'all';
+    return (sessionStorage.getItem('counter365_inc_status') as 'all' | 'pending' | 'expired' | 'wrong' | 'blocked') || 'all';
+  });
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    sessionStorage.setItem('counter365_inc_period', period);
+    sessionStorage.setItem('counter365_inc_status', statusFilter);
+  }, [period, statusFilter]);
   const [isLoading, setIsLoading] = useState(true);
   const [serverSummary, setServerSummary] = useState<{
     incomplete: number;

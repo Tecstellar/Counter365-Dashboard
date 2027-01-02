@@ -35,10 +35,21 @@ export const AccountDeletionsView: React.FC<AccountDeletionsViewProps> = ({
   onRefresh,
 }) => {
   const { isAdminOrSuperAdmin } = useAuth();
-  // Date Scope: '7d' | '30d' | '90d' | 'all' (Default to 'all' to show all database records)
-  const [dateScope, setDateScope] = useState<'7d' | '30d' | '90d' | 'all'>('all');
-  // Source Filter: 'all' | 'self' | 'admin'
-  const [sourceFilter, setSourceFilter] = useState<'all' | 'self' | 'admin'>('all');
+  // Date Scope: '7d' | '30d' | '90d' | 'all' (persisted across refresh)
+  const [dateScope, setDateScope] = useState<'7d' | '30d' | '90d' | 'all'>(() => {
+    if (typeof window === 'undefined') return 'all';
+    return (sessionStorage.getItem('counter365_del_scope') as '7d' | '30d' | '90d' | 'all') || 'all';
+  });
+  // Source Filter: 'all' | 'self' | 'admin' (persisted across refresh)
+  const [sourceFilter, setSourceFilter] = useState<'all' | 'self' | 'admin'>(() => {
+    if (typeof window === 'undefined') return 'all';
+    return (sessionStorage.getItem('counter365_del_source') as 'all' | 'self' | 'admin') || 'all';
+  });
+  React.useEffect(() => {
+    if (typeof window === 'undefined') return;
+    sessionStorage.setItem('counter365_del_scope', dateScope);
+    sessionStorage.setItem('counter365_del_source', sourceFilter);
+  }, [dateScope, sourceFilter]);
   const [tableSort, setTableSort] = useState<TableSortState<string>>({ key: 'deletedTime', dir: 'desc' });
 
   // Format timestamp like "10 Oct 2026, 05:39 pm"
@@ -79,9 +90,19 @@ export const AccountDeletionsView: React.FC<AccountDeletionsViewProps> = ({
     const uniqueRaw: AccountDeletion[] = [];
 
     deletions.forEach((d) => {
+      const nameLower = (d.shop_name || '').trim().toLowerCase();
+      // Exclude synthetic/dummy test deletion entries (keep genuine deleted shops like Bliss Cakes & Bakery, Dkfjfj, Fryzo cafe)
+      if (
+        nameLower === 'test shop' ||
+        nameLower === 'some store' ||
+        nameLower === 'saravana bhavan grand' ||
+        d.shop_id === '11111111-2222-3333-4444-555555555555'
+      ) {
+        return;
+      }
       const day = d.deleted_at ? d.deleted_at.slice(0, 10) : (d.created_at || '').slice(0, 10);
       const cleanPhone = (d.phone || '').replace(/\D/g, '').slice(-10);
-      const key = `${(d.shop_name || '').trim().toLowerCase()}_${cleanPhone}_${day}`;
+      const key = `${nameLower}_${cleanPhone}_${day}`;
       if (!seen.has(key)) {
         seen.add(key);
         uniqueRaw.push(d);

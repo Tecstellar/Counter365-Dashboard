@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Apple,
   ChevronDown,
+  ChevronRight,
   Download,
   FileSpreadsheet,
   FileText,
@@ -249,16 +250,45 @@ export function OverviewView({
   onOpenShopDrawer,
   onRefresh,
   onShowToast,
+  onNavigate,
 }: OverviewViewProps) {
   const { isAdminOrSuperAdmin } = useAuth();
   const todayIst = useMemo(() => toIstDateKeySafe(new Date()), []);
-  const [rangePreset, setRangePreset] = useState<RangePreset>('all_time');
-  const [selectedMonth, setSelectedMonth] = useState<string>('all');
-  const [customStart, setCustomStart] = useState<string>('');
-  const [customEnd, setCustomEnd] = useState<string>('');
+  const [rangePreset, setRangePreset] = useState<RangePreset>(() => {
+    if (typeof window === 'undefined') return 'all_time';
+    return (sessionStorage.getItem('counter365_ov_preset') as RangePreset) || 'all_time';
+  });
+  const [selectedMonth, setSelectedMonth] = useState<string>(() => {
+    if (typeof window === 'undefined') return 'all';
+    return sessionStorage.getItem('counter365_ov_month') || 'all';
+  });
+  const [customStart, setCustomStart] = useState<string>(() => {
+    if (typeof window === 'undefined') return '';
+    return sessionStorage.getItem('counter365_ov_start') || '';
+  });
+  const [customEnd, setCustomEnd] = useState<string>(() => {
+    if (typeof window === 'undefined') return '';
+    return sessionStorage.getItem('counter365_ov_end') || '';
+  });
 
-  const [tab, setTab] = useState<'data' | 'chart'>('data');
-  const [view, setView] = useState<'thumbnail' | 'list'>('thumbnail');
+  const [tab, setTab] = useState<'data' | 'chart'>(() => {
+    if (typeof window === 'undefined') return 'data';
+    return sessionStorage.getItem('counter365_ov_tab') === 'chart' ? 'chart' : 'data';
+  });
+  const [view, setView] = useState<'thumbnail' | 'list'>(() => {
+    if (typeof window === 'undefined') return 'thumbnail';
+    return sessionStorage.getItem('counter365_ov_view') === 'list' ? 'list' : 'thumbnail';
+  });
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    sessionStorage.setItem('counter365_ov_preset', rangePreset);
+    sessionStorage.setItem('counter365_ov_month', selectedMonth);
+    sessionStorage.setItem('counter365_ov_start', customStart);
+    sessionStorage.setItem('counter365_ov_end', customEnd);
+    sessionStorage.setItem('counter365_ov_tab', tab);
+    sessionStorage.setItem('counter365_ov_view', view);
+  }, [rangePreset, selectedMonth, customStart, customEnd, tab, view]);
   const [selectedBoxKey, setSelectedBoxKey] = useState<string | null>(null);
   const [drawerPage, setDrawerPage] = useState(1);
   const [drawerSearch, setDrawerSearch] = useState('');
@@ -269,6 +299,19 @@ export function OverviewView({
     otpDropoffs: [],
   });
   const [adminResponses, setAdminResponses] = useState<AdminResponse[]>([]);
+  const [storeDownloadsSummary, setStoreDownloadsSummary] = useState<{
+    loaded: boolean;
+    playInstalls: number;
+    appStoreDownloads: number;
+    playStatus: string;
+    appStatus: string;
+  }>({
+    loaded: false,
+    playInstalls: 0,
+    appStoreDownloads: 0,
+    playStatus: 'checking',
+    appStatus: 'checking',
+  });
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [downloadMenuOpen, setDownloadMenuOpen] = useState(false);
   const [isExportingPdf, setIsExportingPdf] = useState(false);
@@ -299,9 +342,49 @@ export function OverviewView({
     }
   }, []);
 
+  const loadStoreSummary = useCallback(
+    async (forceRefresh = false) => {
+      try {
+        const params = new URLSearchParams();
+        if (rangePreset === 'today') {
+          params.set('period', 'today');
+        } else if (rangePreset === 'custom' && customStart && customEnd) {
+          params.set('period', 'custom');
+          params.set('startDate', customStart);
+          params.set('endDate', customEnd);
+        } else {
+          params.set('period', 'all_time');
+        }
+        if (forceRefresh) params.set('refresh', '1');
+        const res = await fetch(`/api/admin/store-downloads?${params.toString()}`, {
+          cache: 'no-store',
+          credentials: 'same-origin',
+        });
+        if (!res.ok) return;
+        const json = await res.json().catch(() => null);
+        if (json?.success && json.totals) {
+          setStoreDownloadsSummary({
+            loaded: true,
+            playInstalls: Number(json.totals.playInstalls || 0),
+            appStoreDownloads: Number(json.totals.appStoreDownloads || 0),
+            playStatus: String(json.connections?.play?.status || 'unknown'),
+            appStatus: String(json.connections?.appStore?.status || 'unknown'),
+          });
+        }
+      } catch {
+        // Keep overview responsive even if store report fetch fails
+      }
+    },
+    [rangePreset, customStart, customEnd]
+  );
+
   useEffect(() => {
     void loadAux();
   }, [loadAux]);
+
+  useEffect(() => {
+    void loadStoreSummary(false);
+  }, [loadStoreSummary]);
 
   useEffect(() => {
     const onOutside = (e: MouseEvent) => {
@@ -1336,15 +1419,20 @@ export function OverviewView({
     toUsageRow,
   ]);
 
-  // Top 4 KPI boxes (Registered shops, Active users, Rarely active, Total activity) — all clickable to open lists
+  // Top 4 KPI boxes — Registered shops includes genuine shops + OTP-verified incomplete registrations (never OTP drop-offs)
   const kpiBoxes = useMemo<Record<string, UsageBoxItem>>(() => {
-    const allShopRows = shops
-      .map((s) => toUsageRow(s))
-      .sort((a, b) => {
-        const bt = b.last ? new Date(b.last).getTime() : 0;
-        const at = a.last ? new Date(a.last).getTime() : 0;
-        return bt - at || b.count - a.count || a.name.localeCompare(b.name);
-      });
+    const existingIds = new Set(shops.map((s) => s.id));
+    const verifiedIncompleteRows = onboardingSummary.pendingRows.filter(
+      (r) => !existingIds.has(r.id) && r.subtitleTag !== 'OTP drop-off'
+    );
+    const allShopRows = [
+      ...shops.map((s) => toUsageRow(s)),
+      ...verifiedIncompleteRows,
+    ].sort((a, b) => {
+      const bt = b.last ? new Date(b.last).getTime() : 0;
+      const at = a.last ? new Date(a.last).getTime() : 0;
+      return bt - at || b.count - a.count || a.name.localeCompare(b.name);
+    });
 
     const activeRows = shopActivityMaps.activeShops
       .map((s) => toUsageRow(s, shopActivityMaps.billsCountAll.get(s.id) || 0, 'Active user'))
@@ -1363,7 +1451,7 @@ export function OverviewView({
         key: 'registered_shops',
         label: 'Registered shops',
         users: allShopRows.length,
-        note: 'All Counter365 registered merchant shops',
+        note: 'All registered shops & OTP-verified incomplete registrations',
         countLabel: 'Bills',
         rows: allShopRows,
       },
@@ -1384,10 +1472,11 @@ export function OverviewView({
         rows: rarelyActiveRows,
       },
     };
-  }, [shops, shopActivityMaps, toUsageRow]);
+  }, [shops, onboardingSummary.pendingRows, shopActivityMaps, toUsageRow]);
 
   // Top 4 KPI Cards
   const kpis = useMemo(() => {
+    const registeredTotal = kpiBoxes.registered_shops.users ?? shops.length;
     const proCount = shops.filter((s) => shopMetaMap.get(s.id)?.isPro).length;
     const nearing100Count = shops.filter(
       (s) =>
@@ -1407,7 +1496,7 @@ export function OverviewView({
       {
         boxKey: 'registered_shops',
         label: 'Registered shops',
-        value: shops.length.toLocaleString('en-IN'),
+        value: registeredTotal.toLocaleString('en-IN'),
         sub: `${proCount} Pro · ${nearing100Count} nearing 100 · Click to list`,
       },
       {
@@ -1499,7 +1588,7 @@ export function OverviewView({
     if (isRefreshing) return;
     setIsRefreshing(true);
     try {
-      await Promise.all([Promise.resolve(onRefresh?.()), loadAux()]);
+      await Promise.all([Promise.resolve(onRefresh?.()), loadAux(), loadStoreSummary(true)]);
       onShowToast?.('Overview refreshed');
     } finally {
       setIsRefreshing(false);
@@ -1691,8 +1780,8 @@ export function OverviewView({
         </div>
       </header>
 
-      {/* 2. Top 4 Clickable KPI Cards (Registered shops, Active users, Rarely active, Total activity) */}
-      <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* 2. Top 5 Clickable KPI Cards (Registered shops, Active users, Rarely active, Total activity, Store downloads) */}
+      <section className="grid grid-cols-2 lg:grid-cols-5 gap-4">
         {kpis.map((cell) => {
           const isSelected = selectedBoxKey === cell.boxKey;
           return (
@@ -1720,6 +1809,53 @@ export function OverviewView({
             </button>
           );
         })}
+
+        {/* 5th Card: Store downloads (Play Store + App Store), clicks through to Store Downloads view */}
+        <button
+          type="button"
+          onClick={() => onNavigate?.('store_downloads')}
+          title="Open Store Downloads & Acquisition Breakdown"
+          className="text-left rounded-xl border border-neutral-200 bg-white p-5 transition-all cursor-pointer hover:-translate-y-0.5 hover:border-black flex flex-col justify-between"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-sm font-medium text-black">Store downloads</span>
+            <ChevronRight className="w-4 h-4 text-neutral-400 shrink-0" />
+          </div>
+
+          <div className="grid grid-cols-2 divide-x divide-neutral-200 mt-3">
+            <div className="pr-3">
+              <div className="flex items-center gap-1.5 text-xl font-bold tracking-tight text-black tabular-nums">
+                <img
+                  src="/assets/play-store-icon.png"
+                  alt="Play Store"
+                  className="w-4 h-4 object-contain shrink-0"
+                />
+                <span>
+                  {storeDownloadsSummary.loaded
+                    ? storeDownloadsSummary.playInstalls.toLocaleString('en-IN')
+                    : '—'}
+                </span>
+              </div>
+              <div className="text-[11px] text-neutral-500 mt-1">Play Store</div>
+            </div>
+
+            <div className="pl-3">
+              <div className="flex items-center gap-1.5 text-xl font-bold tracking-tight text-black tabular-nums">
+                <img
+                  src="/assets/app-store-icon.png"
+                  alt="App Store"
+                  className="w-4 h-4 object-contain shrink-0"
+                />
+                <span>
+                  {storeDownloadsSummary.loaded
+                    ? storeDownloadsSummary.appStoreDownloads.toLocaleString('en-IN')
+                    : '—'}
+                </span>
+              </div>
+              <div className="text-[11px] text-neutral-500 mt-1">App Store</div>
+            </div>
+          </div>
+        </button>
       </section>
 
       {/* 3. Usage by Section */}

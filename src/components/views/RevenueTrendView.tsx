@@ -6,6 +6,16 @@ import { formatINR } from '../../lib/adminData';
 import { SortableTh } from '../common/SortableTh';
 import { nextSortState, sortByAccessors, TableSortState } from '../../utils/tableSort';
 import { Select } from 'antd';
+import { resolveSubscriptionRupees } from '../../constants/subscriptionPricing';
+import {
+  COUNTER365_LAUNCH_YEAR,
+  getAvailableLaunchYears,
+  getLaunchBoundedMonthsForYear,
+  isActivePaidSubscriptionForRevenue,
+  resolveAppLaunchYm,
+  toIstDateKeySafe,
+  toIstYearMonthSafe,
+} from '../../utils/overviewAnalytics';
 
 interface RevenueTrendViewProps {
   subscriptions?: Subscription[];
@@ -22,11 +32,34 @@ export function RevenueTrendView({
 }: RevenueTrendViewProps) {
   // Tab state matching IronDrobe: Month over month | Weekly (in month) | Daily (calendar week)
   const [granularity, setGranularity] = useState<Granularity>('month');
-  const [selectedYear, setSelectedYear] = useState('2026');
-  const [selectedMonth, setSelectedMonth] = useState('10'); // October
+  const launchYm = useMemo(() => resolveAppLaunchYm(shops, subscriptions), [shops, subscriptions]);
+  const availableYears = useMemo(() => getAvailableLaunchYears(launchYm), [launchYm]);
+  const [selectedYear, setSelectedYear] = useState(() => String(availableYears[0] || COUNTER365_LAUNCH_YEAR));
+  const boundedMonthsForYear = useMemo(
+    () => getLaunchBoundedMonthsForYear(parseInt(selectedYear, 10) || COUNTER365_LAUNCH_YEAR, launchYm),
+    [selectedYear, launchYm]
+  );
+  const [selectedMonth, setSelectedMonth] = useState(
+    () => boundedMonthsForYear[boundedMonthsForYear.length - 1]?.value || '10'
+  );
   const [selectedWeek, setSelectedWeek] = useState('W42');
   const [compareMode, setCompareMode] = useState('previous');
   const [sortState, setSortState] = useState<TableSortState | null>(null);
+
+  React.useEffect(() => {
+    if (!availableYears.some((y) => String(y) === selectedYear)) {
+      setSelectedYear(String(availableYears[0] || COUNTER365_LAUNCH_YEAR));
+    }
+  }, [availableYears, selectedYear]);
+
+  React.useEffect(() => {
+    if (
+      boundedMonthsForYear.length > 0 &&
+      !boundedMonthsForYear.some((m) => m.value === selectedMonth)
+    ) {
+      setSelectedMonth(boundedMonthsForYear[boundedMonthsForYear.length - 1].value);
+    }
+  }, [boundedMonthsForYear, selectedMonth]);
 
   // Month labels
   const monthNames = [
@@ -36,45 +69,43 @@ export function RevenueTrendView({
 
   // Helper to extract date timestamp from a subscription
   const getSubDate = (s: Subscription): Date => {
-    const raw = s.current_period_start || s.subscription_start_at || s.created_at;
+    const raw =
+      s.current_period_start ||
+      s.subscription_start_at ||
+      (s as any).subscription_start_date ||
+      s.created_at;
     return raw ? new Date(raw) : new Date();
   };
 
   // Helper to get subscription amount
-  const getSubAmount = (s: Subscription): number => {
-    return Number(s.amount || 0);
-  };
+  const getSubAmount = (s: Subscription): number => resolveSubscriptionRupees(s);
 
   // Helper to determine if subscription is real paid Pro subscription
-  const isPaidSub = (s: Subscription): boolean => {
-    const plan = (s.plan || s.plan_name || (s as any).plan_id || '').toLowerCase();
-    const isPro = plan !== 'free' && (plan.includes('pro') || plan.includes('premium') || plan.includes('monthly') || plan.includes('annual') || plan.includes('quarterly'));
-    const hasAmount = Number(s.amount || 0) > 0;
-    const isActive = s.status === 'active' || s.status === 'paid';
-    return (isPro || hasAmount) && isActive;
-  };
+  const isPaidSub = (s: Subscription): boolean => isActivePaidSubscriptionForRevenue(s);
 
-  // 1. Generate periods and revenue data based on selected granularity
+  // 1. Generate periods and revenue data strictly starting from app launch month (Oct 2026+)
   const periodsData = useMemo(() => {
-    const yr = parseInt(selectedYear, 10);
-    const mo = parseInt(selectedMonth, 10) - 1;
+    const yr = parseInt(selectedYear, 10) || COUNTER365_LAUNCH_YEAR;
+    const mo = Math.max(0, (parseInt(selectedMonth, 10) || 10) - 1);
+    const nowYm = toIstYearMonthSafe(new Date()) || `${yr}-12`;
 
     if (granularity === 'month') {
-      // Month over month for the selected year (Jan - Dec)
-      return monthNames.map((name, idx) => {
+      // Month over month strictly from actual launch month (e.g., Oct, Nov, Dec for 2026)
+      return boundedMonthsForYear.map((slot) => {
         const monthSubs = subscriptions.filter((s) => {
           if (!isPaidSub(s)) return false;
           const d = getSubDate(s);
-          return d.getFullYear() === yr && d.getMonth() === idx;
+          const ym = toIstYearMonthSafe(d);
+          return ym === slot.ym;
         });
 
         const rev = monthSubs.reduce((acc, s) => acc + getSubAmount(s), 0);
         return {
-          id: `M${idx + 1}`,
-          label: name,
+          id: `M${slot.monthIndex + 1}`,
+          label: slot.label,
           revenue: rev,
           count: monthSubs.length,
-          isCurrent: idx === new Date().getMonth() && yr === new Date().getFullYear(),
+          isCurrent: slot.ym === nowYm,
         };
       });
     }
@@ -111,7 +142,6 @@ export function RevenueTrendView({
 
     // Daily (calendar week) - Mon to Sun
     const dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-    // Build days of the current calendar week
     const now = new Date();
     const currentDayOfWeek = (now.getDay() + 6) % 7; // 0 = Mon, 6 = Sun
     const monday = new Date(now);
@@ -120,11 +150,11 @@ export function RevenueTrendView({
     return dayNames.map((name, idx) => {
       const targetDate = new Date(monday);
       targetDate.setDate(monday.getDate() + idx);
-      const targetStr = targetDate.toISOString().split('T')[0];
+      const targetStr = toIstDateKeySafe(targetDate);
 
       const daySubs = subscriptions.filter((s) => {
         if (!isPaidSub(s)) return false;
-        const dStr = getSubDate(s).toISOString().split('T')[0];
+        const dStr = toIstDateKeySafe(getSubDate(s));
         return dStr === targetStr;
       });
 
@@ -137,7 +167,7 @@ export function RevenueTrendView({
         isCurrent: idx === currentDayOfWeek,
       };
     });
-  }, [granularity, selectedYear, selectedMonth, subscriptions]);
+  }, [granularity, selectedYear, selectedMonth, subscriptions, boundedMonthsForYear]);
 
   // 2. Compute Table Rows with Change and Growth %
   const tableRows = useMemo(() => {
@@ -274,12 +304,12 @@ export function RevenueTrendView({
     return `${linePath} L ${lastPoint.x} ${bottomY} L ${firstPoint.x} ${bottomY} Z`;
   }, [linePath, points, innerHeight]);
 
-  // Subtitle matching screenshot
+  // Subtitle matching launch window
   const subtitleText =
     granularity === 'month'
-      ? `Month over month — ${selectedYear}`
+      ? `Month over month — ${boundedMonthsForYear.map((m) => m.label).join(', ')} ${selectedYear} (since Oct 2026 launch)`
       : granularity === 'week'
-      ? `Weekly (in month) — ${monthNames[parseInt(selectedMonth, 10) - 1]} ${selectedYear}`
+      ? `Weekly (in month) — ${monthNames[(parseInt(selectedMonth, 10) || 10) - 1]} ${selectedYear}`
       : `Daily (calendar week) — ${selectedWeek} ${selectedYear}`;
 
   return (
@@ -342,10 +372,10 @@ export function RevenueTrendView({
                 value={selectedYear}
                 onChange={(val) => setSelectedYear(val)}
                 style={{ minWidth: 85 }}
-                options={[
-                  { value: '2026', label: '2026' },
-                  { value: '2025', label: '2025' },
-                ]}
+                options={availableYears.map((y) => ({
+                  value: String(y),
+                  label: String(y),
+                }))}
               />
             </div>
 
@@ -358,9 +388,9 @@ export function RevenueTrendView({
                 onChange={(val) => setSelectedMonth(val)}
                 disabled={granularity === 'month'}
                 style={{ minWidth: 85 }}
-                options={monthNames.map((m, idx) => ({
-                  value: String(idx + 1).padStart(2, '0'),
-                  label: m,
+                options={boundedMonthsForYear.map((m) => ({
+                  value: m.value,
+                  label: m.label,
                 }))}
               />
             </div>

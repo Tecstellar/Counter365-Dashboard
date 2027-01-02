@@ -307,6 +307,7 @@ export function Sidebar({
           {renderNavItem('spend_on_ads', 'Spend on Ads', Megaphone)}
           {renderNavItem('dashboard', 'Founder Dashboard', LayoutDashboard)}
           {renderNavItem('product_analytics', 'Product Analytics', Sparkles)}
+          {renderNavItem('ga_analytics', 'GA Analytics', Globe)}
           {renderNavItem('customer_tracking', 'Customer Tracking', Users)}
           {renderNavItem('incomplete_signups', 'Incomplete signups', UserMinus)}
           {renderNavItem('account_deletions', 'Deleted users', UserX, deletionsCount)}

@@ -262,8 +262,16 @@ export function CustomerTrackingView({
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [refreshKey, setRefreshKey] = useState<number>(0);
 
-  // Roster View Filters (matching IronDrobe)
-  const [activeTab, setActiveTab] = useState<RosterTabKey>('all');
+  // Roster View Filters (persisted per tab in sessionStorage so refresh stays on the same tab)
+  const [activeTab, setActiveTab] = useState<RosterTabKey>(() => {
+    if (typeof window === 'undefined') return 'all';
+    return (sessionStorage.getItem('counter365_ct_tab') as RosterTabKey) || 'all';
+  });
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      sessionStorage.setItem('counter365_ct_tab', activeTab);
+    }
+  }, [activeTab]);
   const [callsWindow, setCallsWindow] = useState<string>('all'); // 'all' | 'today' | 'YYYY-MM' | 'custom'
   const [customFromDate, setCustomFromDate] = useState<string>('');
   const [customToDate, setCustomToDate] = useState<string>('');
@@ -549,6 +557,8 @@ export function CustomerTrackingView({
             ? 'No answer'
             : 'No response';
         }
+      } else if (row.isIncompleteRegistration) {
+        statusBadgeInWindow = 'Negative';
       }
 
       return {
@@ -2210,6 +2220,14 @@ export function CustomerTrackingView({
                         <td className="py-3 px-3 whitespace-nowrap">
                           <div className="flex flex-col items-start gap-1.5">
                             <div className="inline-flex items-center gap-1 flex-wrap">
+                              {row.isIncompleteRegistration && (
+                                <span
+                                  className="inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-bold border bg-neutral-100 text-neutral-900 border-neutral-400"
+                                  title="OTP verified, shop registration not completed"
+                                >
+                                  Incomplete
+                                </span>
+                              )}
                               <span
                                 className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-bold border ${
                                   badge === 'Positive'

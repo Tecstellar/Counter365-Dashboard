@@ -358,6 +358,7 @@ export async function grantProPlan(
 ): Promise<{ data: ShopSubscriptionRow | null; error: string | null }> {
   try {
     const months = planId === '3_months' ? 3 : planId === '6_months' ? 6 : 12;
+    const baseAmount = planId === '3_months' ? 1499 : planId === '6_months' ? 2499 : 2999;
     const start = new Date();
     const end = new Date(start);
     end.setMonth(end.getMonth() + months);
@@ -367,9 +368,9 @@ export async function grantProPlan(
       .insert({
         shop_id: shopId,
         plan: 'pro',
-        plan_name: `Pro Plan (${months} Months)`,
+        plan_name: `${months} Months (Launch Offer)`,
         status: 'active',
-        amount: 2999,
+        amount: baseAmount,
         current_period_start: start.toISOString(),
         current_period_end: end.toISOString(),
       })
@@ -386,7 +387,7 @@ export async function grantProPlan(
         subscription_start_date: data.current_period_start,
         subscription_end_date: data.current_period_end,
         cashfree_order_id: 'manual-admin-grant',
-        amount_minor: 299900,
+        amount_minor: baseAmount * 100,
         created_at: data.created_at,
       },
       error: null,

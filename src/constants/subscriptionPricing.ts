@@ -23,10 +23,11 @@ export interface CanonicalPlanConfig {
 }
 
 /**
- * Authoritative Counter365 pricing synced with Counterpro-android/src/constants/subscriptionPlans.ts
- * and supabase migration 0032_update_subscription_plan_pricing.sql:
- *   - Within 30 days of registration (50% Offer): Monthly ₹499 | Pro / Quarterly 3M ₹1,499 | 6M ₹2,999 | 12M ₹4,999
- *   - After 30 days of registration (Regular):    Monthly ₹999 | Pro / Quarterly 3M ₹2,999 | 6M ₹5,499 | 12M ₹9,999
+ * Authoritative Counter365 Lifetime Launch Offer pricing synced with mobile apps, Web, and Supabase:
+ *   - 3 Months:  ₹1,499 (Previous ₹2,499) + 18% GST = ₹1,768.82
+ *   - 6 Months:  ₹2,499 (Previous ₹5,499) + 18% GST = ₹2,948.82
+ *   - 12 Months: ₹2,999 (Previous ₹5,999) + 18% GST = ₹3,538.82
+ *   (No 30-day before/after eligibility split; applies lifetime to all shops.)
  */
 export const COUNTER365_PLAN_CATALOG: Record<
   'monthly' | '3_months' | '6_months' | '12_months' | 'free',
@@ -47,7 +48,7 @@ export const COUNTER365_PLAN_CATALOG: Record<
     shortLabel: '3 Months Pro',
     durationMonths: 3,
     offerPrice: 1499,
-    regularPrice: 2999,
+    regularPrice: 2499,
     androidIntervalLabel: '3 Months',
   },
   '6_months': {
@@ -55,7 +56,7 @@ export const COUNTER365_PLAN_CATALOG: Record<
     label: 'Half Yearly (6 Months)',
     shortLabel: '6 Months Pro',
     durationMonths: 6,
-    offerPrice: 2999,
+    offerPrice: 2499,
     regularPrice: 5499,
     androidIntervalLabel: '6 Months',
   },
@@ -64,8 +65,8 @@ export const COUNTER365_PLAN_CATALOG: Record<
     label: 'Annual (12 Months)',
     shortLabel: '12 Months Pro',
     durationMonths: 12,
-    offerPrice: 4999,
-    regularPrice: 9999,
+    offerPrice: 2999,
+    regularPrice: 5999,
     androidIntervalLabel: '12 Months',
   },
   free: {
@@ -106,36 +107,20 @@ export function isShopWithinLaunchOfferWindow(
   eligibleUntil: Date;
 } {
   const createdTs = shopCreatedAt ? new Date(shopCreatedAt).getTime() : NaN;
-  if (isNaN(createdTs)) {
-    const fallbackUntil = new Date(
-      referenceNow.getTime() + LAUNCH_OFFER_DURATION_DAYS * 86400000
-    );
-    return {
-      isEligible: false,
-      daysSinceRegistration: LAUNCH_OFFER_DURATION_DAYS,
-      daysRemaining: 0,
-      eligibleUntil: fallbackUntil,
-    };
-  }
-
-  const eligibleUntil = new Date(createdTs + LAUNCH_OFFER_DURATION_DAYS * 86400000);
-  const elapsedMs = Math.max(0, referenceNow.getTime() - createdTs);
-  const remainingMs = eligibleUntil.getTime() - referenceNow.getTime();
-  const isEligible = remainingMs > 0;
+  const elapsedMs = !isNaN(createdTs) ? Math.max(0, referenceNow.getTime() - createdTs) : 0;
   const daysSinceRegistration = Math.max(0, Math.floor(elapsedMs / 86400000));
-  const daysRemaining = Math.max(0, Math.ceil(remainingMs / 86400000));
 
   return {
-    isEligible,
+    isEligible: true,
     daysSinceRegistration,
-    daysRemaining,
-    eligibleUntil,
+    daysRemaining: 0,
+    eligibleUntil: new Date('2099-12-31T23:59:59.000Z'),
   };
 }
 
-export function getManualPlanAmount(planKey: string, isOfferEligible: boolean): number {
+export function getManualPlanAmount(planKey: string, _isOfferEligible: boolean = true): number {
   const cfg = getPlanConfigByKey(planKey);
-  return isOfferEligible ? cfg.offerPrice : cfg.regularPrice;
+  return cfg.offerPrice;
 }
 
 /**

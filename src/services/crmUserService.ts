@@ -13,6 +13,7 @@ export interface CrmUserAccount {
 export const ALL_AVAILABLE_MODULES: { id: string; label: string; group: string }[] = [
   { id: 'dashboard', label: 'Founder Dashboard', group: 'Workspace' },
   { id: 'product_analytics', label: 'Product Analytics', group: 'Workspace' },
+  { id: 'ga_analytics', label: 'GA Analytics', group: 'Workspace' },
   { id: 'daily_user_metrics', label: 'Daily User Metrics', group: 'Workspace' },
   { id: 'daily_bills', label: 'Daily Order Metrics', group: 'Workspace' },
   { id: 'revenue_trend', label: 'Revenue Trend', group: 'Workspace' },

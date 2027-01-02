@@ -50,7 +50,7 @@ export const ShopDetailDrawer: React.FC<ShopDetailDrawerProps> = ({
       >
         <div className="px-5 py-3 bg-[#0A0A0A] text-white flex items-center justify-between shrink-0 border-b border-white/10">
           <div className="min-w-0">
-            <div className="text-[10px] font-bold uppercase tracking-wider text-[#0A0A0A]">
+            <div className="text-[10px] font-bold uppercase tracking-wider text-neutral-400">
               COUNTER365 SHOP OVERVIEW POPUP
             </div>
             <h2 className="text-sm sm:text-base font-bold text-white truncate m-0">

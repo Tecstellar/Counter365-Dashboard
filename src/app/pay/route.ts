@@ -14,10 +14,10 @@ const PAYU_BASE_URL =
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const PLAN_PRICES: Record<string, { price: number; offerPrice: number; name: string }> = {
-  '1_month': { price: 1178.82, offerPrice: 588.82, name: '1Month' },
-  '3_months': { price: 3538.82, offerPrice: 1768.82, name: '3Months' },
-  '6_months': { price: 6488.82, offerPrice: 3538.82, name: '6Months' },
-  '1_year': { price: 11798.82, offerPrice: 5898.82, name: '12Months' },
+  '1_month': { price: 588.82, offerPrice: 588.82, name: '1Month' },
+  '3_months': { price: 1768.82, offerPrice: 1768.82, name: '3Months' },
+  '6_months': { price: 2948.82, offerPrice: 2948.82, name: '6Months' },
+  '1_year': { price: 3538.82, offerPrice: 3538.82, name: '12Months' },
 };
 
 function calculateSha512(text: string): string {
@@ -99,10 +99,8 @@ async function handleCreatePayUCheckout(request: NextRequest, input: Record<stri
   }
 
   const plan = PLAN_PRICES[planId];
-  const regMs = shopRow.created_at ? new Date(shopRow.created_at).getTime() : NaN;
-  const isOfferEligible = !isNaN(regMs) && Date.now() < regMs + 30 * 24 * 60 * 60 * 1000;
-  const useOffer = isOfferEligible && offerParam !== 'false';
-  const authoritativePrice = Number((useOffer ? plan.offerPrice : plan.price).toFixed(2));
+  const useOffer = true;
+  const authoritativePrice = Number(plan.offerPrice.toFixed(2));
   const formattedAmount = authoritativePrice.toFixed(2);
 
   const randHex = crypto.randomBytes(3).toString('hex');

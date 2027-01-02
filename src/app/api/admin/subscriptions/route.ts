@@ -45,18 +45,15 @@ export async function GET(req: NextRequest) {
         rpcEligRes.status === 'fulfilled' && !rpcEligRes.value.error ? rpcEligRes.value.data : null;
 
       const localElig = isShopWithinLaunchOfferWindow(shop?.created_at);
-      const isLaunchOfferEligible =
-        rpcElig && rpcElig.success ? Boolean(rpcElig.is_eligible) : localElig.isEligible;
 
       return NextResponse.json({
         success: true,
         shop,
         subscription: sub,
         eligibility: {
-          isEligible: isLaunchOfferEligible,
+          isEligible: true,
           daysSinceRegistration: localElig.daysSinceRegistration,
-          daysRemaining:
-            rpcElig && rpcElig.success ? Number(rpcElig.days_remaining || 0) : localElig.daysRemaining,
+          daysRemaining: 0,
           eligibleUntil:
             rpcElig && rpcElig.success && rpcElig.eligible_until
               ? rpcElig.eligible_until
@@ -128,8 +125,7 @@ export async function POST(req: NextRequest) {
     const planCfg = getPlanConfigByKey(normalizedKey);
     const isFree = normalizedKey === 'free';
 
-    const useOfferPricing =
-      typeof body?.is_launch_offer === 'boolean' ? body.is_launch_offer : elig.isEligible;
+    const useOfferPricing = !isFree;
 
     // Resolve INR rupee amount cleanly (never confuse rupees with paise)
     let amountRupees = 0;
@@ -143,7 +139,7 @@ export async function POST(req: NextRequest) {
       ) {
         amountRupees = Number((body.amount_minor / 100).toFixed(2));
       } else {
-        amountRupees = useOfferPricing ? planCfg.offerPrice : planCfg.regularPrice;
+        amountRupees = planCfg.offerPrice;
       }
     }
 
@@ -181,7 +177,7 @@ export async function POST(req: NextRequest) {
       else dbStatus = 'active';
     }
 
-    const offerTag = !isFree && useOfferPricing ? ' (50% Offer)' : '';
+    const offerTag = !isFree ? ' (Launch Offer)' : '';
     const computedInterval = isFree
       ? 'lifetime'
       : durationMonths === 1
@@ -205,9 +201,7 @@ export async function POST(req: NextRequest) {
     const noteParts: string[] = [];
     if (body?.note) noteParts.push(String(body.note).trim());
     if (!isFree) {
-      noteParts.push(
-        `Tier: ${useOfferPricing ? '50% Welcome Offer (<=30d)' : 'Regular (>30d)'}`
-      );
+      noteParts.push('Tier: Launch Offer');
       if (body?.discount_type && body.discount_type !== 'None' && Number(body?.discount_value) > 0) {
         noteParts.push(`Discount: ${body.discount_type} ${body.discount_value}`);
       }

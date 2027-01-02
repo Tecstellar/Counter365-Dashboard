@@ -42,6 +42,7 @@ export interface CustomerTrackingRow {
   customersCount: number;
   isActive: boolean;
   isPremium: boolean;
+  isIncompleteRegistration?: boolean;
   subscriptionState: SubscriptionBadgeState;
   isDeleted: boolean;
   deletedAt?: string | null;
@@ -372,7 +373,11 @@ export function buildCustomerTrackingRoster(params: {
     const resolution = resolveEffectiveCallResponse(shopResponses);
     const latestResponse = resolution.effectiveResponse;
     const responseCategory = resolution.category;
-    const responseStatusBadge = deriveResponseStatusBadge(latestResponse, responseCategory);
+    const isIncompleteRegistration = !isRealShopRecord && !deletionRecord;
+    const responseStatusBadge =
+      shopResponses.length === 0 && isIncompleteRegistration
+        ? 'Negative'
+        : deriveResponseStatusBadge(latestResponse, responseCategory);
     const dealTier = extractDealTier(latestResponse);
     const whatsappDemoSchedule = extractWhatsappDemoSchedule(latestResponse);
     const hasFollowUp = shopResponses.some(
@@ -407,6 +412,7 @@ export function buildCustomerTrackingRoster(params: {
       customersCount,
       isActive,
       isPremium,
+      isIncompleteRegistration,
       subscriptionState,
       isDeleted,
       deletedAt: deletionRecord?.deleted_at || null,
